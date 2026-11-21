@@ -21,6 +21,8 @@ import { isChromiumRenderer } from '../../../../utils/platform';
 import type { LibraryHomeTabKey } from '../../../core/home/homeModel.contract';
 import type { LibraryHomeExtraTab } from '../../../core/suite/suite.contract';
 import { useNavTabThumb } from './useNavTabThumb';
+import { useNavLiquidBridge } from './useNavLiquidBridge';
+import { buildLiquidNecks } from './navLiquidNeck';
 import { usePlayerChromeSettingsStore } from '../../../../stores/usePlayerChromeSettingsStore';
 import { DOCKED_PLAYER_BAR_HEIGHT_PX } from '../../../../components/docked-player/DockedPlayerBar';
 
@@ -239,6 +241,19 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     }, []);
     const clearHover = React.useCallback(() => setHovered(null), []);
 
+    // 液态粘连：量栏里每颗带 data-glass-jelly 的按钮，相邻两颗之间算出一条液桥（见 navLiquidNeck.ts）。
+    const bridge = useNavLiquidBridge(wrapperRef);
+    const necks = buildLiquidNecks(bridge.shapes);
+    // 液桥的底色比按钮本身浓一点：那颗 0 8px 16px 的投影正好盖住缝隙，同一档透明度会被阴影
+    // 吃掉大半，看起来像一道影子而不是连着的一块玻璃。
+    const bridgeStyle: React.CSSProperties = {
+        backgroundColor: isDaylight ? 'rgba(215,215,215,0.56)' : 'rgba(40,40,40,0.56)',
+        // 一道极淡的高光，让细颈自己有一点玻璃的厚度，而不是纯色填充。
+        backgroundImage: isDaylight
+            ? 'linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0) 45%)'
+            : 'linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0) 45%)',
+    };
+
     return (
         <div
             // 层级：压在页头（z-20）之上、GridMap（z-[110]）与底部播放胶囊（z-60）之下。
@@ -248,6 +263,30 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
             data-testid="grid3d-nav"
         >
             <div ref={wrapperRef} className="relative flex flex-1 flex-col items-start gap-2">
+                {/* 液态粘连：栏里这几颗按钮（头像、竖栏、队列拼贴、设置）两两相邻时，缝里长出一条液桥。
+                    形状是「与上下两个圆头都相切的内凹圆弧」（见 navLiquidNeck.ts），左右两侧半径略有差别，
+                    所以脖子不是一条对称的沙漏。液桥本身挂 data-glass，和按钮同一套背景模糊 + 折射，
+                    中间那段是真的液态玻璃，不是一块平涂；用 clip-path 裁形（mask 会让 backdrop-filter 整体失效）。
+                    元素排在按钮之前：探进按钮里的那两截被按钮自己的玻璃盖住，接缝不露线。 */}
+                {necks.map((neck, index) => (
+                    <div
+                        key={`nav-neck-${index}`}
+                        aria-hidden="true"
+                        data-glass
+                        data-testid="grid3d-nav-bridge"
+                        className="pointer-events-none absolute"
+                        style={{
+                            left: neck.left,
+                            top: neck.top,
+                            width: neck.width,
+                            height: neck.height,
+                            ...bridgeStyle,
+                            clipPath: `path('${neck.path}')`,
+                            WebkitClipPath: `path('${neck.path}')`,
+                        }}
+                    />
+                ))}
+
                 {/* 平台切换（没人登录时就是登录入口）：浮动容器里排第一颗，设置按钮与它换了位置。
                     header 档就是页头那颗圆钮本身，尺寸 38，与竖栏 40 并排看着齐。 */}
                 {account && (
