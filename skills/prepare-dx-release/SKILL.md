@@ -1,11 +1,11 @@
 ---
 name: prepare-dx-release
-description: Use when cutting a Shino Deluxe (dx) release of this fork — a service-pack style version such as 0.7.29.1 shown as 0.7.29S, published to GitHub as a dx-* tag with the built Windows installer attached. Covers the version scheme, the release-intro files and locales, the Windows build prerequisites that make a packaged app crash on launch, the installer filename electron-builder mangles for four-part versions, and publishing the release with its body. Not for upstream Realeco releases; those follow prepare-folia-release.
+description: Use when cutting a Deluxe (dx) release of this fork — a service-pack style version such as 0.7.29.1 shown as 0.7.29S, published to GitHub as a dx-* tag with the built Windows installer attached. Covers the version scheme, the release-intro files and locales, the Windows build prerequisites that make a packaged app crash on launch, the installer filename electron-builder mangles for four-part versions, and publishing the release with its body. Not for upstream Realeco releases; those follow prepare-folia-release.
 ---
 
-# Prepare a Shino Deluxe (dx) release
+# Prepare a Deluxe (dx) release
 
-这个仓库（`Riru233/folia-major`，Shino Deluxe 分支）自己的发版流程。上游官方版走 `prepare-folia-release`，两者**不要混用**：
+这个仓库（`Riru233/folia-major`，Deluxe 分支）自己的发版流程。上游官方版走 `prepare-folia-release`，两者**不要混用**：
 dx 版有自己的版本号写法、自己的 tag 前缀、自己的 release 正文格式，并且**不经过** `realeco-release` → main 的那条 CI 发布链路。
 
 ## 0. 先分清两条链路
@@ -15,7 +15,7 @@ dx 版有自己的版本号写法、自己的 tag 前缀、自己的 release 正
 | 版本号 | `A.B.C`（如 `0.7.29`） | `A.B.C.D` 服务包（如 `0.7.29.1`），界面上写 `0.7.29S` |
 | 触发发布 | 推 `realeco-release` 到 `main`，`.github/workflows/electron-release.yml` 自动跑 | **本地构建 exe**，再用 API 建 GitHub Release 并上传 |
 | tag | `vA.B.C` | `dx-A.B.CDs`（小写渠道字母，如 `dx-0.7.29s`） |
-| release 标题 | 工作流生成 | `Shino Deluxe <displayVersion>`（如 `Shino Deluxe 0.7.29S`） |
+| release 标题 | 工作流生成 | `Deluxe <displayVersion>`（如 `Deluxe 0.7.29S`） |
 
 **⚠️ 最大的坑：不要把 dx 版的提交合进 `main`。** 工作流只在 `main` 上有 `realeco-release` 变更时触发，
 但 dx 版的 `realeco-release` 写的是 `0.7.29.1`——一旦它随合并进了 `main`，CI 会把它当成正式版发布，
