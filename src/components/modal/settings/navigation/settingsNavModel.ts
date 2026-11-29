@@ -113,7 +113,7 @@ export const SETTINGS_NAV_GROUP_SPECS: GroupSpec[] = [
             // 网页版没有用户侧的密钥（部署自己配），所以只在桌面端出现。
             { id: 'ai', color: '#a855f7', icon: Sparkles, fill: '#0000', labelKey: 'options.settingsPageAi', electronOnly: true },
             { id: 'storage', color: '#4f7df3', icon: Database, fill: '#0000', labelKey: 'options.settingsPageStorage' },
-            { id: 'desktop', color: '#4e8fe6', icon: Monitor, fill: '#0000', labelKey: 'options.settingsPageDesktop', electronOnly: true },
+            { id: 'desktop', color: '#4e8fe6', icon: Monitor, fill: '#fff6', labelKey: 'options.settingsPageDesktop', electronOnly: true },
             // The Remote Control window is a desktop-app window; its settings key opens this page.
             { id: 'remote', color: '#e05353', icon: PictureInPicture2, fill: '#0000', labelKey: 'options.settingsPageRemote', electronOnly: true },
         ],
