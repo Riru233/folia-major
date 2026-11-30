@@ -87,13 +87,16 @@ export default defineVisualizerBackground({
                     title={`${t('options.nomandBackgroundEffect')}: ${effectLabel}`}
                     onClick={() => change({ effect: cycleValue(EFFECTS, tuning.effect) })}
                 />
-                <QuickControlToggle
-                    active={tuning.overlayEnabled}
-                    label={t('options.nomandBackgroundOverlay')}
-                    onToggle={() => change({ overlayEnabled: !tuning.overlayEnabled })}
-                >
-                    <Layers size={14} />
-                </QuickControlToggle>
+                {/* 「透明」就是让原图直接透出来，叠色会把它变回不透明，所以这一档不给这个开关。 */}
+                {tuning.effect !== 'transparent' && (
+                    <QuickControlToggle
+                        active={tuning.overlayEnabled}
+                        label={t('options.nomandBackgroundOverlay')}
+                        onToggle={() => change({ overlayEnabled: !tuning.overlayEnabled })}
+                    >
+                        <Layers size={14} />
+                    </QuickControlToggle>
+                )}
             </>
         );
     },

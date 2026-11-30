@@ -94,26 +94,31 @@ const NomandBackgroundSettingsCard: React.FC<NomandBackgroundSettingsCardProps> 
                         }}
                     />
                 </Row>
-                <ToggleRow
-                    label={t('options.nomandBackgroundOverlay')}
-                    note={t('options.nomandBackgroundOverlayDesc')}
-                    checked={resolvedTuning.overlayEnabled}
-                    onChange={overlayEnabled => onTuningChange?.({ overlayEnabled })}
-                />
-                <Reveal when={resolvedTuning.overlayEnabled}>
-                    <SliderRow
-                        sub
-                        label={t('options.nomandBackgroundOverlayOpacity')}
-                        value={resolvedTuning.overlayOpacity}
-                        min={0}
-                        max={1}
-                        step={0.05}
-                        format={percent}
-                        onChange={overlayOpacity => onTuningChange?.({ overlayOpacity })}
-                        onDragStart={onSliderPointerDown}
-                        onDragEnd={onSliderCommit}
-                    />
-                </Reveal>
+                {/* 「透明」效果就是原封面直接透出来，叠色会让它变回不透明，所以这一档不显示叠色设置。 */}
+                {resolvedTuning.effect !== 'transparent' && (
+                    <>
+                        <ToggleRow
+                            label={t('options.nomandBackgroundOverlay')}
+                            note={t('options.nomandBackgroundOverlayDesc')}
+                            checked={resolvedTuning.overlayEnabled}
+                            onChange={overlayEnabled => onTuningChange?.({ overlayEnabled })}
+                        />
+                        <Reveal when={resolvedTuning.overlayEnabled}>
+                            <SliderRow
+                                sub
+                                label={t('options.nomandBackgroundOverlayOpacity')}
+                                value={resolvedTuning.overlayOpacity}
+                                min={0}
+                                max={1}
+                                step={0.05}
+                                format={percent}
+                                onChange={overlayOpacity => onTuningChange?.({ overlayOpacity })}
+                                onDragStart={onSliderPointerDown}
+                                onDragEnd={onSliderCommit}
+                            />
+                        </Reveal>
+                    </>
+                )}
             </Group>
 
             <NomandBackgroundEffectSettings

@@ -21,7 +21,6 @@ describe('visualizer background registry', () => {
             'url',
             'video',
             'sora',
-            'transparent',
         ]);
     });
 

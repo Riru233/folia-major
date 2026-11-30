@@ -14,7 +14,7 @@ import { resolveSmartBeatSettings, type SmartBeatPatch } from '../services/beatF
 import { parseVisualizerFrameRate, VISUALIZER_FRAME_RATE_STORAGE_KEY } from '../utils/frameRateLimiter';
 import { DEFAULT_LYRIC_RENDER_QUALITY, LYRIC_RENDER_QUALITY_STORAGE_KEY, normalizeLyricRenderQuality } from '../utils/lyricRenderQuality';
 
-import { getStoredString } from './storagePrimitives';
+import { getStoredString, readStoredString, setStoredString } from './storagePrimitives';
 import { normalizeRandomVisualizerModes } from '../utils/randomVisualizerModes';
 
 export const RANDOM_VISUALIZER_MODES_STORAGE_KEY = 'random_visualizer_modes';
@@ -117,6 +117,35 @@ export const readStoredLyricRenderQuality = (): LyricRenderQuality => {
         return DEFAULT_LYRIC_RENDER_QUALITY;
     }
 };
+
+/**
+ * 独立的「透明」背景已经去掉，并进漫游的 `transparent` 效果（2026-11-30）。留着旧值的用户升级后
+ * 会读到一个不再存在的模式、掉回默认背景，所以这里把那一份旧值一次改成「漫游 + 透明效果」。
+ * 放在模块加载时做：背景 tuning 比模式字段先被读进来，晚一步改就让渲染先看到漫游原来的效果。
+ */
+const LEGACY_TRANSPARENT_BACKGROUND = 'transparent';
+const NOMAND_TUNING_STORAGE_KEY = 'nomand_background_tuning';
+
+const migrateLegacyTransparentBackground = () => {
+    if (readStoredString('visualizer_background_mode') !== LEGACY_TRANSPARENT_BACKGROUND) return;
+    setStoredString('visualizer_background_mode', 'nomand');
+    // 漫游的 tuning 是一整份 JSON；读不出来（从没存过、存坏了）就从空对象开始，交给 read 补默认值。
+    let base: Record<string, unknown> = {};
+    const held = getStoredString(NOMAND_TUNING_STORAGE_KEY, '');
+    if (held) {
+        try {
+            const parsed: unknown = JSON.parse(held);
+            if (parsed && typeof parsed === 'object') base = { ...(parsed as Record<string, unknown>) };
+        } catch {
+            base = {};
+        }
+    }
+    setStoredString(NOMAND_TUNING_STORAGE_KEY, JSON.stringify({ ...base, effect: 'transparent' }));
+};
+
+if (typeof window !== 'undefined') {
+    migrateLegacyTransparentBackground();
+}
 
 export const readStoredVisualizerBackgroundMode = (): VisualizerBackgroundMode | null => {
     if (typeof window === 'undefined') {

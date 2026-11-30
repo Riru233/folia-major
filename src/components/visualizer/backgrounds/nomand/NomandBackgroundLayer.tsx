@@ -18,6 +18,7 @@ import {
 } from './nomandShaderAdjustments';
 import { useFirstFrameDrawn } from '../../styleTransition/firstFrame';
 import { PAPER_SHADER_CONTEXT_ATTRIBUTES } from '../../../../utils/paperShaderContext';
+import TransparentCoverBackground from '../common/TransparentCoverBackground';
 
 // src/components/visualizer/backgrounds/nomand/NomandBackgroundLayer.tsx
 // Renders the selected Paper image shader with the current theme palette.
@@ -72,8 +73,10 @@ const NomandBackgroundLayer: React.FC<NomandBackgroundLayerProps> = ({
 }) => {
     const tuning = { ...DEFAULT_NOMAND_BACKGROUND_TUNING, ...tuningOverride };
     const sourceUrl = resolveNomandSourceUrl(coverUrl, monetBackgroundImage, tuning);
+    // 「透明」不用 shader：原图直接铺满，所以也没有要等的 WebGL 首帧。
+    const plain = tuning.effect === 'transparent';
     const shaderRef = useRef<PaperShaderElement | null>(null);
-    useShaderDrawn(shaderRef, sourceUrl ? `${sourceUrl}:${tuning.effect}` : null);
+    useShaderDrawn(shaderRef, sourceUrl && !plain ? `${sourceUrl}:${tuning.effect}` : null);
 
     if (!sourceUrl) {
         return (
@@ -81,6 +84,16 @@ const NomandBackgroundLayer: React.FC<NomandBackgroundLayerProps> = ({
                 className="absolute inset-0 z-0"
                 style={{ backgroundColor: theme.backgroundColor }}
             />
+        );
+    }
+
+    // 并入漫游的「透明」：和独立的「透明」背景同一份实现——封面铺满、不套叠色、也不加任何处理，
+    // 只是换成漫游的一个效果，这样切效果时不会换掉整个背景模式。
+    if (plain) {
+        return (
+            <div className="absolute inset-0 z-0" style={{ pointerEvents: 'none' }}>
+                <TransparentCoverBackground coverUrl={sourceUrl} theme={theme} />
+            </div>
         );
     }
 

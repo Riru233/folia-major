@@ -15,6 +15,7 @@ const EFFECT_GROUP: SettingsGroupDef = { id: 'bg-nomand-effect', titleKey: 'opti
 
 /** The effects in the order the settings window and the player panel offer them. */
 export const EFFECTS: NomandBackgroundEffect[] = [
+    'transparent',
     'dithering',
     'fluted-glass',
     'paper-texture',
@@ -23,6 +24,7 @@ export const EFFECTS: NomandBackgroundEffect[] = [
 ];
 
 export const EFFECT_LABEL_KEYS: Record<NomandBackgroundEffect, string> = {
+    transparent: 'options.nomandBackgroundEffectTransparent',
     dithering: 'options.nomandBackgroundEffectDithering',
     'fluted-glass': 'options.nomandBackgroundEffectFlutedGlass',
     'paper-texture': 'options.nomandBackgroundEffectPaperTexture',
@@ -30,8 +32,13 @@ export const EFFECT_LABEL_KEYS: Record<NomandBackgroundEffect, string> = {
     'lens-distortion': 'options.nomandBackgroundEffectLensDistortion',
 };
 
-/** What each effect does to a picture, as a pattern: a pixel grid, ribs, fibres, dots, a lens. */
+/** What each effect does to a picture, as a pattern: nothing at all, a pixel grid, ribs, fibres, dots, a lens. */
 const EFFECT_PATTERNS: Record<NomandBackgroundEffect, React.CSSProperties> = {
+    // 透明：什么也不加，用棋盘格表示「没有处理、直接透出原图」。
+    transparent: {
+        backgroundImage: 'repeating-conic-gradient(var(--st-t3) 0% 25%, transparent 0% 50%)',
+        backgroundSize: '10px 10px',
+    },
     dithering: {
         backgroundImage: 'conic-gradient(var(--st-t2) 25%, transparent 0 50%, var(--st-t2) 0 75%, transparent 0)',
         backgroundSize: '8px 8px',

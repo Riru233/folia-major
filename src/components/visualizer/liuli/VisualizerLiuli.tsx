@@ -192,6 +192,7 @@ const LiuliLine: React.FC<{
             data-text-glass=""
             data-glass-bend={GLASS_BEND}
             data-glass-strength={GLASS_STRENGTH}
+            data-glass-blur={3}
             data-glass-sat={GLASS_SAT}
             // 倾诉的入场：整行从下往上浮起。
             // 这里不做 scale：玻璃的掩码是按布局盒画好的静态字形图，缩放会把字撑出掩码，

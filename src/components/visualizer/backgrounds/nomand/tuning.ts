@@ -31,7 +31,8 @@ const resolveNomandDitheringType = (
 );
 
 const resolveNomandBackgroundEffect = (value: unknown): NomandBackgroundEffect => (
-    value === 'fluted-glass'
+    value === 'transparent'
+        || value === 'fluted-glass'
         || value === 'paper-texture'
         || value === 'halftone-dots'
         || value === 'lens-distortion'

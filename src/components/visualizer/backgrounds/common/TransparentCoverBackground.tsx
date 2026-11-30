@@ -3,9 +3,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { Theme } from '../../../../types';
 import { getSizedCoverUrl } from '../../../../utils/coverUrl';
 
-// src/components/visualizer/backgrounds/transparent/TransparentCoverBackground.tsx
-// Cover-only shell background derived from Monet's full-overlay layout: the song cover fills the
-// layer with no color wash and no blur, and nothing is drawn on top of it.
+// src/components/visualizer/backgrounds/common/TransparentCoverBackground.tsx
+// The plain cover layer: the song cover fills the layer with no color wash and no blur, and nothing
+// is drawn on top of it. The 「透明」 background style used to be this alone; that style is gone and
+// 漫游's `transparent` effect draws it instead, so it lives here among the shared layers.
 
 interface TransparentCoverBackgroundProps {
     coverUrl?: string | null;
