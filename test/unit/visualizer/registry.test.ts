@@ -31,6 +31,7 @@ describe('visualizer registry', () => {
             'partita',
             'fume',
             'tilt',
+            'liuli',
             'claddagh',
             'monet',
             'pendolo',

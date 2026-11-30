@@ -1543,6 +1543,7 @@ export default {
     "visualizerMonet": "莫奈",
     "visualizerCappella": "群唱",
     "visualizerTilt": "倾诉",
+    "visualizerLiuli": "琉璃",
     "visualizerCladdagh": "回环",
     "visualizerDiorama": "镜台",
     "visualizerPendolo": "时计",

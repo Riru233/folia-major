@@ -4,6 +4,15 @@ import { isApplePlatform, isChromiumRenderer, isWindowsPlatform } from "@/utils/
    基于 liquidglass.ts 改写：位移图不再由圆角矩形 SDF 生成，而是先把元素的文字画到离屏 canvas 上，
    用距离变换求每个笔画像素到笔画边缘的距离，折射带从笔画边缘向内延伸 bend 像素。
    触发标签：data-text-glass；data-glass-* 参数（strength / blur / sat / bend / gamma / len）全部兼容。
+
+   与「矩形玻璃」最大的不同：玻璃必须严丝合缝地长在字形上。
+   做法是元素只挂两层东西——
+     1) backdrop-filter: url(#lgt-N) saturate(x)   —— 折射 + 提饱和，作用在元素盒子上；
+     2) CSS mask-image: 字形 PNG                   —— 把上面那一坨裁成笔画形状。
+   mask 是 CSS 属性，会跟着元素自身的 transform 一起变换，因此不会像 SVG 滤镜里的 feImage
+   那样在 scale / rotate 下整块错位（那是之前文字重影和矩形色块的根因）。
+   掩码本身仍按元素「未变换的布局盒」绘制：offsetWidth/offsetHeight 就是盒子，Range 逐字取
+   真实位置，画出来的字形和 DOM 里的字形是同一套坐标。
 */
 let uid = 0;
 const SVGNS = "http://www.w3.org/2000/svg";
@@ -71,22 +80,197 @@ const getDefs = () => {
   return defs;
 };
 
-// 位移图分辨率长边封顶、重建节流窗口、放大镜量程：与 liquidglass.ts 一致。
+// 位移图长边封顶、重建节流窗口、放大镜量程：与 liquidglass.ts 一致。
+// 位移图是给 feDisplacementMap 用的平滑场，本身不该有细节，低分辨率就够。
 const MAX_DISPLACE_DIM = 512;
 const REBUILD_GAP = 64;
 const GLASS_LEN_MIN = 0.2;
 const GLASS_LEN_MAX = 4;
+// 采样倍率：字小、边缘细，1:1 会有锯齿，2x 明显更顺。
+const MASK_SUPERSAMPLE = 2;
+// 字形掩码（CSS mask-image）是文字的直接轮廓，必须够「设备像素」才不糊：
+// 它以前和位移图共用 512 封顶，大字号的行（宽 800+ CSS px）会被压到 512 再拉伸 2 倍，
+// 于是同一屏里大的几行边缘全是锯齿。位移图仍然 512，掩码单独放到 2048。
+const MAX_MASK_DIM = 2048;
+
+/*
+   边缘高光
+   玻璃的厚度在逆光处会有一道亮的反光。这里不去描边（描边会把字整体加粗、小字糊成一团），
+   而是从同一张笔画掩码再算一张「内缘环」：距离变换后取 d ∈ (0, ring] 的像素，越靠边越亮，
+   环宽按 0.04em 跟着字号走。环图只当伪元素 ::after 的 mask，伪元素自己再被元素的字形 mask
+   裁一次，两级 mask 相乘 = 落在笔画内缘的一圈高光。
+
+   亮度分布是一对斜向射光（不是上下渐变）：
+     A 在右上角、B 在左下角，两束光各是一条 45° 的渐变线，等值线平行于 A—B 对角线；
+     沿这条对角线最亮（两个射光点本身在两端，也是亮区），朝左上角与右下角衰减，
+     到那两个角上正好为 0（完全透明）。用归一化坐标 u = (x + y) / 2 表示「在左上↔右下
+     这条轴上的位置」，亮度就是 1 - |2u - 1| = 1 - |x + y - 1|：中心对角线为 1，
+     左上 / 右下两角为 0，等值线正好是 45° 直线，也就是用户说的「渐变线」。
+*/
+const EDGE_RING_EM = 0.04;
+const EDGE_RING_MIN_PX = 0.8;
+const EDGE_RING_MAX_PX = 3.5;
+// 光带衰减的幂次：>1 会让光带更窄、方向更明确，1 是纯线性。
+const EDGE_BEAM_POW = 1.15;
+const EDGE_STYLE_ID = "lgt-edge-style";
+const EDGE_READY_ATTR = "data-glass-edge-ready";
+
+// 伪元素样式只注入一次。用 [data-glass-edge-ready] 而不是直接 [data-text-glass] 兜底：
+// 环图还没生成时变量是空的，mask-image 一旦失效伪元素会铺满整个盒子变成一块白板。
+// 背景给纯白：亮度的起伏全部由环图的 alpha 决定（射光方向写在那张图里），
+// 这里再叠一层渐变只会把斜光的方向搅乱。
+//
+// 两种挂法：
+//   line  —— 高光挂在整行元素上，适合没有逐字动画的文字；
+//   chars —— 高光下沉到每个字符容器（[data-tg-char]）。逐字淡化（span 上的
+//            blur/opacity）是「字在淡入」的主干，行级高光不跟这层滤镜走，就会出现
+//            「字还虚着、白边已经实了」。挂到字符上，高光就是字的伪元素，
+//            和字共用同一份 filter，一起虚、一起淡。
+//            mask 仍是整行那张环图，靠 mask-size/position 取本字那一块窗口；
+//            窗口按「布局坐标」算（offsetLeft/offsetTop），所以字身上的
+//            translate/scale 会连 mask 一起带走，不会错位。
+const ensureEdgeStyle = () => {
+  if (typeof document === "undefined") return;
+  if (document.getElementById(EDGE_STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = EDGE_STYLE_ID;
+  style.textContent = `
+[${EDGE_READY_ATTR}="line"]::after,
+[${EDGE_READY_ATTR}="chars"] [data-tg-char]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: #fff;
+  -webkit-mask-image: var(--lgt-edge-mask);
+  mask-image: var(--lgt-edge-mask);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+[${EDGE_READY_ATTR}="line"]::after {
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+}
+[${EDGE_READY_ATTR}="chars"] [data-tg-char]::after {
+  -webkit-mask-size: var(--lgt-edge-w, 100%) var(--lgt-edge-h, 100%);
+  mask-size: var(--lgt-edge-w, 100%) var(--lgt-edge-h, 100%);
+  -webkit-mask-position: var(--lgt-edge-x, 0) var(--lgt-edge-y, 0);
+  mask-position: var(--lgt-edge-x, 0) var(--lgt-edge-y, 0);
+}
+`;
+  document.head.append(style);
+};
+
+// 内缘环 PNG：alpha = 边缘衰减（边缘 1 → ring 处 0）× 斜向射光亮度。
+// RGB 纯白，颜色交给伪元素，射光的方向与衰减全部烘进 alpha。
+const buildEdgeHighlightUrl = (mask: Uint8ClampedArray, bw: number, bh: number, ring: number) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = bw;
+  canvas.height = bh;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("[liquidglasstext] 2d canvas context unavailable");
+  const img = ctx.createImageData(bw, bh);
+  const dist = chamferDistance(mask, bw, bh);
+  const data = img.data;
+  const spanX = Math.max(1, bw - 1);
+  const spanY = Math.max(1, bh - 1);
+  for (let y = 0; y < bh; y += 1) {
+    const ny = y / spanY;
+    for (let x = 0; x < bw; x += 1) {
+      const i = y * bw + x;
+      const d = dist[i];
+      // d=0 是掩码外（距离变换的外侧哨兵），要排除，否则笔画外围会出现一圈虚线。
+      if (d <= 0 || d >= ring || d > 1e7) continue;
+      const nx = x / spanX;
+      // 45° 射光带：A（右上）—B（左下）对角线为 1，左上 / 右下两角为 0。
+      const beamRaw = 1 - Math.abs(nx + ny - 1);
+      if (beamRaw <= 0) continue;
+      const beam = Math.pow(beamRaw, EDGE_BEAM_POW);
+      const t = 1 - d / ring;
+      const p = i * 4;
+      data[p] = 255;
+      data[p + 1] = 255;
+      data[p + 2] = 255;
+      data[p + 3] = Math.round(Math.pow(t, 0.85) * beam * 255);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas.toDataURL();
+};
+
+// 字符容器相对元素的「布局」偏移。用 offsetLeft/offsetTop 而不是 getBoundingClientRect：
+// 后者已经含了 transform，而字身上的 translate（错落）/scale（脉冲）不该参与取窗口——
+// mask 自己也是 span 的 CSS 属性，会随同一份 transform 一起动，两者天然同步。
+const layoutOffsetWithin = (root: HTMLElement, target: HTMLElement) => {
+  let x = 0;
+  let y = 0;
+  let node: HTMLElement | null = target;
+  while (node && node !== root) {
+    x += node.offsetLeft;
+    y += node.offsetTop;
+    node = node.offsetParent as HTMLElement | null;
+  }
+  return node === root ? { x, y } : null;
+};
+
+// 挂边缘高光，返回挂到字符级时的字符数（0 = 行级）。
+// 有 [data-tg-char] 字符容器就下沉到字符级：高光成为字的伪元素，和字共用 span 上那份
+// blur/opacity 滤镜，逐字淡入时白边跟着一起虚、一起淡，不会出现「字还虚着、白边已实」。
+// 字符级不可用时（没有标记 / inline 元素 / 算不出偏移）退回整行级。
+const applyEdgeHighlight = (
+  el: HTMLElement,
+  mask: Uint8ClampedArray,
+  bw: number,
+  bh: number,
+  ringMap: number,
+  w: number,
+  h: number,
+) => {
+  const chars = Array.from(el.querySelectorAll<HTMLElement>("[data-tg-char]"));
+  const offsets: Array<{ node: HTMLElement; x: number; y: number }> = [];
+  let charsUsable = chars.length > 0;
+  for (const node of chars) {
+    // inline 元素的绝对定位伪元素只挂在第一个行内碎片上，取窗口会错位。
+    if (getComputedStyle(node).display === "inline") {
+      charsUsable = false;
+      break;
+    }
+    const off = layoutOffsetWithin(el, node);
+    if (!off) {
+      charsUsable = false;
+      break;
+    }
+    offsets.push({ node, ...off });
+  }
+  el.style.setProperty("--lgt-edge-mask", `url(${buildEdgeHighlightUrl(mask, bw, bh, ringMap)})`);
+  if (charsUsable) {
+    el.setAttribute(EDGE_READY_ATTR, "chars");
+    for (const { node, x, y } of offsets) {
+      if (getComputedStyle(node).position === "static") node.style.position = "relative";
+      node.style.setProperty("--lgt-edge-w", `${w}px`);
+      node.style.setProperty("--lgt-edge-h", `${h}px`);
+      node.style.setProperty("--lgt-edge-x", `-${x}px`);
+      node.style.setProperty("--lgt-edge-y", `-${y}px`);
+    }
+    return offsets.length;
+  }
+  el.setAttribute(EDGE_READY_ATTR, "line");
+  return 0;
+};
 
 // 文本签名：文字内容变了要重画笔画掩码。useGlass 每次 commit 都会再挂一遍，
 // 这里靠签名对比触发 update，不必额外起 MutationObserver。
 const textSignature = (el: HTMLElement) => el.innerText || el.textContent || "";
 
 // 把元素文字画到离屏 canvas，取 alpha 通道当笔画掩码。
-// 关键：位置不能靠「字号 / 行高 / text-align / 内边距」在 canvas 里重排一遍文字——
-// 那套简化排版和浏览器真实排版不一致（flex 居中、letter-spacing、字体回退、<br> 都会偏），
-// 掩码和 DOM 字错开，表现就是玻璃整块偏到左下角。这里用 Range 逐字符取真实布局矩形，
-// 逐字画回掩码，保证掩码与文字像素级对齐。矩形是视口坐标，先换算回元素本地 px
-// （offsetWidth 是布局尺寸，getBoundingClientRect 含 transform），再降到地图像素。
+// 坐标全部用元素「布局盒」：offsetWidth/offsetHeight 是未变换的盒子，Range 给的是视口坐标，
+// 两者相减再按 elRect/offset 的比例换算回本地 px。元素自身或祖先的 scale 会被这个比例约掉，
+// 所以掩码永远落在盒子里正确的位置。
+// baseline 用字体度量（探测串 "Hg" 的 fontBoundingBox*，退化到 actualBoundingBox*），
+// 不能用逐字符的 actualBoundingBox*——那是字形墨迹边界，'a'/'A'/'g' 各不相同，基线会上下跳。
 const renderTextMask = (
   el: HTMLElement,
   w: number,
@@ -102,16 +286,25 @@ const renderTextMask = (
   const cs = getComputedStyle(el);
   const sx = bw / w;
   const sy = bh / h;
-  const fontSize = parseFloat(cs.fontSize) || 16;
-  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${fontSize * sy}px ${cs.fontFamily}`;
+  const cssFontPx = parseFloat(cs.fontSize) || 16;
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cssFontPx * sy}px ${cs.fontFamily}`;
   ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
   ctx.fillStyle = "#fff";
+  // -webkit-text-stroke 的线宽（CSS px）。0 表示没描边，掩码只用填充。
+  const strokeCss = parseFloat(cs.getPropertyValue("-webkit-text-stroke-width")) || 0;
+  const strokePx = strokeCss * sy;
+  if (strokePx > 0) {
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = strokePx;
+  }
+  const letterSpacing = parseFloat(cs.letterSpacing);
+  if (Number.isFinite(letterSpacing) && "letterSpacing" in ctx) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${letterSpacing * sy}px`;
+  }
   const elRect = el.getBoundingClientRect();
   const rx = elRect.width ? w / elRect.width : 1;
   const ry = elRect.height ? h / elRect.height : 1;
-  // baseline 必须用「字体」的 ascent/descent，不能用逐字符的 actualBoundingBox*：
-  // 后者是实际字形的墨迹边界，'a'/'A'/'g' 各不相同，逐字算 baseline 会上下跳动，
-  // 表现就是文字垂直不对齐。用同一个探测串取一次字体度量，所有字符共用同一条基线。
   const probe = ctx.measureText("Hg");
   const probeMetrics = probe as TextMetrics & {
     fontBoundingBoxAscent?: number;
@@ -119,10 +312,10 @@ const renderTextMask = (
   };
   const ascent = probeMetrics.fontBoundingBoxAscent
     || probe.actualBoundingBoxAscent
-    || fontSize * sy * 0.8;
+    || cssFontPx * sy * 0.8;
   const descent = probeMetrics.fontBoundingBoxDescent
     || probe.actualBoundingBoxDescent
-    || fontSize * sy * 0.2;
+    || cssFontPx * sy * 0.2;
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   let node: Node | null;
   while ((node = walker.nextNode())) {
@@ -137,9 +330,14 @@ const renderTextMask = (
       if (!rect.width || !rect.height) continue;
       const localX = (rect.left - elRect.left) * rx;
       const localTop = (rect.top - elRect.top) * ry;
-      const boxH = rect.height * ry * sy;
-      const baseline = localTop * sy + Math.max(0, (boxH - (ascent + descent)) / 2) + ascent;
+      // Range 的框是「行内盒」：基线 = 框顶 + 半行距 + ascent。
+      // 逐字算，所以逐字的上/下错落（倾诉的 tilt 行）也能落在正确位置。
+      const boxH = rect.height * ry;
+      const baseline = (localTop + Math.max(0, (boxH - (ascent / sy + descent / sy)) / 2)) * sy + ascent;
       ctx.fillText(ch, localX * sx, baseline);
+      // 文字带 -webkit-text-stroke 时，掩码也要按同样的线宽描一遍：
+      // 否则 CSS 描边只露出被 mask 裁剩的内侧半圈，看起来比设定的细一半。
+      if (strokePx > 0) ctx.strokeText(ch, localX * sx, baseline);
     }
   }
   const img = ctx.getImageData(0, 0, bw, bh);
@@ -148,8 +346,8 @@ const renderTextMask = (
   return mask;
 };
 
-// 笔画掩码转 PNG：白色 RGB + alpha = 覆盖率。给 SVG filter 的 feImage 做 operator="in" 裁切，
-// 让 saturate 只落在文字笔画上，容器其余区域保持原背景。
+// 笔画掩码转 PNG（白色 RGB + alpha = 覆盖率）。这张图既当 CSS mask-image，
+// 也决定折射带落在哪——它就是「字形」本身。
 const buildGlyphMaskUrl = (mask: Uint8ClampedArray, bw: number, bh: number) => {
   const canvas = document.createElement("canvas");
   canvas.width = bw;
@@ -169,7 +367,7 @@ const buildGlyphMaskUrl = (mask: Uint8ClampedArray, bw: number, bh: number) => {
 };
 
 // 两步 chamfer 距离变换：掩码内（alpha>127）的像素存到最近掩码外像素的近似欧氏距离，
-// 掩码外为 0。O(w·h)，512 长边的图上跑得动。距离场梯度指向笔画内部，正好当折射方向的法线。
+// 掩码外为 0。O(w·h)。距离场梯度指向笔画内部，正好当折射方向的法线。
 const chamferDistance = (mask: Uint8ClampedArray, bw: number, bh: number): Float32Array => {
   const INF = 1e8;
   const dist = new Float32Array(bw * bh);
@@ -203,9 +401,42 @@ const chamferDistance = (mask: Uint8ClampedArray, bw: number, bh: number): Float
   return dist;
 };
 
-// 文字玻璃的位移图：折射带 = 笔画边缘向内 bezel px，边缘系数随距离线性从 1 降到 0，再按 gamma 取指数。
-// 位移方向取距离场的梯度（指向笔画内部），等效于矩形玻璃里「朝中心取样」的透镜效果。
-// zoom / lens 仍按元素中心做整体缩放，与 liquidglass.ts 的语义一致。
+// 把高分辨率掩码按 box 平均缩到位移图尺寸：位移场只需要笔画内外的粗糙轮廓，
+// 用平均值而不是最近邻，边缘的覆盖率才不会在缩小时跳变（跳变会让折射出现台阶）。
+const downsampleMask = (
+  mask: Uint8ClampedArray,
+  mw: number,
+  mh: number,
+  dw: number,
+  dh: number,
+) => {
+  if (mw === dw && mh === dh) return mask;
+  const out = new Uint8ClampedArray(dw * dh);
+  const sx = mw / dw;
+  const sy = mh / dh;
+  for (let y = 0; y < dh; y += 1) {
+    const y0 = Math.floor(y * sy);
+    const y1 = Math.min(mh, Math.max(y0 + 1, Math.ceil((y + 1) * sy)));
+    for (let x = 0; x < dw; x += 1) {
+      const x0 = Math.floor(x * sx);
+      const x1 = Math.min(mw, Math.max(x0 + 1, Math.ceil((x + 1) * sx)));
+      let sum = 0;
+      let n = 0;
+      for (let yy = y0; yy < y1; yy += 1) {
+        const row = yy * mw;
+        for (let xx = x0; xx < x1; xx += 1) {
+          sum += mask[row + xx];
+          n += 1;
+        }
+      }
+      out[y * dw + x] = n ? sum / n : 0;
+    }
+  }
+  return out;
+};
+
+// 位移图：折射带 = 笔画边缘向内 bezel px，边缘系数随距离线性从 1 降到 0，再按 gamma 取指数。
+// 位移方向取距离场梯度（指向笔画内部），等效于矩形玻璃里「朝中心取样」的透镜效果。
 const buildTextDisplacementMap = (
   w: number,
   h: number,
@@ -215,8 +446,6 @@ const buildTextDisplacementMap = (
   bezel: number,
   gamma: number,
   strength: number,
-  zoom: number,
-  lens: number,
 ) => {
   const canvas = document.createElement("canvas");
   canvas.width = bw;
@@ -226,20 +455,15 @@ const buildTextDisplacementMap = (
   const img = ctx.createImageData(bw, bh);
   const raw = new Float32Array(bw * bh * 2);
   const dist = chamferDistance(mask, bw, bh);
-  const hw = w / 2;
-  const hh = h / 2;
   const k = strength * global.strength;
-  const lensK = lens === 1 ? 0 : 1 / lens - 1;
   const stepX = w / bw;
   const stepY = h / bh;
   // 距离场在地图像素坐标系，bezel 是元素 px，换算到地图像素。
-  const bezelMap = Math.max(0.5, bezel / stepX);
+  const bezelMap = Math.max(0.5, bezel / Math.max(stepX, 0.0001));
   let maxD = 0.0001;
   for (let y = 0; y < bh; y += 1) {
     for (let x = 0; x < bw; x += 1) {
       const i = y * bw + x;
-      const cx = (x + 0.5) * stepX - hw;
-      const cy = (y + 0.5) * stepY - hh;
       const d = dist[i];
       let rx = 0;
       let ry = 0;
@@ -257,14 +481,13 @@ const buildTextDisplacementMap = (
         rx = (gx / gl) * m * k * bezel;
         ry = (gy / gl) * m * k * bezel;
       }
-      const dx = rx - cx * zoom + cx * lensK;
-      const dy = ry - cy * zoom + cy * lensK;
       const p = i * 2;
-      raw[p] = dx;
-      raw[p + 1] = dy;
-      maxD = Math.max(maxD, Math.abs(dx), Math.abs(dy));
+      raw[p] = rx;
+      raw[p + 1] = ry;
+      maxD = Math.max(maxD, Math.abs(rx), Math.abs(ry));
     }
   }
+  // feDisplacementMap 的位移量 = (通道值 - 0.5) * scale；按最大位移定 scale，避免削顶。
   const scale = maxD * 2;
   const data = img.data;
   for (let i = 0, p = 0; i < raw.length; i += 2, p += 4) {
@@ -289,11 +512,30 @@ const parseGlassOverride = (raw: string | undefined, key: keyof LiquidGlassParam
   return clampLiquidGlassParam(key, parsed);
 };
 
-const parseGlassLen = (raw: string | undefined) => {
-  if (raw === undefined) return null;
+// bend 支持 em（"0.2em"）：字号随 clamp()/整体缩放变时，折射带宽要跟着笔画宽度走。
+// 写死 px 会让小字被折射带吃满、大字只剩一圈细边。
+const parseGlassBendEm = (raw: string | undefined) => {
+  if (raw === undefined || !/^\s*[\d.]+em\s*$/.test(raw)) return null;
   const parsed = parseFloat(raw);
   if (!Number.isFinite(parsed) || parsed <= 0) return null;
-  return clamp(parsed, GLASS_LEN_MIN, GLASS_LEN_MAX);
+  return clamp(parsed, 0.01, 4);
+};
+
+// 边缘高光强度：data-glass-edge 是乘数，0 关掉，1 为默认。
+const parseGlassEdge = (raw: string | undefined) => {
+  if (raw === undefined) return 1;
+  const parsed = parseFloat(raw);
+  if (!Number.isFinite(parsed)) return 1;
+  return clamp(parsed, 0, 3);
+};
+
+// 折射带宽（元素 px）：em 覆盖优先（跟着字号走），其次 data-glass-bend 的 px，最后全局 bend。
+const resolveBend = (g: { el: HTMLElement; bendEm: number | null; bendOverride: number | null }) => {
+  if (g.bendEm !== null) {
+    const fontPx = parseFloat(getComputedStyle(g.el).fontSize) || 16;
+    return g.bendEm * fontPx;
+  }
+  return g.bendOverride ?? global.bend;
 };
 
 type TextGlass = {
@@ -301,17 +543,15 @@ type TextGlass = {
   filter: SVGFilterElement | null;
   feImage: SVGFEImageElement | null;
   feDisp: SVGFEDisplacementMapElement | null;
-  feSat: SVGFEColorMatrixElement | null;
-  feMask: SVGFEImageElement | null;
   id: string;
   strength: number;
-  zoom: number;
-  blurOverride: number | null;
-  strengthOverride: number | null;
   satOverride: number | null;
   bendOverride: number | null;
+  bendEm: number | null;
   gammaOverride: number | null;
-  lenOverride: number | null;
+  edgeScale: number;
+  /** 高光挂到字符级时的字符数；0 = 行级。用来发现「字被换了一批」需要重挂。 */
+  charCount: number;
   textSig: string;
   builtW: number;
   builtH: number;
@@ -326,16 +566,21 @@ type TextGlass = {
 // 同一元素只建一次：useGlass 每次 commit 都重挂，去重避免 backdrop-filter 的 id 反复换导致频闪。
 const glasses = new WeakMap<HTMLElement, TextGlass>();
 
-// 给带 data-text-glass 的元素挂文字玻璃滤镜（幂等）。
+const setMask = (el: HTMLElement, url: string) => {
+  el.style.setProperty("-webkit-mask-image", `url(${url})`);
+  el.style.setProperty("mask-image", `url(${url})`);
+  el.style.setProperty("-webkit-mask-size", "100% 100%");
+  el.style.setProperty("mask-size", "100% 100%");
+  el.style.setProperty("-webkit-mask-repeat", "no-repeat");
+  el.style.setProperty("mask-repeat", "no-repeat");
+  el.style.setProperty("-webkit-mask-position", "0 0");
+  el.style.setProperty("mask-position", "0 0");
+};
+
+// 给带 data-text-glass 的元素挂文字玻璃（幂等）。
 export const makeTextGlass = (el: HTMLElement) => {
   const existing = glasses.get(el);
   if (existing) {
-    // len 跟随交互变，每次重挂重读；文字内容变了（签名不同）也重画掩码。
-    const nextLens = parseGlassLen(el.dataset.glassLen);
-    if (nextLens !== existing.lenOverride) {
-      existing.lenOverride = nextLens;
-      existing.update();
-    }
     const sig = textSignature(el);
     if (sig !== existing.textSig) {
       existing.textSig = sig;
@@ -348,8 +593,6 @@ export const makeTextGlass = (el: HTMLElement) => {
   let filter: SVGFilterElement | null = null;
   let feImage: SVGFEImageElement | null = null;
   let feDisp: SVGFEDisplacementMapElement | null = null;
-  let feSat: SVGFEColorMatrixElement | null = null;
-  let feMask: SVGFEImageElement | null = null;
   if (LIQUID_GLASS_DISTORTION_SUPPORTED) {
     const defs = getDefs();
     filter = document.createElementNS(SVGNS, "filter");
@@ -365,30 +608,7 @@ export const makeTextGlass = (el: HTMLElement) => {
     feDisp.setAttribute("xChannelSelector", "R");
     feDisp.setAttribute("yChannelSelector", "G");
     feDisp.setAttribute("scale", "0");
-    feDisp.setAttribute("result", "displaced");
-    // 饱和化只在文字笔画内生效：先对折射结果提饱和，再用笔画 PNG 的 alpha 裁切，
-    // 最后把原 backdrop 垫回笔画外。于是高饱和只附着在文字上，容器其余区域不变。
-    feSat = document.createElementNS(SVGNS, "feColorMatrix");
-    feSat.setAttribute("type", "saturate");
-    feSat.setAttribute("in", "displaced");
-    feSat.setAttribute(
-      "values",
-      ((parseGlassOverride(el.dataset.glassSat, "sat") ?? global.sat) / 100).toFixed(3),
-    );
-    feSat.setAttribute("result", "saturated");
-    feMask = document.createElementNS(SVGNS, "feImage");
-    feMask.setAttribute("result", "glyph");
-    feMask.setAttribute("preserveAspectRatio", "none");
-    const clip = document.createElementNS(SVGNS, "feComposite");
-    clip.setAttribute("in", "saturated");
-    clip.setAttribute("in2", "glyph");
-    clip.setAttribute("operator", "in");
-    clip.setAttribute("result", "textOnly");
-    const restore = document.createElementNS(SVGNS, "feComposite");
-    restore.setAttribute("in", "textOnly");
-    restore.setAttribute("in2", "SourceGraphic");
-    restore.setAttribute("operator", "over");
-    filter.append(feImage, feDisp, feSat, feMask, clip, restore);
+    filter.append(feImage, feDisp);
     defs.appendChild(filter);
   }
 
@@ -397,86 +617,80 @@ export const makeTextGlass = (el: HTMLElement) => {
     filter,
     feImage,
     feDisp,
-    feSat,
-    feMask,
     id,
     strength: parseFloat(el.dataset.strength || "0.5"),
-    zoom: parseFloat(el.dataset.zoom || "0"),
-    blurOverride: parseGlassOverride(el.dataset.glassBlur, "blur"),
-    strengthOverride: parseGlassOverride(el.dataset.glassStrength, "strength"),
     satOverride: parseGlassOverride(el.dataset.glassSat, "sat"),
     bendOverride: parseGlassOverride(el.dataset.glassBend, "bend"),
+    bendEm: parseGlassBendEm(el.dataset.glassBend),
     gammaOverride: parseGlassOverride(el.dataset.glassGamma, "gamma"),
-    lenOverride: parseGlassLen(el.dataset.glassLen),
+    edgeScale: parseGlassEdge(el.dataset.glassEdge),
+    charCount: 0,
     textSig: textSignature(el),
     builtW: 0,
     builtH: 0,
     builtKey: "",
     builtAt: 0,
     rebuildTimer: 0,
-    // 在元素当前尺寸上画笔画掩码并逐像素重建成图，成功后刷新指纹与时刻。
-    // 注意：即便折射关着也要走一遍——笔画 PNG 是 saturate 的裁切依据，必须挂上。
+    // 在元素布局盒上画笔画掩码，重建位移图。掩码与盒子一一对应，所以滤镜永远和字形重合。
     rebuild() {
       const w = Math.round(el.offsetWidth);
       const h = Math.round(el.offsetHeight);
       if (!w || !h) return;
-      const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp, feMask: curFeMask } = this;
-      if (!curFilter) return;
-      const effGlobalStrength = this.strengthOverride ?? global.strength;
-      // 折射带宽 = 笔画边缘向内 bend px，封顶为半个短边，中心平面区永远留着。
-      const effBend = this.bendOverride ?? global.bend;
+      const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp } = this;
+      if (!curFilter || !curFeImage || !curFeDisp) return;
+      const effStrength = this.strength * (global.strength || 1);
+      const effBend = resolveBend(this);
       const effGamma = this.gammaOverride ?? global.gamma;
-      const effLens = this.lenOverride ?? 1;
-      const lensOn = effLens !== 1;
-      const refractionOn = lensOn || (this.strength > 0 && effGlobalStrength > 0 && effBend > 0);
-      const k = Math.min(1, MAX_DISPLACE_DIM / Math.max(w, h));
-      const bw = Math.max(1, Math.round(w * k));
-      const bh = Math.max(1, Math.round(h * k));
+      // 掩码与位移图分开定尺寸：掩码要够清晰（长边 2048），位移图只求平滑（512）。
+      const maskK = Math.min(MASK_SUPERSAMPLE, MAX_MASK_DIM / Math.max(w, h));
+      const mw = Math.max(1, Math.round(w * maskK));
+      const mh = Math.max(1, Math.round(h * maskK));
+      const dispK = Math.min(MASK_SUPERSAMPLE, MAX_DISPLACE_DIM / Math.max(w, h));
+      const dw = Math.max(1, Math.round(w * dispK));
+      const dh = Math.max(1, Math.round(h * dispK));
 
-      curFilter.setAttribute("width", String(w));
-      curFilter.setAttribute("height", String(h));
       curFilter.setAttribute("x", "0");
       curFilter.setAttribute("y", "0");
-      if (curFeImage) {
-        curFeImage.setAttribute("width", String(w));
-        curFeImage.setAttribute("height", String(h));
-      }
-      if (curFeMask) {
-        curFeMask.setAttribute("width", String(w));
-        curFeMask.setAttribute("height", String(h));
-        curFeMask.setAttribute("x", "0");
-        curFeMask.setAttribute("y", "0");
+      curFilter.setAttribute("width", String(w));
+      curFilter.setAttribute("height", String(h));
+      curFeImage.setAttribute("x", "0");
+      curFeImage.setAttribute("y", "0");
+      curFeImage.setAttribute("width", String(w));
+      curFeImage.setAttribute("height", String(h));
+
+      const mask = renderTextMask(el, w, h, mw, mh);
+      setMask(el, buildGlyphMaskUrl(mask, mw, mh));
+
+      // 边缘高光：伪元素铺满盒子，自己 mask 成「内缘环」，再被字形 mask 裁一次，
+      // 两级相乘 = 笔画内缘那一圈亮边。环宽按 em 走，字号变了高光也跟着粗细。
+      const cs = getComputedStyle(el);
+      // inline 元素的绝对定位伪元素只挂在第一个行内碎片上，错位比没有高光更难看，直接跳过。
+      if (this.edgeScale > 0 && cs.display !== "inline") {
+        if (cs.position === "static") el.style.position = "relative";
+        const fontPx = parseFloat(cs.fontSize) || 16;
+        const ringCss = clamp(fontPx * EDGE_RING_EM, EDGE_RING_MIN_PX, EDGE_RING_MAX_PX) * this.edgeScale;
+        ensureEdgeStyle();
+        this.charCount = applyEdgeHighlight(el, mask, mw, mh, Math.max(0.7, ringCss * maskK), w, h);
+      } else {
+        el.style.removeProperty("--lgt-edge-mask");
+        el.removeAttribute(EDGE_READY_ATTR);
+        this.charCount = 0;
       }
 
-      // 笔画掩码：saturate 的裁切区域。文字内容变了（签名变）这里会跟着重画。
-      const mask = renderTextMask(el, w, h, bw, bh);
-      if (curFeMask) curFeMask.setAttribute("href", buildGlyphMaskUrl(mask, bw, bh));
-
-      // 位移图只在需要折射时成图（O(w·h) + PNG 编码最贵）；关着时 scale=0 让 feDisp 透传。
-      if (curFeImage && curFeDisp) {
-        if (refractionOn) {
-          const bezel = Math.min(effBend, Math.min(w, h) / 2);
-          const { url, scale } = buildTextDisplacementMap(
-            w,
-            h,
-            bw,
-            bh,
-            mask,
-            bezel,
-            effGamma,
-            this.strength,
-            this.zoom * effGlobalStrength,
-            effLens,
-          );
-          curFeImage.setAttribute("href", url);
-          curFeDisp.setAttribute("scale", scale.toFixed(2));
-        } else {
-          curFeDisp.setAttribute("scale", "0");
-        }
+      if (effBend > 0 && effStrength > 0) {
+        const bezel = Math.min(effBend, Math.min(w, h) / 2);
+        // 位移图从掩码下采样，省一次逐字 Range 重绘；它的距离场在 512 尺度上做就够。
+        const dispMask = downsampleMask(mask, mw, mh, dw, dh);
+        const { url, scale } = buildTextDisplacementMap(w, h, dw, dh, dispMask, bezel, effGamma, this.strength);
+        curFeImage.setAttribute("href", url);
+        curFeDisp.setAttribute("scale", scale.toFixed(2));
+      } else {
+        curFeDisp.setAttribute("scale", "0");
       }
+
       this.builtW = w;
       this.builtH = h;
-      this.builtKey = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${effBend}|${effGamma}|${effLens}|${this.textSig}`;
+      this.builtKey = `${w}x${h}|${this.strength}|${global.strength}|${effBend}|${effGamma}|${this.edgeScale}|${this.textSig}`;
       this.builtAt = performance.now();
     },
     // 长宽变化的节流入口：窗口内只排一次尾补；首图不节流。
@@ -496,42 +710,37 @@ export const makeTextGlass = (el: HTMLElement) => {
       const w = Math.round(el.offsetWidth);
       const h = Math.round(el.offsetHeight);
       if (!w || !h) return;
-      const { filter: curFilter, feImage: curFeImage, feSat: curFeSat } = this;
-      if (curFilter && curFeImage) {
-        curFilter.setAttribute("width", String(w));
-        curFilter.setAttribute("height", String(h));
-        curFeImage.setAttribute("width", String(w));
-        curFeImage.setAttribute("height", String(h));
-        curFilter.setAttribute("x", "0");
-        curFilter.setAttribute("y", "0");
-      }
-      const blur = this.blurOverride ?? global.blur;
       const sat = this.satOverride ?? global.sat;
-      const effGlobalStrength = this.strengthOverride ?? global.strength;
-      const effBend = this.bendOverride ?? global.bend;
-      const effGamma = this.gammaOverride ?? global.gamma;
-      const effLens = this.lenOverride ?? 1;
-      // 饱和度写进 SVG filter（feColorMatrix），由笔画 PNG 裁切；CSS backdrop 上不再写
-      // saturate()——挂在容器上会把整块背景一起拉高饱和，这里只让文字笔画吃到高饱和。
-      // blur 保持在容器层：模糊本身是玻璃质感的一部分，不属于「颜色附着」。
-      if (curFilter && curFeSat) curFeSat.setAttribute("values", (sat / 100).toFixed(3));
+      // 饱和写在 CSS 的 backdrop-filter 上，再由 mask 裁到笔画里：高饱和只附着在字上，
+      // 容器其余区域（含字与字之间的空隙）完全不受影响。
       const parts: string[] = [];
-      if (blur > 0) parts.push(`blur(${blur}px)`);
-      // 只要滤镜在就挂 url(#id)：饱和度的裁切在滤镜内部完成，不能只在折射开启时才挂。
-      if (curFilter) parts.push(`url(#${id})`);
-      const backdrop = parts.length ? parts.join(" ") : "none";
+      if (this.filter) parts.push(`url(#${id})`);
+      parts.push(`saturate(${sat}%)`);
+      const backdrop = parts.join(" ");
       el.style.backdropFilter = backdrop;
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
-      if (!curFilter) return;
-      const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${effBend}|${effGamma}|${effLens}|${this.textSig}`;
+
+      // 字符级的 mask 窗口是逐字写到 span 上的：换了一批字（同一个盒子、不同节点）时
+      // 新节点上没有变量，高光会整片消失，这里按字符数发现并重建。
+      if (
+        el.getAttribute(EDGE_READY_ATTR) === "chars"
+        && el.querySelectorAll("[data-tg-char]").length !== this.charCount
+      ) {
+        this.rebuild();
+        return;
+      }
+
+      const effBend = resolveBend(this);
+      const effGamma = this.gammaOverride ?? global.gamma;
+      const key = `${w}x${h}|${this.strength}|${global.strength}|${effBend}|${effGamma}|${this.edgeScale}|${this.textSig}`;
       if (key === this.builtKey) return;
-      // sat / blur 不进 key（只改 feColorMatrix 的 values 与 CSS 滤镜，无需重建成图）。
       if (w !== this.builtW || h !== this.builtH) this.scheduleRebuild();
       else this.rebuild();
     },
   };
   new ResizeObserver(() => g.update()).observe(el);
   glasses.set(el, g);
+  g.update();
   return g;
 };
 

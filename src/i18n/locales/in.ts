@@ -1543,6 +1543,7 @@ export default {
     "visualizerMonet": "Monet",
     "visualizerCappella": "Cappella",
     "visualizerTilt": "Tilt",
+    "visualizerLiuli": "Liuli",
     "visualizerCladdagh": "Claddagh",
     "visualizerDiorama": "Diorama",
     "visualizerPendolo": "Pendolo",

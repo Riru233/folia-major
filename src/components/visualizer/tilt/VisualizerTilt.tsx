@@ -34,14 +34,14 @@ const determineLineCount = (charCount: number, seed: number, splitProbability: n
 
 type VisualizerTiltProps = VisualizerSharedProps;
 
-interface TiltSegment {
+export interface TiltSegment {
     text: string;
     isTilt: boolean;
     isShortLastLine: boolean;
     charOffset: number;
 }
 
-interface TiltLayout {
+export interface TiltLayout {
     segments: TiltSegment[];
     scaleMultiplier: number;
 }
@@ -58,13 +58,13 @@ const getAvailableWidth = (): number => {
 
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
-interface CharTiming {
+export interface CharTiming {
     charIndex: number;
     startTime: number;
     endTime: number;
 }
 
-const findSegmentWordRange = (charOffset: number, segmentText: string, fullText: string, words: Array<{ text: string; startTime: number; endTime: number }>): { startWordIndex: number; endWordIndex: number } => {
+export const findSegmentWordRange = (charOffset: number, segmentText: string, fullText: string, words: Array<{ text: string; startTime: number; endTime: number }>): { startWordIndex: number; endWordIndex: number } => {
     const segmentStart = charOffset;
     if (segmentStart < 0 || segmentStart >= fullText.length) return { startWordIndex: 0, endWordIndex: words.length };
 
@@ -100,7 +100,7 @@ const findSegmentWordRange = (charOffset: number, segmentText: string, fullText:
     return { startWordIndex, endWordIndex };
 };
 
-const buildCharTimings = (charOffset: number, segmentText: string, segmentStartTime: number, segmentEndTime: number, activeLine: Line | null): CharTiming[] => {
+export const buildCharTimings = (charOffset: number, segmentText: string, segmentStartTime: number, segmentEndTime: number, activeLine: Line | null): CharTiming[] => {
     const graphemes = [...GRAPHEME_SEGMENTER.segment(segmentText)];
     if (!activeLine || graphemes.length === 0) return [];
 
@@ -177,7 +177,7 @@ const buildCharTimings = (charOffset: number, segmentText: string, segmentStartT
     return timings;
 };
 
-const getCharPulseIntensity = (currentTime: number, charTiming: CharTiming): number => {
+export const getCharPulseIntensity = (currentTime: number, charTiming: CharTiming): number => {
     const { startTime, endTime } = charTiming;
     const rawDuration = Math.max(endTime - startTime, 0.05);
     const duration = Math.min(Math.max(rawDuration, 0.2), 0.9);
@@ -208,7 +208,7 @@ const seededRandom = (seed: number, offset: number): number => {
     return x - Math.floor(x);
 };
 
-const buildTiltLayout = (fullText: string, lineSeed: number, tuning: TiltTuning, theme: Theme, fontScale: number): TiltLayout => {
+export const buildTiltLayout = (fullText: string, lineSeed: number, tuning: TiltTuning, theme: Theme, fontScale: number): TiltLayout => {
     const fontStack = resolveThemeFontStack(theme);
     const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;
     const measureMaxPx = Math.max(viewportWidth * 0.06875, 5.625 * REM_PX * fontScale);

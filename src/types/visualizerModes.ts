@@ -22,6 +22,7 @@ export const BUILTIN_VISUALIZER_MODES = [
     'fume',
     'hanabi',
     'karaoke',
+    'liuli',
     'lumiere',
     'machi',
     'metaphor',
