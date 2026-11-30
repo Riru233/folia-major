@@ -1,4 +1,5 @@
 import { isApplePlatform, isChromiumRenderer, isWindowsPlatform } from "@/utils/platform";
+import { applyLiquidGlassParams as applyTextGlassParams } from "./liquidglasstext";
 /*
    流体玻璃
   */
@@ -468,6 +469,8 @@ const refreshAllGlasses = () => {
 };
 
 // 应用一组玻璃参数（设置面板的 setter / 导入路径调它）：就地改 global 并重刷在场的玻璃。
+// 末尾转调文字玻璃的入口（同一组参数），让 [data-text-glass] 跟着设置面板一起更新；
+// liquidglasstext 不反向依赖本模块，无循环。
 export const applyLiquidGlassParams = (next: Partial<LiquidGlassParams>) => {
   if (next.strength !== undefined) global.strength = clampLiquidGlassParam("strength", next.strength);
   if (next.blur !== undefined) global.blur = clampLiquidGlassParam("blur", next.blur);
@@ -475,6 +478,7 @@ export const applyLiquidGlassParams = (next: Partial<LiquidGlassParams>) => {
   if (next.bend !== undefined) global.bend = clampLiquidGlassParam("bend", next.bend);
   if (next.gamma !== undefined) global.gamma = clampLiquidGlassParam("gamma", next.gamma);
   refreshAllGlasses();
+  applyTextGlassParams(next);
 };
 
 /* —— 拖拽果冻（data-glass-jelly 注入）——
