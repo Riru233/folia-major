@@ -621,12 +621,21 @@ export interface TiltTuning {
   splitProbability: number;
   tiltStyleProbability: number;
   colorScheme?: TiltColorScheme;
+  /**
+   * 琉璃专用：歌词字的默认透明度（0 = 颜色最浓，1 = 完全透明）。
+   * 倾诉不用玻璃，这两项不参与它的画面，只有琉璃的设置面板会写。
+   */
+  glassBaseOpacity?: number;
+  /** 琉璃专用：正在唱的那一个字的高亮透明度（0..1），通常比默认透明度小，字更浓。 */
+  glassHitOpacity?: number;
 }
 
 export const DEFAULT_TILT_TUNING: TiltTuning = {
   splitProbability: 0.75,
   tiltStyleProbability: 0.35,
   colorScheme: 'default',
+  glassBaseOpacity: 0.75,
+  glassHitOpacity: 0.25,
 };
 
 export interface PendoloTuning {

@@ -62,9 +62,16 @@ const LINE_EASE = [0.25, 0.46, 0.45, 0.94] as const;
 // 逐字强调不用 scale（会把字撑出静态字形 mask，玻璃边缘漏出缝隙），改成把这一档颜色加深：
 // 命中时 alpha 从 25% 冲到 75%，再淡回 25%。强度由 --liuli-hit（0..1）驱动，
 // 每帧只写一个数字，不用反复拼 color-mix 字符串。
-const BASE_TINT = 25;
-const HIT_TINT = 50;
-const HIT_COLOR = `color-mix(in srgb, var(--liuli-ink) calc(${BASE_TINT}% + var(--liuli-hit, 0) * ${HIT_TINT}%), transparent)`;
+//
+// 这两档现在是设置里的「默认透明度 / 高亮透明度」（tiltTuning 的 glassBaseOpacity /
+// glassHitOpacity，0 = 颜色最浓、1 = 完全透明），下面只是兜底默认值。
+const DEFAULT_GLASS_BASE_OPACITY = 0.75;
+const DEFAULT_GLASS_HIT_OPACITY = 0.25;
+const clampOpacity = (value: number | undefined, fallback: number) => (
+    typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback
+);
+// 透明度 → 颜色 alpha（%）。保留一位小数，color-mix 里不需要更细。
+const alphaPercent = (opacity: number) => Math.round((1 - opacity) * 1000) / 10;
 // 逐字强调是一团「以正在唱的字为中心」的浓度：
 // 中心那个字最浓（--liuli-hit = 1），左右两侧按「与中心的时间距离」依次淡开，
 // 播放推进时中心跟着走，看上去就是一道波浪滚过整行。
@@ -85,8 +92,6 @@ const charHitIntensity = (now: number, timing: CharTiming) => {
     return Math.pow(t, CHAR_HIT_POW);
 };
 
-const tintColor = (color: string) => `color-mix(in srgb, ${color} ${BASE_TINT}%, transparent)`;
-
 const LiuliLine: React.FC<{
     segment: TiltSegment;
     theme: Theme;
@@ -100,6 +105,10 @@ const LiuliLine: React.FC<{
     segmentStartTime?: number;
     segmentEndTime?: number;
     activeLine?: Line | null;
+    /** 默认透明度（0 = 颜色最浓，1 = 全透明），来自设置里的「琉璃透明度」。 */
+    glassBaseOpacity?: number;
+    /** 高亮透明度（0..1），正在唱的那个字用这一档。 */
+    glassHitOpacity?: number;
 }> = ({
     segment,
     theme,
@@ -112,6 +121,8 @@ const LiuliLine: React.FC<{
     segmentStartTime = 0,
     segmentEndTime = 0,
     activeLine = null,
+    glassBaseOpacity,
+    glassHitOpacity,
 }) => {
     const baseFontScale = fontScale * scaleMultiplier;
     const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;

@@ -542,11 +542,20 @@ const TILT_COLOR_SCHEME_LABEL_KEYS: Record<TiltColorScheme, string> = {
     primaryAll: 'options.tiltColorSchemePrimaryAll',
 };
 
-export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning>> = ({
+// 琉璃与倾诉共用这一份面板（排版参数是同一份实现），但玻璃的两项透明度只有琉璃用得上：
+// 由 liuli 的 entry 传 glassOpacity 打开第二组，倾诉那边看不到、也不受影响。
+const LIULI_GLASS_GROUP: SettingsGroupDef = { id: 'vis-liuli-glass', titleKey: 'options.liuliGlassSection' };
+
+const clampOpacityRatio = (value: number | undefined, fallback: number) => (
+    Math.min(1, Math.max(0, value ?? fallback))
+);
+
+export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning> & { glassOpacity?: boolean }> = ({
     t,
     theme,
     onSliderPointerDown,
     onSliderCommit,
+    glassOpacity = false,
     tuning: tiltTuning = DEFAULT_TILT_TUNING,
     onTuningChange: onTiltTuningChange,
 }) => {
@@ -554,6 +563,8 @@ export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning
         splitProbability: Math.min(1, Math.max(0, tiltTuning.splitProbability ?? DEFAULT_TILT_TUNING.splitProbability)),
         tiltStyleProbability: Math.min(1, Math.max(0, tiltTuning.tiltStyleProbability ?? DEFAULT_TILT_TUNING.tiltStyleProbability)),
         colorScheme: tiltTuning?.colorScheme ?? DEFAULT_TILT_TUNING.colorScheme ?? 'default',
+        glassBaseOpacity: clampOpacityRatio(tiltTuning?.glassBaseOpacity, DEFAULT_TILT_TUNING.glassBaseOpacity ?? 0.75),
+        glassHitOpacity: clampOpacityRatio(tiltTuning?.glassHitOpacity, DEFAULT_TILT_TUNING.glassHitOpacity ?? 0.25),
     };
 
     const handleTiltTuningChange = (patch: Partial<TiltTuning>) => {
@@ -576,42 +587,70 @@ export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning
     }, [primaryColor, accentColor, backgroundColor]);
 
     return (
-        <Group def={TILT_GROUP}>
-            <Row
-                label={t('options.tiltColorScheme')}
-                below={(
-                    <PictureGrid
-                        className="-mx-4"
-                        columns={4}
-                        label={t('options.tiltColorScheme')}
-                        value={resolvedTuning.colorScheme}
-                        options={TILT_COLOR_SCHEMES.map(value => ({ value, label: t(TILT_COLOR_SCHEME_LABEL_KEYS[value]) }))}
-                        picture={schemePicture}
-                        onChange={(next) => handleTiltTuningChange({ colorScheme: next })}
+        <>
+            <Group def={TILT_GROUP}>
+                <Row
+                    label={t('options.tiltColorScheme')}
+                    below={(
+                        <PictureGrid
+                            className="-mx-4"
+                            columns={4}
+                            label={t('options.tiltColorScheme')}
+                            value={resolvedTuning.colorScheme}
+                            options={TILT_COLOR_SCHEMES.map(value => ({ value, label: t(TILT_COLOR_SCHEME_LABEL_KEYS[value]) }))}
+                            picture={schemePicture}
+                            onChange={(next) => handleTiltTuningChange({ colorScheme: next })}
+                        />
+                    )}
+                />
+                <SliderRow
+                    {...drag}
+                    label={t('options.tiltSplitProbability')}
+                    value={resolvedTuning.splitProbability}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    format={percent}
+                    onChange={(value) => handleTiltTuningChange({ splitProbability: value })}
+                />
+                <SliderRow
+                    {...drag}
+                    label={t('options.tiltStyleProbability')}
+                    value={resolvedTuning.tiltStyleProbability}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    format={percent}
+                    onChange={(value) => handleTiltTuningChange({ tiltStyleProbability: value })}
+                />
+            </Group>
+            <Reveal when={glassOpacity}>
+                <Group def={LIULI_GLASS_GROUP}>
+                    {/* 100% = 字完全透明（只剩玻璃），0% = 颜色最浓。默认比高亮更透明，
+                        播放时正在唱的那个字在两者之间来回，形成一道浓度波浪。 */}
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliBaseOpacity')}
+                        value={resolvedTuning.glassBaseOpacity}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => handleTiltTuningChange({ glassBaseOpacity: value })}
                     />
-                )}
-            />
-            <SliderRow
-                {...drag}
-                label={t('options.tiltSplitProbability')}
-                value={resolvedTuning.splitProbability}
-                min={0}
-                max={1}
-                step={0.05}
-                format={percent}
-                onChange={(value) => handleTiltTuningChange({ splitProbability: value })}
-            />
-            <SliderRow
-                {...drag}
-                label={t('options.tiltStyleProbability')}
-                value={resolvedTuning.tiltStyleProbability}
-                min={0}
-                max={1}
-                step={0.05}
-                format={percent}
-                onChange={(value) => handleTiltTuningChange({ tiltStyleProbability: value })}
-            />
-        </Group>
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliHitOpacity')}
+                        value={resolvedTuning.glassHitOpacity}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => handleTiltTuningChange({ glassHitOpacity: value })}
+                    />
+                </Group>
+            </Reveal>
+        </>
     );
 };
 

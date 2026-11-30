@@ -37,7 +37,8 @@ export default defineVisualizer({
         keywords: ['liuli', 'glass text', '琉璃'],
     },
     render: props => <VisualizerLiuli {...props} />,
-    renderSettingsPanel: props => <TiltSettingsPanel {...props} />,
+    // 与倾诉共用面板，多一组「琉璃透明度」：默认透明度 / 高亮透明度只对玻璃字有意义。
+    renderSettingsPanel: props => <TiltSettingsPanel {...props} glassOpacity />,
     renderQuickControls: ({ tuning, onTuningChange, t }: VisualizerQuickControlsProps<TiltTuning>) => {
         const scheme = tuning.colorScheme ?? 'default';
         const schemeLabel = t(COLOR_SCHEME_LABEL_KEYS[scheme]);

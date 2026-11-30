@@ -10,10 +10,19 @@ declare module '../tuningDefinition' {
     interface VisualizerTuningSettings extends StoredTuningFields<'tiltTuning', 'handleSetTiltTuning', 'handleResetTiltTuning', TiltTuning> {}
 }
 
+/** 透明度是 0..1 的比例：越界与非数字都退回 `base`。 */
+const clampOpacity = (value: number | undefined, base: number) => (
+    typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : base
+);
+
 const resolve = (values: Partial<TiltTuning>, base: TiltTuning): TiltTuning => ({
     splitProbability: Math.min(1, Math.max(0, values.splitProbability ?? base.splitProbability)),
     tiltStyleProbability: Math.min(1, Math.max(0, values.tiltStyleProbability ?? base.tiltStyleProbability)),
     colorScheme: values.colorScheme ?? base.colorScheme,
+    // 琉璃自己的两项（默认透明度 / 高亮透明度）与排版参数同存 tilt_tuning：
+    // 同一份 tuning 被倾诉和琉璃共用，resolve 里不带上就会被对方的修改弄丢。
+    glassBaseOpacity: clampOpacity(values.glassBaseOpacity, base.glassBaseOpacity ?? 0.75),
+    glassHitOpacity: clampOpacity(values.glassHitOpacity, base.glassHitOpacity ?? 0.25),
 });
 
 export default defineVisualizerTuning<TiltTuning>({
