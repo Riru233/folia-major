@@ -41,7 +41,7 @@ const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'graphem
 // 玻璃参数：bend 用 em，跟着字号走（0.2em ≈ 粗体笔画宽度），小字大字折射带比例一致。
 // 强度 1.1（再乘全局 strength）在「看得出是玻璃」和「不把字糊掉」之间比较稳。
 const GLASS_BEND = '0.08em';
-const GLASS_STRENGTH = '8';
+const GLASS_STRENGTH = '1.1';
 const GLASS_SAT = '240';
 
 // 逐字入场：与倾诉同样的节奏（每字晚 0.04s、0.5s 到位）。

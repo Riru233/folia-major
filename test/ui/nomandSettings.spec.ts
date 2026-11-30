@@ -56,4 +56,11 @@ test('switches Nomand Paper effects and exposes matching tuning controls', async
     await expect(page.getByRole('button', { name: '2x2', exact: true })).toBeVisible();
     await expect(page.getByRole('slider', { name: 'Grid Size' })).toBeVisible();
     await expect(page.getByRole('slider', { name: 'Color Steps' })).toBeVisible();
+
+    // 并入漫游的「透明」：原图直接铺满，没有叠色设置，也没有任何 shader 的调节项。
+    await page.getByRole('radio', { name: 'Transparent', exact: true }).click();
+    await expect(page.getByText('Readability Overlay', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('slider', { name: 'Overlay Opacity' })).toHaveCount(0);
+    await expect(page.getByRole('slider', { name: 'Grid Size' })).toHaveCount(0);
+    await expect(page.getByRole('slider', { name: 'Color Steps' })).toHaveCount(0);
 });

@@ -69,6 +69,14 @@ describe('visualizer background registry', () => {
         expect(modesWhenBothOn).toContain('video');
     });
 
+    it('offers the old transparent style as a nomand effect instead', async () => {
+        // 独立的「透明」背景已并入漫游（2026-11-30）：背景列表里没有它，漫游的效果里有一个「透明」。
+        const { EFFECTS } = await import('@/components/visualizer/backgrounds/nomand/NomandBackgroundEffectSettings');
+
+        expect(VISUALIZER_BACKGROUND_REGISTRY.map(entry => entry.mode)).not.toContain('transparent');
+        expect(EFFECTS).toContain('transparent');
+    });
+
     it('resets only the active background settings without changing its mode', () => {
         const onModeChange = vi.fn();
         const onResetTuning = vi.fn();

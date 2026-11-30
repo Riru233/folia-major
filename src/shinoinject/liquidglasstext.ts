@@ -545,6 +545,7 @@ type TextGlass = {
   feDisp: SVGFEDisplacementMapElement | null;
   id: string;
   strength: number;
+  blurOverride: number | null;
   satOverride: number | null;
   bendOverride: number | null;
   bendEm: number | null;
@@ -619,6 +620,7 @@ export const makeTextGlass = (el: HTMLElement) => {
     feDisp,
     id,
     strength: parseFloat(el.dataset.strength || "0.5"),
+    blurOverride: parseGlassOverride(el.dataset.glassBlur, "blur"),
     satOverride: parseGlassOverride(el.dataset.glassSat, "sat"),
     bendOverride: parseGlassOverride(el.dataset.glassBend, "bend"),
     bendEm: parseGlassBendEm(el.dataset.glassBend),
@@ -711,11 +713,15 @@ export const makeTextGlass = (el: HTMLElement) => {
       const h = Math.round(el.offsetHeight);
       if (!w || !h) return;
       const sat = this.satOverride ?? global.sat;
-      // 饱和写在 CSS 的 backdrop-filter 上，再由 mask 裁到笔画里：高饱和只附着在字上，
-      // 容器其余区域（含字与字之间的空隙）完全不受影响。
+      // 雾面模糊：以前这里只写了 saturate + 位移，global.blur（以及 data-glass-blur）
+      // 完全没用上，所以面板拖「模糊」对文字玻璃毫无反应。和矩形玻璃一样挂在
+      // backdrop-filter 上——它只作用于「被 mask 裁出来的字形」，容器其余区域不受影响。
+      // 顺序与 liquidglass.ts 对齐：saturate → blur → 位移折射。
+      const blur = this.blurOverride ?? global.blur;
       const parts: string[] = [];
-      if (this.filter) parts.push(`url(#${id})`);
       parts.push(`saturate(${sat}%)`);
+      if (blur > 0) parts.push(`blur(${blur}px)`);
+      if (this.filter) parts.push(`url(#${id})`);
       const backdrop = parts.join(" ");
       el.style.backdropFilter = backdrop;
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
