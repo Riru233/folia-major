@@ -10,8 +10,8 @@ import { GLOW_WORD_LINE_HEIGHT } from '../glowWordOverlap';
 // 但正文那一层换成液态玻璃：
 //
 //   - 只有一层字（没有发光副本、没有合唱涟漪、没有 drop-shadow）——那些都是模糊；
-//   - 字的进场 / 退场只动 transform 与正文层的 filter: opacity()，容器上不写 opacity，
-//     否则祖先会变成 backdrop root，玻璃就采不到背景；
+//   - 字的进场 / 退场只动 transform 与正文层的 filter（opacity()，消散时再加 blur()），
+//     容器上不写 opacity，否则祖先会变成 backdrop root，玻璃就采不到背景；
 //   - data-text-glass 挂在真正带字的那一层（不是外层盒子），掩码按它的布局盒画，
 //     所以词的旋转 / 缩放 / 位移都会被 mask 和 backdrop-filter 一起带着走，不会错位。
 //
@@ -32,6 +32,10 @@ export interface GlassWordProps<TConfig extends { id: string }> {
     fontSize: string;
     /** Mode-specific spacing merged into the word's own style (e.g. marginRight, alignSelf). */
     layoutStyle: React.CSSProperties;
+    /** 下一句开口前：这个词跟着整行一起缩小、淡出（消散）。 */
+    dissolving?: boolean;
+    /** 消散时长（秒）；短句会被压短，时长与行容器的缩放共用同一条时间轴。 */
+    dissolveDuration?: number;
 }
 
 const GLASS_BEND = '0.08em';
@@ -39,6 +43,8 @@ const GLASS_STRENGTH = '1.1';
 const GLASS_SAT = '240';
 // 与琉璃同一条深色描边：亮背景上把笔画轮廓压住，掩码会按同一线宽一起描。
 const GLASS_STROKE = '2px rgba(35, 35, 35, 0.3)';
+/** 消散收尾时的模糊半径：跟着容器一起缩小、变淡，最后化进雾里。 */
+const DISSOLVE_BLUR_PX = 10;
 
 export const GlassWord = <TConfig extends { id: string }>({
     word,
@@ -52,6 +58,8 @@ export const GlassWord = <TConfig extends { id: string }>({
     renderProfile,
     fontSize,
     layoutStyle,
+    dissolving = false,
+    dissolveDuration = 0.9,
 }: GlassWordProps<TConfig>) => {
     const [status, setStatus] = useState<'waiting' | 'active' | 'passed'>('waiting');
     const duration = getGlowWordDisplayDuration(word, renderProfile);
@@ -99,6 +107,21 @@ export const GlassWord = <TConfig extends { id: string }>({
                 data-glass-strength={GLASS_STRENGTH}
                 data-glass-blur="0"
                 data-glass-sat={GLASS_SAT}
+                // 消散：整行在外面缩小的同时，这里开始变虚、变淡——两件事同时起步。
+                // 曲线用 easeIn（前面几乎不变、越走越快）：下一句入场的那一刻这一句还看得见，
+                // 剩下的 0.2s 重叠里才被迅速化掉，收在「下一句已经进来、上一句刚好消失」上。
+                // filter 挂在玻璃元素自己身上，它自己的 backdrop-filter 照常采样，
+                // 只是整块玻璃的合成结果再叠一层高斯、再按 alpha 递减。
+                {...(dissolving
+                    ? {
+                        animate: { filter: `blur(${DISSOLVE_BLUR_PX}px) opacity(0)` },
+                        transition: {
+                            duration: dissolveDuration,
+                            delay: 0,
+                            ease: 'easeIn' as const,
+                        },
+                    }
+                    : {})}
                 style={{
                     WebkitTextStroke: GLASS_STROKE,
                 }}
