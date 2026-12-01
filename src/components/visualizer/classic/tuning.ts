@@ -23,6 +23,7 @@ const zeroToOne = (value: number | undefined, fallback: number) => (
 const DEFAULT_WORD_SPACING = DEFAULT_CLASSIC_TUNING.wordSpacing ?? 0.7;
 const DEFAULT_GLASS_BASE_OPACITY = DEFAULT_CLASSIC_TUNING.glassBaseOpacity ?? 0.75;
 const DEFAULT_GLASS_HIT_OPACITY = DEFAULT_CLASSIC_TUNING.glassHitOpacity ?? 0.25;
+const DEFAULT_GLASS_GLOW_STRENGTH = DEFAULT_CLASSIC_TUNING.glassGlowStrength ?? 0.6;
 
 export default defineVisualizerTuning<ClassicTuning>({
     mode: 'classic',
@@ -51,6 +52,7 @@ export default defineVisualizerTuning<ClassicTuning>({
             avoidOverlap: stored.avoidOverlap ?? DEFAULT_CLASSIC_TUNING.avoidOverlap,
             glassBaseOpacity: zeroToOne(stored.glassBaseOpacity, DEFAULT_GLASS_BASE_OPACITY),
             glassHitOpacity: zeroToOne(stored.glassHitOpacity, DEFAULT_GLASS_HIT_OPACITY),
+            glassGlowStrength: zeroToOne(stored.glassGlowStrength, DEFAULT_GLASS_GLOW_STRENGTH),
         }),
         merge: (held, patch) => ({
             enableWordRotation: patch.enableWordRotation ?? held.enableWordRotation,
@@ -71,6 +73,10 @@ export default defineVisualizerTuning<ClassicTuning>({
             glassHitOpacity: zeroToOne(
                 patch.glassHitOpacity ?? held.glassHitOpacity,
                 held.glassHitOpacity ?? DEFAULT_GLASS_HIT_OPACITY,
+            ),
+            glassGlowStrength: zeroToOne(
+                patch.glassGlowStrength ?? held.glassGlowStrength,
+                held.glassGlowStrength ?? DEFAULT_GLASS_GLOW_STRENGTH,
             ),
         }),
         resetNotice: 'notifications.classicReset',

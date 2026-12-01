@@ -3719,6 +3719,7 @@ export default {
     "liuliGlassSection": "Liuli Opacity",
     "liuliBaseOpacity": "Default Opacity",
     "liuliHitOpacity": "Highlight Opacity",
+    "liuliGlowStrength": "Highlight Glow",
     "claddaghSettings": "Claddagh Settings",
     "claddaghFocusScaleRatio": "Active Lyric Scale Ratio",
     "claddaghRadiusScale": "Orbit Radius Scale",

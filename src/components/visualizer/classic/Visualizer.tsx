@@ -77,6 +77,7 @@ const resolveClassicTuning = (tuning?: ClassicTuning): ClassicTuning => ({
     avoidOverlap: tuning?.avoidOverlap ?? DEFAULT_CLASSIC_TUNING.avoidOverlap,
     glassBaseOpacity: clampGlassOpacity(tuning?.glassBaseOpacity ?? DEFAULT_CLASSIC_TUNING.glassBaseOpacity ?? 0.75),
     glassHitOpacity: clampGlassOpacity(tuning?.glassHitOpacity ?? DEFAULT_CLASSIC_TUNING.glassHitOpacity ?? 0.25),
+    glassGlowStrength: clampGlassOpacity(tuning?.glassGlowStrength ?? DEFAULT_CLASSIC_TUNING.glassGlowStrength ?? 0.6),
 });
 
 // Helper to determine if text contains CJK characters
@@ -507,6 +508,7 @@ const Visualizer: React.FC<VisualizerProps & GlassModeProps> = (props) => {
                                         // 唱到的词最浓、唱过的回到默认那档。
                                         glassBaseOpacity={resolvedClassicTuning.glassBaseOpacity}
                                         glassHitOpacity={resolvedClassicTuning.glassHitOpacity}
+                                        glassGlowStrength={resolvedClassicTuning.glassGlowStrength}
                                     />
                                 ) : (
                                     <GlowWord

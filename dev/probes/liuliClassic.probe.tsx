@@ -18,8 +18,13 @@ const FROZEN = params.has('freeze');
 const SPLIT_WORD = params.get('split') === 'word';
 // intensity=calm：不旋转、不偏移，方便量掩码与字形的对齐。
 const INTENSITY = (params.get('intensity') ?? 'normal') as 'calm' | 'normal' | 'chaotic';
+// glow=0.6：调高亮光晕的强度（不传就用设置里的默认值），用来对比光晕强弱。
+const GLOW_STRENGTH = params.has('glow') ? Number(params.get('glow')) : undefined;
 const MODE_TUNING = {
-    classicLiuli: { breathingFloatMultiplier: 0, enableWordRotation: true, useLegacyLayout: false, wordSpacing: 0.7, avoidOverlap: false },
+    classicLiuli: {
+        breathingFloatMultiplier: 0, enableWordRotation: true, useLegacyLayout: false, wordSpacing: 0.7, avoidOverlap: false,
+        ...(GLOW_STRENGTH === undefined ? {} : { glassGlowStrength: GLOW_STRENGTH }),
+    },
     classic: { breathingFloatMultiplier: 0, enableWordRotation: true, useLegacyLayout: false, wordSpacing: 0.7, avoidOverlap: false },
 };
 
@@ -116,6 +121,9 @@ const Probe: React.FC = () => {
     }, []);
 
     const entry = getVisualizerRegistryEntry(MODE);
+    // 探针直接调 entry.render，不经过 VisualizerRenderer 的 applyVisualizerTuning，
+    // 所以 tuning 得自己按 renderer 的 prop 名递过去。
+    const probeTuning = MODE === 'classicLiuli' ? MODE_TUNING.classicLiuli : MODE_TUNING.classic;
 
     return (
         <div className="fixed inset-0" data-probe-mode={MODE}>
@@ -123,13 +131,20 @@ const Probe: React.FC = () => {
                 currentTime,
                 currentLineIndex,
                 lines: LINES,
-                theme: { ...DEFAULT_THEME, animationIntensity: INTENSITY },
+                theme: {
+                    ...DEFAULT_THEME,
+                    animationIntensity: INTENSITY,
+                    // accent=#ff7a45：换个强调色，方便看高亮光晕的颜色；不传就用默认主题。
+                    ...(params.has('accent') ? { accentColor: params.get('accent') as string } : {}),
+                    ...(params.has('bg') ? { backgroundColor: params.get('bg') as string } : {}),
+                },
                 audioPower,
                 audioBands,
                 showText: true,
                 paused: false,
                 seed: 'probe',
                 coverUrl: null,
+                classicTuning: probeTuning,
                 visualizerTunings: MODE_TUNING,
             })}
         </div>

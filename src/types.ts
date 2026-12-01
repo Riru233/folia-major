@@ -501,6 +501,8 @@ export interface ClassicTuning {
   glassBaseOpacity?: number;
   /** 流光（琉璃）的高亮透明度：正在唱的那个词的颜色浓度，0 = 最浓。 */
   glassHitOpacity?: number;
+  /** 流光（琉璃）的高亮光晕强度（0..1）：正在唱的那个词身后那圈强调色的光，0 = 没有光晕。 */
+  glassGlowStrength?: number;
 }
 
 export const DEFAULT_CLASSIC_TUNING: ClassicTuning = {
@@ -511,6 +513,7 @@ export const DEFAULT_CLASSIC_TUNING: ClassicTuning = {
   avoidOverlap: false,
   glassBaseOpacity: 0.75,
   glassHitOpacity: 0.25,
+  glassGlowStrength: 0.6,
 };
 
 export interface CadenzaTuning {

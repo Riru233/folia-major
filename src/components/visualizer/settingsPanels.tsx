@@ -59,6 +59,7 @@ export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<Classic
         avoidOverlap: classicTuning.avoidOverlap ?? DEFAULT_CLASSIC_TUNING.avoidOverlap ?? false,
         glassBaseOpacity: clampOpacityRatio(classicTuning.glassBaseOpacity, DEFAULT_CLASSIC_TUNING.glassBaseOpacity ?? 0.75),
         glassHitOpacity: clampOpacityRatio(classicTuning.glassHitOpacity, DEFAULT_CLASSIC_TUNING.glassHitOpacity ?? 0.25),
+        glassGlowStrength: clampOpacityRatio(classicTuning.glassGlowStrength, DEFAULT_CLASSIC_TUNING.glassGlowStrength ?? 0.6),
     };
     const drag = { onDragStart: onSliderPointerDown, onDragEnd: onSliderCommit };
 
@@ -133,6 +134,17 @@ export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<Classic
                         step={0.05}
                         format={percent}
                         onChange={(value) => onClassicTuningChange?.({ glassHitOpacity: value })}
+                    />
+                    {/* 高亮光晕：正在唱的那个词身后那圈强调色的光。0 = 关掉。 */}
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliGlowStrength')}
+                        value={resolvedClassicTuning.glassGlowStrength}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => onClassicTuningChange?.({ glassGlowStrength: value })}
                     />
                 </Group>
             </Reveal>

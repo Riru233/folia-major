@@ -45,6 +45,8 @@ export interface GlassWordProps<TConfig extends { id: string }> {
     glassBaseOpacity?: number;
     /** 高亮透明度（0..1）：正在唱的那个词的颜色浓度。 */
     glassHitOpacity?: number;
+    /** 高亮光晕强度（0..1）：正在唱的那个词身后那圈强调色的光，0 = 关掉。 */
+    glassGlowStrength?: number;
 }
 
 const GLASS_BEND = '0.08em';
@@ -55,6 +57,21 @@ const GLASS_STROKE = '2px rgba(35, 35, 35, 0.3)';
 /** 消散收尾时的模糊半径：跟着容器一起缩小、变淡，最后化进雾里。 */
 const DISSOLVE_BLUR_PX = 10;
 /**
+ * 高亮流光（光晕）的形状。
+ *
+ * 光晕画在另一层「只有影子的字」上（见下面的 glowShadow 与 JSX），两圈阴影叠成一圈柔光：
+ * 内圈小而实、外圈大而散，接近流光原生的 text-shadow 双层光晕。
+ *
+ * 半径用 em，跟着字号走：字多大，光晕就多大，不用另配一个「按像素」的旋钮。
+ */
+const GLASS_GLOW_INNER_EM = 0.22;
+const GLASS_GLOW_OUTER_EM = 0.52;
+/** 内圈的 alpha：外圈也会叠在它上面，所以内圈要淡一点，两层合起来才是均匀的光。 */
+const GLASS_GLOW_INNER_ALPHA = 0.75;
+const GLASS_GLOW_OUTER_ALPHA = 0.4;
+/** 没有拿到配置时的光晕强度（与设置里的默认值一致）。 */
+const GLASS_GLOW_DEFAULT_STRENGTH = 0.6;
+/**
  * 跳转（seek）被换下来的那一行用多快化掉。
  *
  * 自然换句有整整 GLASS_DISSOLVE_DURATION 可以先缩再散；跳转是「跳」过去的，旧句根本没有
@@ -62,6 +79,11 @@ const DISSOLVE_BLUR_PX = 10;
  * 这种 exit 用一段很短的消散收尾，看起来是干净的一切，而不是被切断。
  */
 const CUT_DISSOLVE_DURATION = 0.16;
+
+/** colorWithAlpha 只认 hex 与 rgb()；别的写法（color-mix 之类）原样保留，不至于变成一片白。 */
+const withAlpha = (color: string, alpha: number) => (
+    /^\s*(#|rgba?\()/.test(color) ? colorWithAlpha(color, alpha) : color
+);
 
 export const GlassWord = <TConfig extends { id: string }>({
     word,
@@ -80,6 +102,7 @@ export const GlassWord = <TConfig extends { id: string }>({
     dissolveDelay = 0,
     glassBaseOpacity,
     glassHitOpacity,
+    glassGlowStrength,
 }: GlassWordProps<TConfig>) => {
     const [status, setStatus] = useState<'waiting' | 'active' | 'passed'>('waiting');
     const duration = getGlowWordDisplayDuration(word, renderProfile);
@@ -144,6 +167,30 @@ export const GlassWord = <TConfig extends { id: string }>({
     const dissolveSeconds = dissolving ? dissolveDuration : CUT_DISSOLVE_DURATION;
     const dissolveWait = dissolving ? dissolveDelay : 0;
     const dissolveEase = dissolving ? 'easeIn' as const : 'easeOut' as const;
+
+    // 高亮流光（光晕）。
+    //
+    // 为什么单起一层、而不是给正文加 text-shadow：正文那一层挂着玻璃的字形 mask，阴影会被同一张
+    // mask 裁成笔画形状——光晕本来就在笔画外面，裁完等于没有。所以这里另铺一层「透明字 + 影子」：
+    // 正文（z-10）盖在它上面，光从玻璃背后透出来；消散时它跟着一起收，不会留一圈孤零零的光。
+    //
+    // 阴影字符串是常量（半径跟着字号用 em），动画只推 opacity：Chromium 按「设备空间里的阴影
+    // sigma」缓存字形，半径每帧变就等于不停地新建缓存（Linux 上会把 fd 耗光，见 visualizer/wordGlow.ts）。
+    const glowStrength = Math.min(1, Math.max(0, glassGlowStrength ?? GLASS_GLOW_DEFAULT_STRENGTH));
+    const glowShadow = useMemo(() => (
+        `0 0 ${GLASS_GLOW_INNER_EM}em ${withAlpha(activeColor, GLASS_GLOW_INNER_ALPHA)}, `
+        + `0 0 ${GLASS_GLOW_OUTER_EM}em ${withAlpha(activeColor, GLASS_GLOW_OUTER_ALPHA)}`
+    ), [activeColor]);
+    const glowOpacity = useMotionValue(0);
+    useEffect(() => {
+        // 只有「正在唱」那一档有光；唱过去了就收干净（消散期间也收到 0，不留光）。
+        const target = status === 'active' && !dissolvingNow ? glowStrength : 0;
+        const controls = animate(glowOpacity, target, {
+            duration: target > 0 ? 0.3 : 0.25,
+            ease: 'easeOut',
+        });
+        return () => controls.stop();
+    }, [glowOpacity, status, dissolvingNow, glowStrength]);
 
     // 消散时玻璃的参数跟着一起褪：
     //   - backdrop-filter 里的 saturate 从 240% 收到 100%（玻璃里透出的颜色回到背景本色），
@@ -215,6 +262,24 @@ export const GlassWord = <TConfig extends { id: string }>({
                 ...layoutStyle,
             }}
         >
+            {/* 高亮流光：一层「只有影子的字」，压在正文（玻璃）下面。字本身透明，
+                所以只看得见两圈强调色的柔光；玻璃会把它折射一次，光从笔画里面透出来。 */}
+            <span
+                aria-hidden="true"
+                className="absolute inset-0 z-0 block select-none pointer-events-none"
+            >
+                <motion.span
+                    className="block"
+                    data-glass-glow=""
+                    style={{
+                        color: 'transparent',
+                        textShadow: glowShadow,
+                        opacity: glowOpacity,
+                    }}
+                >
+                    {word.text}
+                </motion.span>
+            </span>
             <motion.span
                 ref={bodyRef}
                 variants={bodyVariants}

@@ -67,6 +67,7 @@ const compressClassic = (t: any): any => ({
     // 流光（琉璃）的两档透明度与琉璃同名（lbo / lho），但在 ct 这个对象里，不会与 tt 混。
     lbo: t.glassBaseOpacity,
     lho: t.glassHitOpacity,
+    ggs: t.glassGlowStrength,
 });
 const decompressClassic = (o: any): any => ({
     enableWordRotation: o.ewr !== undefined ? o.ewr : true,
@@ -75,6 +76,7 @@ const decompressClassic = (o: any): any => ({
     wordSpacing: o.cws,
     glassBaseOpacity: o.lbo !== undefined ? o.lbo : 0.75,
     glassHitOpacity: o.lho !== undefined ? o.lho : 0.25,
+    glassGlowStrength: o.ggs !== undefined ? o.ggs : 0.6,
 });
 
 const compressCadenza = (t: any): any => ({

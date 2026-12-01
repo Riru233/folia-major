@@ -3718,6 +3718,7 @@ export default {
     "liuliGlassSection": "Opasitas Liuli",
     "liuliBaseOpacity": "Opasitas Default",
     "liuliHitOpacity": "Opasitas Sorotan",
+    "liuliGlowStrength": "Cahaya Sorotan",
     "claddaghSettings": "Pengaturan Claddagh",
     "claddaghFocusScaleRatio": "Rasio Skala Lirik Aktif",
     "claddaghRadiusScale": "Skala Radius Orbit",
