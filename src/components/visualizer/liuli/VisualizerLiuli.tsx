@@ -1,7 +1,7 @@
 import React, { useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, motionValue, type MotionValue } from 'framer-motion';
-import type { Line, Theme, TiltColorScheme, TiltTuning } from '../../../types';
+import type { Line, Theme, TiltColorScheme } from '../../../types';
 import { DEFAULT_TILT_TUNING } from '../../../types';
 import { getLineRenderEndTime } from '../../../utils/lyrics/renderHints';
 import { resolveThemeFontWeight } from '../../../utils/fontStacks';
@@ -12,12 +12,12 @@ import VisualizerSubtitleOverlay from '../VisualizerSubtitleOverlay';
 import { resolveSubtitleFontSizes } from '../subtitleFontSizes';
 import {
     buildCharTimings,
-    buildTiltLayout,
     findSegmentWordRange,
     type CharTiming,
     type TiltLayout,
     type TiltSegment,
 } from '../tilt/VisualizerTilt';
+import { buildLiuliLayout } from './liuliLayout';
 import { useGlass } from '../../../shinoinject/useGlass';
 
 // src/components/visualizer/liuli/VisualizerLiuli.tsx
@@ -111,6 +111,8 @@ const LiuliLine: React.FC<{
     glassHitOpacity?: number;
     /** 行在这一句里的序号：入场按它错开（越靠后的行起步更低、稍晚到位）。 */
     lineIndex?: number;
+    /** 这一句被折成了多行：入场从下方浮起；单行则从右侧滑入（见下方 initial）。 */
+    wrapped?: boolean;
 }> = ({
     segment,
     theme,
@@ -126,6 +128,7 @@ const LiuliLine: React.FC<{
     glassBaseOpacity,
     glassHitOpacity,
     lineIndex = 0,
+    wrapped = false,
 }) => {
     const baseFontScale = fontScale * scaleMultiplier;
     const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;
@@ -205,6 +208,11 @@ const LiuliLine: React.FC<{
         return unsubscribe;
     }, [currentTime, graphemes, charIndexMap, charTimings, visible]);
 
+    // 单行从右侧滑入：位移取视口宽度的一小段（小屏不夸张、大屏看得见）。
+    const enterX = wrapped ? 0 : Math.min(180, Math.max(64, Math.round(viewportWidth * 0.12)));
+    // 折行时从下方浮起，行序越靠后起步越低、稍晚到位（delay 在 transition 里）。
+    const enterY = wrapped ? 20 + lineIndex * 8 : 0;
+
     let visualIndex = 0;
 
     return (
@@ -214,23 +222,24 @@ const LiuliLine: React.FC<{
             data-glass-strength={GLASS_STRENGTH}
             data-glass-blur={3}
             data-glass-sat={GLASS_SAT}
-            // 倾诉的入场：整行从下往上浮起。
-            // 这里不做 scale：玻璃的掩码是按布局盒画好的静态字形图，缩放会把字撑出掩码，
+            // 入场方向看这一句有没有折行：
+            //   - 单行（放得下）：从右侧滑入，横向推过来，像一条整块玻璃被送到中间；
+            //   - 折行：从下方浮起，逐行往上垒（与倾诉一致），折出来的行按行序再错开一点。
+            // 两者都不做 scale：玻璃的掩码是按布局盒画好的静态字形图，缩放会把字撑出掩码，
             // 边缘出现毛边和缝隙，质感马上就掉了。要变大小就改 fontSize（见上方统一字号）。
             // 「淡化」不能用 opacity 属性（会让元素变成 backdrop root，玻璃立刻采不到背景），
             // 改成 filter 的 opacity()/blur() —— 滤镜是在 backdrop-filter 合成之后再作用的，
             // 玻璃跟着一起变淡、一起虚化，这才像「整块玻璃在溶解」，而不是「字先淡、玻璃壳还亮着」。
             // fading 的那份是上一句的残影：它从落定状态直接淡出，不再做一次入场。
             //
-            // 同一句拆成多行时行是逐条出现的（visibleSegmentIndex 推进）：新行插进居中的列里，
+            // 同一句折成多行时行是逐条出现的（visibleSegmentIndex 推进）：新行插进居中的列里，
             // 上面几行会被顶上去，这个重排原本是一帧跳位。layout="position" 把它交给 FLIP 补间
             // ——只做整行平移，不缩放、不改字号，玻璃字形跟着行一起走，补位是平滑的错位移动。
-            // 入场本身也按行序错开：越靠后的行起步更低、稍晚到位，行与行之间因此有先后感。
             layout={fading ? false : 'position'}
             initial={fading
-                ? { y: 0, filter: LINE_FADE_TO }
-                : { y: (isTilt ? 24 : 20) + lineIndex * 8, filter: LINE_FADE_FROM }}
-            animate={{ y: 0, filter: fading ? LINE_FADE_FROM : LINE_FADE_TO }}
+                ? { x: 0, y: 0, filter: LINE_FADE_TO }
+                : { x: enterX, y: enterY, filter: LINE_FADE_FROM }}
+            animate={{ x: 0, y: 0, filter: fading ? LINE_FADE_FROM : LINE_FADE_TO }}
             transition={{
                 duration: fading ? 0.42 : 0.55,
                 ease: LINE_EASE,
@@ -326,13 +335,8 @@ const VisualizerLiuli: React.FC<VisualizerSharedProps & { staticMode?: boolean }
     const glassHitOpacity = clampOpacity(tiltTuning.glassHitOpacity, DEFAULT_GLASS_HIT_OPACITY);
     // 琉璃不要「斜体强调」：玻璃字形是按每个元素的布局盒画的静态掩码，斜行那几行
     // 错开的上下位移与倾斜的排版会让玻璃带贴着字跑的观感变差，也不符合玻璃块本身的质感。
-    // 排版仍与倾诉共用 buildTiltLayout，这里把斜行概率按 0 传下去，
-    // 于是每句都走普通行；倾诉的同一项设置不受影响（它读的是自己的 tiltTuning）。
-    const liuliLayoutTuning = useMemo<TiltTuning>(
-        () => ({ ...tiltTuning, tiltStyleProbability: 0 }),
-        [tiltTuning],
-    );
-
+    // 断行也不再照抄倾诉的概率拆行：一句能放得下就一行，只有超出屏幕宽度才折行，
+    // 见 liuliLayout.ts。倾诉的排版与设置不受影响。
     // 每次 commit 后扫描 [data-text-glass]，新换的行会被立刻挂上玻璃。
     useGlass();
 
@@ -351,8 +355,8 @@ const VisualizerLiuli: React.FC<VisualizerSharedProps & { staticMode?: boolean }
 
     const layout = useMemo(() => {
         if (!line?.fullText) return null;
-        return buildTiltLayout(line.fullText, line.startTime, liuliLayoutTuning, theme, lyricsFontScale);
-    }, [line?.fullText, line?.startTime, liuliLayoutTuning, theme, lyricsFontScale]);
+        return buildLiuliLayout(line.fullText, theme, lyricsFontScale);
+    }, [line?.fullText, theme, lyricsFontScale]);
 
     const segmentTimings = useMemo(() => {
         if (!line || !layout) return null;
@@ -437,6 +441,7 @@ const VisualizerLiuli: React.FC<VisualizerSharedProps & { staticMode?: boolean }
                                 visible={false}
                                 fading
                                 lineIndex={si}
+                                wrapped={outgoing.layout.segments.length > 1}
                                 colorScheme={tiltTuning.colorScheme}
                                 segmentStartTime={outgoing.timings?.[si]?.start ?? 0}
                                 segmentEndTime={outgoing.timings?.[si]?.end ?? 0}
@@ -459,6 +464,7 @@ const VisualizerLiuli: React.FC<VisualizerSharedProps & { staticMode?: boolean }
                                 scaleMultiplier={layout.scaleMultiplier}
                                 visible={si <= visibleSegmentIndex}
                                 lineIndex={si}
+                                wrapped={layout.segments.length > 1}
                                 colorScheme={tiltTuning.colorScheme}
                                 currentTime={currentTime}
                                 segmentStartTime={segmentTimings?.[si]?.start ?? 0}
