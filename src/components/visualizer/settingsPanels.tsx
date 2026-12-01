@@ -31,14 +31,19 @@ const CLADDAGH_GROUP: SettingsGroupDef = { id: 'vis-claddagh', titleKey: 'option
 const clampPartitaStagger = (value: number) => Math.min(180, Math.max(0, value));
 const clampClassicBreathingFloatMultiplier = (value: number) => Math.min(2, Math.max(0, value));
 const clampClassicWordSpacing = (value: number) => Math.min(2, Math.max(0, value));
+/** 玻璃的透明度是 0..1 的比例：越界与缺失都落到 fallback。 */
+const clampOpacityRatio = (value: number | undefined, fallback: number) => (
+    Math.min(1, Math.max(0, value ?? fallback))
+);
 const clampCladdaghFocusScaleRatio = (val: number) => Math.min(1.5, Math.max(0.0, val));
 const clampCladdaghRadiusScale = (val: number) => Math.min(1.5, Math.max(0.5, val));
 const clampCladdaghEllipseTiltDeg = (val: number) => Math.min(60, Math.max(0, val));
 
-export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<ClassicTuning>> = ({
+export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<ClassicTuning> & { glassOpacity?: boolean }> = ({
     t,
     onSliderPointerDown,
     onSliderCommit,
+    glassOpacity = false,
     tuning: classicTuning = DEFAULT_CLASSIC_TUNING,
     onTuningChange: onClassicTuningChange,
 }) => {
@@ -52,56 +57,86 @@ export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<Classic
             classicTuning.wordSpacing ?? DEFAULT_CLASSIC_TUNING.wordSpacing ?? 0.7
         ),
         avoidOverlap: classicTuning.avoidOverlap ?? DEFAULT_CLASSIC_TUNING.avoidOverlap ?? false,
+        glassBaseOpacity: clampOpacityRatio(classicTuning.glassBaseOpacity, DEFAULT_CLASSIC_TUNING.glassBaseOpacity ?? 0.75),
+        glassHitOpacity: clampOpacityRatio(classicTuning.glassHitOpacity, DEFAULT_CLASSIC_TUNING.glassHitOpacity ?? 0.25),
     };
     const drag = { onDragStart: onSliderPointerDown, onDragEnd: onSliderCommit };
 
     return (
-        <Group def={CLASSIC_GROUP}>
-            <Row label={t('options.classicWordRotation')}>
-                <Toggle
-                    checked={resolvedClassicTuning.enableWordRotation}
-                    onChange={(enabled) => onClassicTuningChange?.({ enableWordRotation: enabled })}
-                />
-            </Row>
-            <Row label={t('options.classicLegacyLayout')}>
-                <Segmented
-                    value={resolvedClassicTuning.useLegacyLayout ? 'legacy' : 'adaptive'}
-                    options={[
-                        { value: 'adaptive', label: t('options.classicLegacyLayoutOff') },
-                        { value: 'legacy', label: t('options.classicLegacyLayoutOn') },
-                    ]}
-                    onChange={(next) => onClassicTuningChange?.({ useLegacyLayout: next === 'legacy' })}
-                />
-            </Row>
-            <SliderRow
-                {...drag}
-                label={t('options.classicBreathingFloatMultiplier')}
-                value={resolvedClassicTuning.breathingFloatMultiplier}
-                min={0}
-                max={2}
-                step={0.05}
-                format={times}
-                onChange={(value) => onClassicTuningChange?.({ breathingFloatMultiplier: value })}
-            />
-            <Reveal when={!resolvedClassicTuning.useLegacyLayout}>
+        <>
+            <Group def={CLASSIC_GROUP}>
+                <Row label={t('options.classicWordRotation')}>
+                    <Toggle
+                        checked={resolvedClassicTuning.enableWordRotation}
+                        onChange={(enabled) => onClassicTuningChange?.({ enableWordRotation: enabled })}
+                    />
+                </Row>
+                <Row label={t('options.classicLegacyLayout')}>
+                    <Segmented
+                        value={resolvedClassicTuning.useLegacyLayout ? 'legacy' : 'adaptive'}
+                        options={[
+                            { value: 'adaptive', label: t('options.classicLegacyLayoutOff') },
+                            { value: 'legacy', label: t('options.classicLegacyLayoutOn') },
+                        ]}
+                        onChange={(next) => onClassicTuningChange?.({ useLegacyLayout: next === 'legacy' })}
+                    />
+                </Row>
                 <SliderRow
                     {...drag}
-                    label={t('options.classicWordSpacing')}
-                    value={resolvedClassicTuning.wordSpacing}
+                    label={t('options.classicBreathingFloatMultiplier')}
+                    value={resolvedClassicTuning.breathingFloatMultiplier}
                     min={0}
                     max={2}
                     step={0.05}
                     format={times}
-                    onChange={(value) => onClassicTuningChange?.({ wordSpacing: value })}
+                    onChange={(value) => onClassicTuningChange?.({ breathingFloatMultiplier: value })}
                 />
-                <Row label={t('options.avoidOverlap')} hint={t('options.avoidOverlapHint')}>
-                    <Toggle
-                        checked={resolvedClassicTuning.avoidOverlap}
-                        onChange={(enabled) => onClassicTuningChange?.({ avoidOverlap: enabled })}
+                <Reveal when={!resolvedClassicTuning.useLegacyLayout}>
+                    <SliderRow
+                        {...drag}
+                        label={t('options.classicWordSpacing')}
+                        value={resolvedClassicTuning.wordSpacing}
+                        min={0}
+                        max={2}
+                        step={0.05}
+                        format={times}
+                        onChange={(value) => onClassicTuningChange?.({ wordSpacing: value })}
                     />
-                </Row>
+                    <Row label={t('options.avoidOverlap')} hint={t('options.avoidOverlapHint')}>
+                        <Toggle
+                            checked={resolvedClassicTuning.avoidOverlap}
+                            onChange={(enabled) => onClassicTuningChange?.({ avoidOverlap: enabled })}
+                        />
+                    </Row>
+                </Reveal>
+            </Group>
+            {/* 玻璃的两项透明度只有流光（琉璃）用得上：由 entry 传 glassOpacity 打开，
+                流光本体没有玻璃，面板里就不出现这一组。含义与琉璃一致：100% = 只剩玻璃。 */}
+            <Reveal when={glassOpacity}>
+                <Group def={LIULI_GLASS_GROUP}>
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliBaseOpacity')}
+                        value={resolvedClassicTuning.glassBaseOpacity}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => onClassicTuningChange?.({ glassBaseOpacity: value })}
+                    />
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliHitOpacity')}
+                        value={resolvedClassicTuning.glassHitOpacity}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => onClassicTuningChange?.({ glassHitOpacity: value })}
+                    />
+                </Group>
             </Reveal>
-        </Group>
+        </>
     );
 };
 export const PartitaSettingsPanel: React.FC<VisualizerSettingsPanelProps<PartitaTuning>> = ({
@@ -545,10 +580,6 @@ const TILT_COLOR_SCHEME_LABEL_KEYS: Record<TiltColorScheme, string> = {
 // 琉璃与倾诉共用这一份面板（排版参数是同一份实现），但玻璃的两项透明度只有琉璃用得上：
 // 由 liuli 的 entry 传 glassOpacity 打开第二组，倾诉那边看不到、也不受影响。
 const LIULI_GLASS_GROUP: SettingsGroupDef = { id: 'vis-liuli-glass', titleKey: 'options.liuliGlassSection' };
-
-const clampOpacityRatio = (value: number | undefined, fallback: number) => (
-    Math.min(1, Math.max(0, value ?? fallback))
-);
 
 export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning> & { glassOpacity?: boolean; hideTiltStyleProbability?: boolean }> = ({
     t,

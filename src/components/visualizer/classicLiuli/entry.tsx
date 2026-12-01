@@ -34,7 +34,9 @@ export default defineVisualizer({
     },
     usesWordSegmentation: true,
     render: props => <Visualizer {...props} glass />,
-    renderSettingsPanel: props => <ClassicSettingsPanel {...props} />,
+    // 与流光共用面板（同一份 classicTuning），额外打开「默认 / 高亮透明度」这一组——
+    // 那是玻璃字才有的两档浓度（见 classicLiuli/glassWordVariants）。
+    renderSettingsPanel: props => <ClassicSettingsPanel {...props} glassOpacity />,
     renderQuickControls: ({ tuning, onTuningChange, t }: VisualizerQuickControlsProps<ClassicTuning>) => (
         <QuickControlToggle
             active={tuning.enableWordRotation}

@@ -64,6 +64,8 @@ interface LineLayoutConfig {
 
 const clampClassicBreathingFloatMultiplier = (value: number) => Math.min(2, Math.max(0, value));
 const clampClassicWordSpacing = (value: number) => Math.min(2, Math.max(0, value));
+/** 流光（琉璃）的透明度：0 = 颜色最浓，1 = 完全透明（只剩玻璃）。 */
+const clampGlassOpacity = (value: number) => Math.min(1, Math.max(0, value));
 
 const resolveClassicTuning = (tuning?: ClassicTuning): ClassicTuning => ({
     enableWordRotation: tuning?.enableWordRotation ?? DEFAULT_CLASSIC_TUNING.enableWordRotation,
@@ -73,6 +75,8 @@ const resolveClassicTuning = (tuning?: ClassicTuning): ClassicTuning => ({
     useLegacyLayout: tuning?.useLegacyLayout ?? DEFAULT_CLASSIC_TUNING.useLegacyLayout,
     wordSpacing: clampClassicWordSpacing(tuning?.wordSpacing ?? DEFAULT_CLASSIC_TUNING.wordSpacing ?? 0.7),
     avoidOverlap: tuning?.avoidOverlap ?? DEFAULT_CLASSIC_TUNING.avoidOverlap,
+    glassBaseOpacity: clampGlassOpacity(tuning?.glassBaseOpacity ?? DEFAULT_CLASSIC_TUNING.glassBaseOpacity ?? 0.75),
+    glassHitOpacity: clampGlassOpacity(tuning?.glassHitOpacity ?? DEFAULT_CLASSIC_TUNING.glassHitOpacity ?? 0.25),
 });
 
 // Helper to determine if text contains CJK characters
@@ -481,7 +485,10 @@ const Visualizer: React.FC<VisualizerProps & GlassModeProps> = (props) => {
                                     theme,
                                     layoutVariants,
                                     bodyVariants,
-                                    baseColor: theme.primaryColor,
+                                    // 默认那档的颜色。流光用主文本色；流光（琉璃）用辅助色——
+                                    // 玻璃字底下透出来的是背景，压在上面的这层颜色只是「唱过之后
+                                    // 残留的一点调子」，用辅助色才不会跟正在唱的那个词（强调色）抢。
+                                    baseColor: glass ? theme.secondaryColor : theme.primaryColor,
                                     activeColor,
                                     renderProfile: activeWordRenderProfile!,
                                     fontSize: mainFontSize,
@@ -496,6 +503,10 @@ const Visualizer: React.FC<VisualizerProps & GlassModeProps> = (props) => {
                                         dissolving={glassDissolving}
                                         dissolveDuration={glassDissolvePlan?.duration}
                                         dissolveDelay={glassDissolvePlan?.delay}
+                                        // 设置里的「默认 / 高亮透明度」：词的正文色按这两档取 alpha，
+                                        // 唱到的词最浓、唱过的回到默认那档。
+                                        glassBaseOpacity={resolvedClassicTuning.glassBaseOpacity}
+                                        glassHitOpacity={resolvedClassicTuning.glassHitOpacity}
                                     />
                                 ) : (
                                     <GlowWord

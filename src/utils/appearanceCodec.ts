@@ -64,12 +64,17 @@ const compressClassic = (t: any): any => ({
     bfm: t.breathingFloatMultiplier,
     ull: t.useLegacyLayout,
     cws: t.wordSpacing,
+    // 流光（琉璃）的两档透明度与琉璃同名（lbo / lho），但在 ct 这个对象里，不会与 tt 混。
+    lbo: t.glassBaseOpacity,
+    lho: t.glassHitOpacity,
 });
 const decompressClassic = (o: any): any => ({
     enableWordRotation: o.ewr !== undefined ? o.ewr : true,
     breathingFloatMultiplier: o.bfm !== undefined ? o.bfm : 1,
     useLegacyLayout: o.ull,
     wordSpacing: o.cws,
+    glassBaseOpacity: o.lbo !== undefined ? o.lbo : 0.75,
+    glassHitOpacity: o.lho !== undefined ? o.lho : 0.25,
 });
 
 const compressCadenza = (t: any): any => ({

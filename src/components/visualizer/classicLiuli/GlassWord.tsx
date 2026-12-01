@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { animate, motion, useIsPresent, useMotionValue, type MotionValue, type Variants, useMotionValueEvent } from 'framer-motion';
 import { getTextGlass, makeTextGlass } from '../../../shinoinject/liquidglasstext';
 import type { Theme, Word as WordType } from '../../../types';
+import { colorWithAlpha } from '../../../utils/colorMix';
 import { resolveThemeFontWeight } from '../../../utils/fontStacks';
 import { getGlowWordActiveEndTime, getGlowWordDisplayDuration, type GlowWordRenderProfile } from '../glowWordTiming';
 import { GLOW_WORD_LINE_HEIGHT } from '../glowWordOverlap';
+import { alphaFromOpacity, GLASS_WORD_BASE_ALPHA, GLASS_WORD_HIT_ALPHA } from './glassWordVariants';
 
 // src/components/visualizer/classicLiuli/GlassWord.tsx
 // 流光（琉璃）的单词语义与 GlowWord 一致（waiting / active / passed 三态），
@@ -39,6 +41,10 @@ export interface GlassWordProps<TConfig extends { id: string }> {
     dissolveDuration?: number;
     /** 消散延迟（秒）：dissolving 会提前打开，delay 把看得见的起步压回「下一句动画开始」那一刻。 */
     dissolveDelay?: number;
+    /** 默认透明度（0..1，0 = 颜色最浓、1 = 完全透明只剩玻璃）。 */
+    glassBaseOpacity?: number;
+    /** 高亮透明度（0..1）：正在唱的那个词的颜色浓度。 */
+    glassHitOpacity?: number;
 }
 
 const GLASS_BEND = '0.08em';
@@ -72,6 +78,8 @@ export const GlassWord = <TConfig extends { id: string }>({
     dissolving = false,
     dissolveDuration = 0.9,
     dissolveDelay = 0,
+    glassBaseOpacity,
+    glassHitOpacity,
 }: GlassWordProps<TConfig>) => {
     const [status, setStatus] = useState<'waiting' | 'active' | 'passed'>('waiting');
     const duration = getGlowWordDisplayDuration(word, renderProfile);
@@ -94,6 +102,35 @@ export const GlassWord = <TConfig extends { id: string }>({
         duration,
         wordRevealMode: renderProfile.wordRevealMode,
     }), [config, activeColor, baseColor, duration, renderProfile.wordRevealMode]);
+
+    // 正文颜色逐帧驱动，而不是写进 variants。
+    //
+    // framer 只在动画启动的那一刻求值 variant 函数：`custom` 变了不会重算。颜色写在 variant 里
+    // 的后果是，设置面板里把「默认 / 高亮透明度」拖到底，**当前正在显示的这句颜色一点不动**，
+    // 要等词换状态才看到新值——观感就是「调了没生效」。改成 MotionValue 后，status 变化和
+    // 两档透明度变化都会让它重新起步，拖动滑块的同时颜色就在动。
+    //
+    // 时长沿用原来那套：入场淡入 0.4s；唱到的词用「词自己的显示时长」（词显示得久、颜色爬得久）；
+    // 唱过的回到默认档，按 wordRevealMode 的节奏（0.12 / 0.24 / 0.8）收。
+    const wordColor = useMotionValue(colorWithAlpha(baseColor, 0));
+    const revealMode = renderProfile.wordRevealMode;
+    useEffect(() => {
+        const targetColor = status === 'active'
+            ? colorWithAlpha(activeColor, alphaFromOpacity(glassHitOpacity, GLASS_WORD_HIT_ALPHA))
+            : status === 'passed'
+                ? colorWithAlpha(baseColor, alphaFromOpacity(glassBaseOpacity, GLASS_WORD_BASE_ALPHA))
+                : colorWithAlpha(baseColor, 0);
+        const seconds = status === 'active'
+            ? (duration || 0.2)
+            : status === 'passed'
+                ? (revealMode === 'instant' ? 0.12 : revealMode === 'fast' ? 0.24 : 0.8)
+                : 0.4;
+        const controls = animate(wordColor, targetColor, {
+            duration: seconds,
+            ease: status === 'passed' ? 'easeInOut' : 'linear',
+        });
+        return () => controls.stop();
+    }, [wordColor, status, activeColor, baseColor, glassBaseOpacity, glassHitOpacity, duration, revealMode]);
 
     // 这一行是不是正在被 AnimatePresence 摘掉。
     //
@@ -208,6 +245,7 @@ export const GlassWord = <TConfig extends { id: string }>({
                     : {})}
                 style={{
                     WebkitTextStroke: GLASS_STROKE,
+                    color: wordColor,
                     filter: dissolveFilter,
                 }}
             >
