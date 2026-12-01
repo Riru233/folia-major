@@ -166,11 +166,16 @@ const compressTilt = (t: any): any => ({
     sp: t.splitProbability,
     tsp: t.tiltStyleProbability,
     tcs: t.colorScheme,
+    // 琉璃的默认 / 高亮透明度：与排版参数同存 tiltTuning，导出时一并带上。
+    lbo: t.glassBaseOpacity,
+    lho: t.glassHitOpacity,
 });
 const decompressTilt = (o: any): any => ({
     splitProbability: o.sp !== undefined ? o.sp : 0.75,
     tiltStyleProbability: o.tsp !== undefined ? o.tsp : 0.35,
     colorScheme: o.tcs || 'default',
+    glassBaseOpacity: o.lbo !== undefined ? o.lbo : 0.75,
+    glassHitOpacity: o.lho !== undefined ? o.lho : 0.25,
 });
 
 const compressDiorama = (t: any): any => ({

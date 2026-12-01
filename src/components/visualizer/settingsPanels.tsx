@@ -550,12 +550,13 @@ const clampOpacityRatio = (value: number | undefined, fallback: number) => (
     Math.min(1, Math.max(0, value ?? fallback))
 );
 
-export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning> & { glassOpacity?: boolean }> = ({
+export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning> & { glassOpacity?: boolean; hideTiltStyleProbability?: boolean }> = ({
     t,
     theme,
     onSliderPointerDown,
     onSliderCommit,
     glassOpacity = false,
+    hideTiltStyleProbability = false,
     tuning: tiltTuning = DEFAULT_TILT_TUNING,
     onTuningChange: onTiltTuningChange,
 }) => {
@@ -613,16 +614,19 @@ export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning
                     format={percent}
                     onChange={(value) => handleTiltTuningChange({ splitProbability: value })}
                 />
-                <SliderRow
-                    {...drag}
-                    label={t('options.tiltStyleProbability')}
-                    value={resolvedTuning.tiltStyleProbability}
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    format={percent}
-                    onChange={(value) => handleTiltTuningChange({ tiltStyleProbability: value })}
-                />
+                {/* 琉璃没有斜体强调（斜行概率恒为 0，见 VisualizerLiuli），这一行只在倾诉里给。 */}
+                <Reveal when={!hideTiltStyleProbability}>
+                    <SliderRow
+                        {...drag}
+                        label={t('options.tiltStyleProbability')}
+                        value={resolvedTuning.tiltStyleProbability}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => handleTiltTuningChange({ tiltStyleProbability: value })}
+                    />
+                </Reveal>
             </Group>
             <Reveal when={glassOpacity}>
                 <Group def={LIULI_GLASS_GROUP}>

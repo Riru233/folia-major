@@ -1,7 +1,7 @@
 import React, { useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, motionValue, type MotionValue } from 'framer-motion';
-import type { Line, Theme, TiltColorScheme } from '../../../types';
+import type { Line, Theme, TiltColorScheme, TiltTuning } from '../../../types';
 import { DEFAULT_TILT_TUNING } from '../../../types';
 import { getLineRenderEndTime } from '../../../utils/lyrics/renderHints';
 import { resolveThemeFontWeight } from '../../../utils/fontStacks';
@@ -109,6 +109,8 @@ const LiuliLine: React.FC<{
     glassBaseOpacity?: number;
     /** 高亮透明度（0..1），正在唱的那个字用这一档。 */
     glassHitOpacity?: number;
+    /** 行在这一句里的序号：入场按它错开（越靠后的行起步更低、稍晚到位）。 */
+    lineIndex?: number;
 }> = ({
     segment,
     theme,
@@ -123,6 +125,7 @@ const LiuliLine: React.FC<{
     activeLine = null,
     glassBaseOpacity,
     glassHitOpacity,
+    lineIndex = 0,
 }) => {
     const baseFontScale = fontScale * scaleMultiplier;
     const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;
@@ -152,8 +155,14 @@ const LiuliLine: React.FC<{
 
     // 加粗、不倾斜：粗笔画才有足够的面积承载折射带。
     const weight = Math.max(800, resolveThemeFontWeight(theme, 800));
-    // 行级兜底色（空格、非逐字元素用）；逐字元素自己用 HIT_COLOR + --liuli-hit 算浓度。
-    const color = tintColor(isTilt ? colors.tilt : colors.normal);
+    // 两档透明度 → 颜色 alpha：默认那档铺在整行（空格等兜底），高亮那档给逐字元素，
+    // 中间由 --liuli-hit 在两者之间插值——中心字最浓，左右按时间距离淡回默认透明度。
+    const baseOpacity = clampOpacity(glassBaseOpacity, DEFAULT_GLASS_BASE_OPACITY);
+    const resolvedHitOpacity = clampOpacity(glassHitOpacity, DEFAULT_GLASS_HIT_OPACITY);
+    const baseAlpha = alphaPercent(baseOpacity);
+    const hitDelta = Math.round((alphaPercent(resolvedHitOpacity) - baseAlpha) * 10) / 10;
+    const color = `color-mix(in srgb, ${isTilt ? colors.tilt : colors.normal} ${baseAlpha}%, transparent)`;
+    const hitColor = `color-mix(in srgb, var(--liuli-ink) calc(${baseAlpha}% + var(--liuli-hit, 0) * ${hitDelta}%), transparent)`;
 
     // 逐字的非空白序号：错落位移与逐字延迟都按它算，空格不参与。
     const charIndexMap = useMemo(() => {
@@ -212,11 +221,23 @@ const LiuliLine: React.FC<{
             // 改成 filter 的 opacity()/blur() —— 滤镜是在 backdrop-filter 合成之后再作用的，
             // 玻璃跟着一起变淡、一起虚化，这才像「整块玻璃在溶解」，而不是「字先淡、玻璃壳还亮着」。
             // fading 的那份是上一句的残影：它从落定状态直接淡出，不再做一次入场。
+            //
+            // 同一句拆成多行时行是逐条出现的（visibleSegmentIndex 推进）：新行插进居中的列里，
+            // 上面几行会被顶上去，这个重排原本是一帧跳位。layout="position" 把它交给 FLIP 补间
+            // ——只做整行平移，不缩放、不改字号，玻璃字形跟着行一起走，补位是平滑的错位移动。
+            // 入场本身也按行序错开：越靠后的行起步更低、稍晚到位，行与行之间因此有先后感。
+            layout={fading ? false : 'position'}
             initial={fading
                 ? { y: 0, filter: LINE_FADE_TO }
-                : { y: isTilt ? 24 : 20, filter: LINE_FADE_FROM }}
+                : { y: (isTilt ? 24 : 20) + lineIndex * 8, filter: LINE_FADE_FROM }}
             animate={{ y: 0, filter: fading ? LINE_FADE_FROM : LINE_FADE_TO }}
-            transition={{ duration: fading ? 0.42 : 0.55, ease: LINE_EASE }}
+            transition={{
+                duration: fading ? 0.42 : 0.55,
+                ease: LINE_EASE,
+                delay: fading ? 0 : lineIndex * 0.09,
+                // 补位不能跟着入场的延迟走：已经在场的行要立刻开始让位。
+                layout: { duration: 0.38, ease: LINE_EASE, delay: 0 },
+            }}
             style={{
                 // 逐字颜色强调的底色来源：span 用 color-mix(var(--liuli-ink) …) 算深浅，
                 // 不再给每个字拼一条完整的颜色字符串。
@@ -226,10 +247,10 @@ const LiuliLine: React.FC<{
                 fontFamily: 'inherit',
                 fontStyle: 'normal',
                 fontWeight: weight,
-                // 1px 深色描边：在亮背景上把笔画轮廓压住，玻璃的高饱和折射才不会糊成一片。
+                // 2px 深色描边：在亮背景上把笔画轮廓压住，玻璃的高饱和折射才不会糊成一片。
                 // 字形掩码也会按同样的线宽一起描（见 liquidglasstext 的 renderTextMask），
-                // 所以这 1px 是完整的，不会被 mask 裁掉外侧一半。
-                WebkitTextStroke: '1px rgba(35, 35, 35, 0.3)',
+                // 所以这 2px 是完整的，不会被 mask 裁掉外侧一半。
+                WebkitTextStroke: '2px rgba(35, 35, 35, 0.3)',
                 lineHeight: isTilt ? 1.3 : 1.35,
                 letterSpacing: isTilt ? '0.12em' : '0.06em',
                 whiteSpace: 'nowrap',
@@ -264,7 +285,7 @@ const LiuliLine: React.FC<{
                         style={{
                             display: 'inline-block',
                             y: yStagger || undefined,
-                            color: isSpace ? undefined : HIT_COLOR,
+                            color: isSpace ? undefined : hitColor,
                             ...(isSpace ? { minWidth: isTilt ? '0.35em' : '0.25em' } : {}),
                             ...(isSpace ? null : ({ '--liuli-hit': charHits.current[ti] } as React.CSSProperties)),
                         }}
@@ -300,6 +321,18 @@ const VisualizerLiuli: React.FC<VisualizerSharedProps & { staticMode?: boolean }
     const { t } = useTranslation();
     const [visibleSegmentIndex, setVisibleSegmentIndex] = useState(-1);
 
+    // 设置里的「琉璃透明度」：默认那档与正在唱那一字的高亮那档（0 = 最浓，1 = 全透明）。
+    const glassBaseOpacity = clampOpacity(tiltTuning.glassBaseOpacity, DEFAULT_GLASS_BASE_OPACITY);
+    const glassHitOpacity = clampOpacity(tiltTuning.glassHitOpacity, DEFAULT_GLASS_HIT_OPACITY);
+    // 琉璃不要「斜体强调」：玻璃字形是按每个元素的布局盒画的静态掩码，斜行那几行
+    // 错开的上下位移与倾斜的排版会让玻璃带贴着字跑的观感变差，也不符合玻璃块本身的质感。
+    // 排版仍与倾诉共用 buildTiltLayout，这里把斜行概率按 0 传下去，
+    // 于是每句都走普通行；倾诉的同一项设置不受影响（它读的是自己的 tiltTuning）。
+    const liuliLayoutTuning = useMemo<TiltTuning>(
+        () => ({ ...tiltTuning, tiltStyleProbability: 0 }),
+        [tiltTuning],
+    );
+
     // 每次 commit 后扫描 [data-text-glass]，新换的行会被立刻挂上玻璃。
     useGlass();
 
@@ -318,8 +351,8 @@ const VisualizerLiuli: React.FC<VisualizerSharedProps & { staticMode?: boolean }
 
     const layout = useMemo(() => {
         if (!line?.fullText) return null;
-        return buildTiltLayout(line.fullText, line.startTime, tiltTuning, theme, lyricsFontScale);
-    }, [line?.fullText, line?.startTime, tiltTuning, theme, lyricsFontScale]);
+        return buildTiltLayout(line.fullText, line.startTime, liuliLayoutTuning, theme, lyricsFontScale);
+    }, [line?.fullText, line?.startTime, liuliLayoutTuning, theme, lyricsFontScale]);
 
     const segmentTimings = useMemo(() => {
         if (!line || !layout) return null;
@@ -403,10 +436,13 @@ const VisualizerLiuli: React.FC<VisualizerSharedProps & { staticMode?: boolean }
                                 scaleMultiplier={outgoing.layout.scaleMultiplier}
                                 visible={false}
                                 fading
+                                lineIndex={si}
                                 colorScheme={tiltTuning.colorScheme}
                                 segmentStartTime={outgoing.timings?.[si]?.start ?? 0}
                                 segmentEndTime={outgoing.timings?.[si]?.end ?? 0}
                                 activeLine={outgoing.line}
+                                glassBaseOpacity={glassBaseOpacity}
+                                glassHitOpacity={glassHitOpacity}
                             />
                         ))}
                     </div>
@@ -422,11 +458,14 @@ const VisualizerLiuli: React.FC<VisualizerSharedProps & { staticMode?: boolean }
                                 fontScale={lyricsFontScale}
                                 scaleMultiplier={layout.scaleMultiplier}
                                 visible={si <= visibleSegmentIndex}
+                                lineIndex={si}
                                 colorScheme={tiltTuning.colorScheme}
                                 currentTime={currentTime}
                                 segmentStartTime={segmentTimings?.[si]?.start ?? 0}
                                 segmentEndTime={segmentTimings?.[si]?.end ?? 0}
                                 activeLine={line}
+                                glassBaseOpacity={glassBaseOpacity}
+                                glassHitOpacity={glassHitOpacity}
                             />
                         ) : null
                     )) : showText && !line ? (
