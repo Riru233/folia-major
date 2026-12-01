@@ -735,7 +735,7 @@ const resolveBend = (g: { el: HTMLElement; bendEm: number | null; bendOverride: 
   return g.bendOverride ?? global.bend;
 };
 
-type TextGlass = {
+export type TextGlass = {
   el: HTMLElement;
   filter: SVGFilterElement | null;
   feImage: SVGFEImageElement | null;
@@ -748,6 +748,10 @@ type TextGlass = {
   bendEm: number | null;
   gammaOverride: number | null;
   edgeScale: number;
+  /** 消散进度 0..1：0 = 自带参数，1 = saturate(100%) 且 blur(0)（玻璃化回背景本色）。 */
+  fx: number;
+  /** 消散期间把 backdrop 的雾面模糊整段关掉（视觉模糊改由元素自身的 filter 承担）。 */
+  blurOff: boolean;
   /** 高光挂到字符级时的字符数；0 = 行级。用来发现「字被换了一批」需要重挂。 */
   charCount: number;
   textSig: string;
@@ -759,10 +763,18 @@ type TextGlass = {
   rebuild(): void;
   scheduleRebuild(): void;
   update(): void;
+  /** 按 fx 重算 backdrop-filter（saturate → blur → url(#id)），不重画掩码。 */
+  applyBackdrop(): void;
+  /** 消散进度 0..1：saturate 收到 100%、blur 收到 0，逐帧调用即可。 */
+  setFx(v: number): void;
+  /** 消散开始 / 结束时切换：true 时 backdrop 里不再带 blur，背景不再发雾。 */
+  setBlurOff(v: boolean): void;
 };
-
 // 同一元素只建一次：useGlass 每次 commit 都重挂，去重避免 backdrop-filter 的 id 反复换导致频闪。
 const glasses = new WeakMap<HTMLElement, TextGlass>();
+
+// 给外部（比如歌词消散动画）拿已挂好的实例：拿不到就现挂一个。
+export const getTextGlass = (el: HTMLElement): TextGlass | null => glasses.get(el) ?? null;
 
 const setMask = (el: HTMLElement, url: string) => {
   el.style.setProperty("-webkit-mask-image", `url(${url})`);
@@ -823,6 +835,8 @@ export const makeTextGlass = (el: HTMLElement) => {
     bendEm: parseGlassBendEm(el.dataset.glassBend),
     gammaOverride: parseGlassOverride(el.dataset.glassGamma, "gamma"),
     edgeScale: parseGlassEdge(el.dataset.glassEdge),
+    fx: 0,
+    blurOff: false,
     charCount: 0,
     textSig: textSignature(el),
     builtW: 0,
@@ -905,23 +919,45 @@ export const makeTextGlass = (el: HTMLElement) => {
         this.rebuild();
       }, wait);
     },
-    update() {
-      const w = Math.round(el.offsetWidth);
-      const h = Math.round(el.offsetHeight);
-      if (!w || !h) return;
-      const sat = this.satOverride ?? global.sat;
+    // backdrop-filter 的唯一出口：饱和度、雾面模糊、折射三段拼在一起写。
+    // fx 是消散进度——饱和度从元素自带值线性收到 100%（颜色回到背景本色），
+    // 模糊从自带值线性收到 0，折射（url）始终保留到最后，
+    // 所以「消散」时玻璃是一路褪成一块平平的透明，而不是突然变灰或突然糊掉。
+    applyBackdrop() {
+      const baseSat = this.satOverride ?? global.sat;
+      const sat = baseSat + (100 - baseSat) * this.fx;
       // 雾面模糊：以前这里只写了 saturate + 位移，global.blur（以及 data-glass-blur）
       // 完全没用上，所以面板拖「模糊」对文字玻璃毫无反应。和矩形玻璃一样挂在
       // backdrop-filter 上——它只作用于「被 mask 裁出来的字形」，容器其余区域不受影响。
       // 顺序与 liquidglass.ts 对齐：saturate → blur → 位移折射。
-      const blur = this.blurOverride ?? global.blur;
+      // 消散期间（blurOff + fx）把这段整段撤掉：背景不再发雾，模糊只由元素自身的
+      // filter 表达（那样糊的是这块玻璃的合成结果，不是它背后采到的画面）。
+      const baseBlur = this.blurOff ? 0 : (this.blurOverride ?? global.blur);
+      const blur = baseBlur * (1 - this.fx);
       const parts: string[] = [];
-      parts.push(`saturate(${sat}%)`);
-      if (blur > 0) parts.push(`blur(${blur}px)`);
-      if (this.filter) parts.push(`url(#${id})`);
+      parts.push(`saturate(${sat.toFixed(2)}%)`);
+      if (blur > 0.01) parts.push(`blur(${blur.toFixed(2)}px)`);
+      if (this.filter) parts.push(`url(#${this.id})`);
       const backdrop = parts.join(" ");
       el.style.backdropFilter = backdrop;
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
+    },
+    setFx(v: number) {
+      const next = clamp(v, 0, 1);
+      if (next === this.fx) return;
+      this.fx = next;
+      this.applyBackdrop();
+    },
+    setBlurOff(v: boolean) {
+      if (v === this.blurOff) return;
+      this.blurOff = v;
+      this.applyBackdrop();
+    },
+    update() {
+      const w = Math.round(el.offsetWidth);
+      const h = Math.round(el.offsetHeight);
+      if (!w || !h) return;
+      this.applyBackdrop();
 
       // 字符级的 mask 窗口是逐字写到 span 上的：换了一批字（同一个盒子、不同节点）时
       // 新节点上没有变量，高光会整片消失，这里按字符数发现并重建。

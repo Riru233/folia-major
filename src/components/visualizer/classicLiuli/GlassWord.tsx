@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { motion, type MotionValue, type Variants, useMotionValueEvent } from 'framer-motion';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { animate, motion, type MotionValue, type Variants, useMotionValueEvent } from 'framer-motion';
+import { getTextGlass, makeTextGlass } from '../../../shinoinject/liquidglasstext';
 import type { Theme, Word as WordType } from '../../../types';
 import { resolveThemeFontWeight } from '../../../utils/fontStacks';
 import { getGlowWordActiveEndTime, getGlowWordDisplayDuration, type GlowWordRenderProfile } from '../glowWordTiming';
@@ -83,6 +84,34 @@ export const GlassWord = <TConfig extends { id: string }>({
         wordRevealMode: renderProfile.wordRevealMode,
     }), [config, activeColor, baseColor, duration, renderProfile.wordRevealMode]);
 
+    // 消散时玻璃的参数跟着一起褪：
+    //   - backdrop-filter 里的 saturate 从 240% 收到 100%（玻璃里透出的颜色回到背景本色），
+    //     blur 那一段直接撤掉——消散期间不要「背景发雾」，视觉上的模糊全部交给元素自身的
+    //     filter（糊的是这块玻璃的合成结果，不是它背后采到的画面）；
+    //   - url(#id) 的折射全程保留，玻璃不会中途变成一块平玻璃。
+    // backdrop-filter 归 liquidglasstext 管，这里只喂进度（setBlurOff / setFx），
+    // 自己不去写 style——写会把 url(#id) 那段折射覆盖掉。
+    // 时长和曲线跟正文层的 blur+opacity 完全一致，几条通道同时起步、同时收尾。
+    const bodyRef = useRef<HTMLSpanElement>(null);
+    useEffect(() => {
+        if (!dissolving) return;
+        const el = bodyRef.current;
+        if (!el) return;
+        const glass = getTextGlass(el) ?? makeTextGlass(el);
+        glass?.setBlurOff(true);
+        const controls = animate(0, 1, {
+            duration: dissolveDuration,
+            delay: 0,
+            ease: 'easeIn',
+            onUpdate: (v: number) => glass?.setFx(v),
+        });
+        return () => {
+            controls.stop();
+            glass?.setFx(0);
+            glass?.setBlurOff(false);
+        };
+    }, [dissolving, dissolveDuration]);
+
     return (
         <motion.div
             key={`${config.id}`}
@@ -99,6 +128,7 @@ export const GlassWord = <TConfig extends { id: string }>({
             }}
         >
             <motion.span
+                ref={bodyRef}
                 variants={bodyVariants}
                 custom={custom}
                 className="relative z-10 block"
