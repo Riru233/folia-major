@@ -1537,6 +1537,7 @@ export default {
     "visualizerMode": "Mode",
     "visualizerStill": "Still",
     "visualizerClassic": "Luminous",
+    "visualizerClassicLiuli": "Luminous (Liuli)",
     "visualizerCadenze": "Mindscape",
     "visualizerPartita": "Partita",
     "visualizerFume": "Fume",

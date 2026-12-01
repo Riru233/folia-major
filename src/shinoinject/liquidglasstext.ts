@@ -271,6 +271,176 @@ const textSignature = (el: HTMLElement) => el.innerText || el.textContent || "";
 // 所以掩码永远落在盒子里正确的位置。
 // baseline 用字体度量（探测串 "Hg" 的 fontBoundingBox*，退化到 actualBoundingBox*），
 // 不能用逐字符的 actualBoundingBox*——那是字形墨迹边界，'a'/'A'/'g' 各不相同，基线会上下跳。
+// 元素本地坐标（CSS px）↔ 视口坐标。
+// 玻璃掩码要画在「元素自身的布局盒」里，而 Range 给的字框是视口坐标。以前直接用
+// (rect.left - elRect.left) 的比例换算，只在「未旋转、未缩放」时成立：一旋转，Range 的框是
+// 字形的外接矩形，两个角根本不是字形的角，字就整体斜着偏出掩码（流光每个词都在转）。
+//
+// 这里改用 getBoxQuads 拿盒子四个角，反解回本地像素。用四点单应（homography）而不是仿射：
+// 祖上有 perspective 或 3D 变换时，盒子投影出来是任意四边形，仿射反解会随位置累积误差，
+// 表现为「一部分字偏、另一部分不偏」。四点单应连透视都能精确还原，退化成平行四边形时
+// 与仿射完全等价。
+//
+// 另外 getBoxQuads 与 getBoundingClientRect 的坐标系不保证相同（文档滚动、某些祖先布局），
+// 而 Rect 的外接框恒等于四边形外接框，所以用两者之差把四边形平移到 Rect 的坐标系里，
+// 这样不论有没有滚动都对得上。
+type BoxQuad = {
+  p1: { x: number; y: number };
+  p2: { x: number; y: number };
+  p3: { x: number; y: number };
+  p4: { x: number; y: number };
+};
+
+const readBoxQuad = (el: HTMLElement): BoxQuad | null => {
+  const withQuads = el as unknown as {
+    getBoxQuads?: (options?: { box?: string }) => BoxQuad[] | undefined;
+  };
+  if (typeof withQuads.getBoxQuads !== "function") return null;
+  try {
+    const quads = withQuads.getBoxQuads({ box: "border" });
+    const quad = quads?.[0];
+    if (!quad?.p1 || !quad.p2 || !quad.p3 || !quad.p4) return null;
+    return quad;
+  } catch {
+    return null;
+  }
+};
+
+// 单位方块 (u,v) → 四边形四角的单应矩阵（3×3，行主序）。
+const solveSquareHomography = (quad: BoxQuad) => {
+  const [x0, y0] = [quad.p1.x, quad.p1.y];
+  const [x1, y1] = [quad.p2.x, quad.p2.y];
+  const [x2, y2] = [quad.p3.x, quad.p3.y];
+  const [x3, y3] = [quad.p4.x, quad.p4.y];
+  const dx1 = x1 - x2;
+  const dx2 = x3 - x2;
+  const dx3 = x0 - x1 + x2 - x3;
+  const dy1 = y1 - y2;
+  const dy2 = y3 - y2;
+  const dy3 = y0 - y1 + y2 - y3;
+  let g = 0;
+  let h = 0;
+  if (Math.abs(dx3) > 1e-9 || Math.abs(dy3) > 1e-9) {
+    const den = dx1 * dy2 - dx2 * dy1;
+    if (Math.abs(den) < 1e-9) return null;
+    g = (dx3 * dy2 - dx2 * dy3) / den;
+    h = (dx1 * dy3 - dx3 * dy1) / den;
+  }
+  return [
+    x1 - x0 + g * x1, x3 - x0 + h * x3, x0,
+    y1 - y0 + g * y1, y3 - y0 + h * y3, y0,
+    g, h, 1,
+  ];
+};
+
+const invert3x3 = (m: number[]) => {
+  const [a, b, c, d, e, f, g, h, i] = m;
+  const A = e * i - f * h;
+  const B = -(d * i - f * g);
+  const C = d * h - e * g;
+  const det = a * A + b * B + c * C;
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-12) return null;
+  const inv = 1 / det;
+  return [
+    A * inv, -(b * i - c * h) * inv, (b * f - c * e) * inv,
+    B * inv, (a * i - c * g) * inv, -(a * f - c * d) * inv,
+    C * inv, -(a * h - b * g) * inv, (a * e - b * d) * inv,
+  ];
+};
+
+// 返回把视口坐标换算成本地 CSS px 的函数，以及本地方向在视口里的缩放比；
+// 拿不到盒子四边形（旧浏览器、inline 多片段）时返回 null。
+const createViewportToLocal = (el: HTMLElement, w: number, h: number, rect: DOMRect) => {
+  const quad = readBoxQuad(el);
+  if (!quad || !w || !h) return null;
+  // 四边形外接框与 getBoundingClientRect 的差 = 坐标系差异（滚动等），先补掉。
+  const minX = Math.min(quad.p1.x, quad.p2.x, quad.p3.x, quad.p4.x);
+  const minY = Math.min(quad.p1.y, quad.p2.y, quad.p3.y, quad.p4.y);
+  const shiftX = rect.left - minX;
+  const shiftY = rect.top - minY;
+  const shifted: BoxQuad = {
+    p1: { x: quad.p1.x + shiftX, y: quad.p1.y + shiftY },
+    p2: { x: quad.p2.x + shiftX, y: quad.p2.y + shiftY },
+    p3: { x: quad.p3.x + shiftX, y: quad.p3.y + shiftY },
+    p4: { x: quad.p4.x + shiftX, y: quad.p4.y + shiftY },
+  };
+  const homography = solveSquareHomography(shifted);
+  if (!homography) return null;
+  const inverse = invert3x3(homography);
+  if (!inverse) return null;
+  return {
+    scaleX: Math.hypot(shifted.p2.x - shifted.p1.x, shifted.p2.y - shifted.p1.y) / w,
+    scaleY: Math.hypot(shifted.p4.x - shifted.p1.x, shifted.p4.y - shifted.p1.y) / h,
+    toLocal: (x: number, y: number) => {
+      const u = inverse[0] * x + inverse[1] * y + inverse[2];
+      const v = inverse[3] * x + inverse[4] * y + inverse[5];
+      const ww = inverse[6] * x + inverse[7] * y + inverse[8];
+      const k = Math.abs(ww) < 1e-9 ? 1 : 1 / ww;
+      return { x: u * k * w, y: v * k * h };
+    },
+  };
+};
+
+// 画布 alpha 通道 → 掩码。
+const readAlphaMask = (ctx: CanvasRenderingContext2D, bw: number, bh: number) => {
+  const img = ctx.getImageData(0, 0, bw, bh);
+  const mask = new Uint8ClampedArray(bw * bh);
+  for (let i = 0; i < mask.length; i += 1) mask[i] = img.data[i * 4 + 3];
+  return mask;
+};
+
+// 单段文字的掩码：完全不看 DOM 的变换，直接在本地布局坐标里按 canvas 的字宽排一遍。
+// Chromium 没有 getBoxQuads，而 Range 的字框一旦被旋转 / 缩放就只是外接矩形，
+// 没法反解（流光每个词都在转，于是「一部分字偏移」）。这里换一条路：
+// 元素里只有一段连续文字时，字的横向位置就是「起点 + 前面每个字的推进宽度」，
+// 基线由字体度量与 line-height 决定——全是布局量，和 rotate/scale/translate 无关，
+// 所以不论词怎么转、怎么放大，掩码都长在字的正上方。
+// 返回 false 表示这个元素不适合这条路（有逐字容器、折了行、没字），交回 Range 路线。
+const renderSingleRunMask = (
+  ctx: CanvasRenderingContext2D,
+  el: HTMLElement,
+  cs: CSSStyleDeclaration,
+  w: number,
+  h: number,
+  sx: number,
+  sy: number,
+  ascent: number,
+  descent: number,
+  strokePx: number,
+): boolean => {
+  if (el.querySelector("[data-tg-char]")) return false;
+  if (el.getClientRects().length !== 1) return false;
+  const text = el.textContent ?? "";
+  if (!text.trim()) return false;
+
+  const padTop = parseFloat(cs.paddingTop) || 0;
+  const padRight = parseFloat(cs.paddingRight) || 0;
+  const padLeft = parseFloat(cs.paddingLeft) || 0;
+  const fontPx = parseFloat(cs.fontSize) || 16;
+  const lineHeight = parseFloat(cs.lineHeight) || fontPx * 1.2;
+  const contentW = Math.max(0, w - padLeft - padRight);
+  const letterSpacing = parseFloat(cs.letterSpacing);
+  // 末尾那个字后面也带字距，居中 / 右对齐时要去掉，否则整体偏半个字距。
+  const textW = (ctx.measureText(text).width - (Number.isFinite(letterSpacing) ? letterSpacing * sy : 0)) / sy;
+
+  const align = cs.textAlign;
+  let x = padLeft;
+  if (align === "center") x += (contentW - textW) / 2;
+  else if (align === "right" || align === "end") x += contentW - textW;
+
+  // 半行距 = (line-height - 字面高) / 2，基线 = 内容顶 + 半行距 + ascent。
+  const halfLeading = (lineHeight - (ascent + descent) / sy) / 2;
+  const baseline = (padTop + halfLeading) * sy + ascent;
+
+  for (const ch of Array.from(text)) {
+    if (ch === "\n" || ch === "\r") continue;
+    ctx.fillText(ch, x * sx, baseline);
+    if (strokePx > 0) ctx.strokeText(ch, x * sx, baseline);
+    x += ctx.measureText(ch).width / sy;
+  }
+  return true;
+};
+
 const renderTextMask = (
   el: HTMLElement,
   w: number,
@@ -305,6 +475,13 @@ const renderTextMask = (
   const elRect = el.getBoundingClientRect();
   const rx = elRect.width ? w / elRect.width : 1;
   const ry = elRect.height ? h / elRect.height : 1;
+  // 有盒子四边形就按「反解回本地坐标」画字：旋转 / 缩放 / 位移全都跟着显示树走。
+  const mapping = createViewportToLocal(el, w, h, elRect);
+  ctx.textAlign = mapping ? "center" : "left";
+  // 逐个字居中的画法要关掉 canvas 的字距：字距已经由 Range 给的框位置体现，重复加会偏。
+  if (mapping && "letterSpacing" in ctx) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
+  }
   const probe = ctx.measureText("Hg");
   const probeMetrics = probe as TextMetrics & {
     fontBoundingBoxAscent?: number;
@@ -316,6 +493,10 @@ const renderTextMask = (
   const descent = probeMetrics.fontBoundingBoxDescent
     || probe.actualBoundingBoxDescent
     || cssFontPx * sy * 0.2;
+  // 没有盒子四边形（Chromium）时，单段文字直接在本地布局坐标里排，旋转 / 缩放都不参与。
+  if (!mapping && renderSingleRunMask(ctx, el, cs, w, h, sx, sy, ascent, descent, strokePx)) {
+    return readAlphaMask(ctx, bw, bh);
+  }
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   let node: Node | null;
   while ((node = walker.nextNode())) {
@@ -328,6 +509,22 @@ const renderTextMask = (
       range.setEnd(node, i + 1);
       const rect = range.getBoundingClientRect();
       if (!rect.width || !rect.height) continue;
+      if (mapping) {
+        // 字框中心反解回本地像素：旋转后的外接框中心就是字框中心，这个点在旋转 / 缩放下都准。
+        // 基线只由字体度量决定（行盒里上下留白对称），不再依赖被旋转撑大的框高。
+        const local = mapping.toLocal(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        // 字框宽 = 字宽 + 字距（实测），中心因此比字形正中心偏右半个「多出来的宽」。
+        // 不写死字距：量一次这个字的推进宽度，把框宽超出的部分对半分掉，
+        // 「框里含尾随字距」和「不含」两种情况就都落在字形中心上（中英文、inline-block 都适用）。
+        const advanceLocal = ctx.measureText(ch).width / sy;
+        const rectLocalW = rect.width / Math.max(mapping.scaleX, 1e-6);
+        const centerX = local.x - (rectLocalW - advanceLocal) / 2;
+        const x = centerX * sx;
+        const baseline = local.y * sy + (ascent - descent) / 2;
+        ctx.fillText(ch, x, baseline);
+        if (strokePx > 0) ctx.strokeText(ch, x, baseline);
+        continue;
+      }
       const localX = (rect.left - elRect.left) * rx;
       const localTop = (rect.top - elRect.top) * ry;
       // Range 的框是「行内盒」：基线 = 框顶 + 半行距 + ascent。

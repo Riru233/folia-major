@@ -15,6 +15,9 @@ import { resolveWordColor } from '../wordColoring';
 import { GlowWord } from '../GlowWord';
 import { getGlowWordLineContainerMotion, resolveGlowWordRenderProfile } from '../glowWordTiming';
 import { buildGlowWordLayoutVariants, glowWordBodyVariants } from '../glowWordVariants';
+import { GlassWord } from '../classicLiuli/GlassWord';
+import { buildGlassWordLayoutVariants, glassWordBodyVariants } from '../classicLiuli/glassWordVariants';
+import { useGlass } from '../../../shinoinject/useGlass';
 import { getGlowWordOverflow, getGlowWordPairGap, measureGlowWordWidth as measureWordWidth, type GlowWordPlacement } from '../glowWordOverlap';
 import { OVERLAP_FIT_LINE_ATTRIBUTE, useOverlapFit } from '../useOverlapFit';
 
@@ -28,6 +31,14 @@ import { OVERLAP_FIT_LINE_ATTRIBUTE, useOverlapFit } from '../useOverlapFit';
 // active -> word is currently singing, drive the main glow/body/ripple here.
 // passed -> word already played, keep a bit of afterglow and drift so the line does not die too abruptly.
 type VisualizerProps = VisualizerSharedProps;
+
+/**
+ * 流光（琉璃）：与流光同一套排版与镜头，只把正文换成液态玻璃（见 classicLiuli/GlassWord）。
+ * 玻璃不能有祖先 opacity / filter，所以逐词动画与行切换动画都换了不碰模糊的版本。
+ */
+interface GlassModeProps {
+    glass?: boolean;
+}
 
 interface WordLayoutConfig {
     id: string;
@@ -70,7 +81,19 @@ const isCJK = (text: string) => /[\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]/.test
 /** How the shown line leaves when the text is hidden, rather than replaced by the next line. */
 const TEXT_HIDDEN_EXIT = { opacity: 0, transition: { duration: 0.2, ease: 'easeOut' as const } };
 
-const Visualizer: React.FC<VisualizerProps> = (props) => {
+/**
+ * 流光（琉璃）的行切换：只做缩放。
+ * 行容器是玻璃词的祖先，opacity < 1 或 filter 会把它变成 backdrop root，玻璃当场失效
+ * （字还在、折射与提饱和没了），所以这一档不用流光的淡入淡出 + blur。
+ */
+const GLASS_LINE_MOTION = {
+    initial: { scale: 1 },
+    animate: { scale: 1, transition: { duration: 0.12, ease: 'easeOut' as const } },
+    exit: { scale: 0.94, transition: { duration: 0.18, ease: 'easeOut' as const } },
+};
+const GLASS_TEXT_HIDDEN_EXIT = { scale: 0.94, transition: { duration: 0.2, ease: 'easeOut' as const } };
+
+const Visualizer: React.FC<VisualizerProps & GlassModeProps> = (props) => {
     const {
         currentTime,
         currentLineIndex,
@@ -89,9 +112,12 @@ const Visualizer: React.FC<VisualizerProps> = (props) => {
         hideTranslationSubtitle = false,
         subtitleOverlayLayout,
         classicTuning,
+        glass = false,
     } = props;
     const { t } = useTranslation();
     const resolvedClassicTuning = useMemo(() => resolveClassicTuning(classicTuning), [classicTuning]);
+    // 每次 commit 后给新出现的词挂上玻璃；流光（非玻璃）下这个选择器扫不到东西，代价可以忽略。
+    useGlass();
     const {
         activeLine,
         recentCompletedLine,
@@ -104,7 +130,9 @@ const Visualizer: React.FC<VisualizerProps> = (props) => {
     });
     const activeLineRenderProfile = activeLine ? resolveGlowWordRenderProfile(activeLine) : null;
     const activeWordRenderProfile = activeLineRenderProfile ?? (activeLine ? resolveGlowWordRenderProfile(activeLine) : null);
-    const activeLineContainerMotion = getGlowWordLineContainerMotion(activeLineRenderProfile);
+    const activeLineContainerMotion = glass
+        ? GLASS_LINE_MOTION
+        : getGlowWordLineContainerMotion(activeLineRenderProfile);
 
     const [viewportWidth, setViewportWidth] = useState(() => (
         typeof window === 'undefined' ? 1200 : window.innerWidth
@@ -308,8 +336,13 @@ const Visualizer: React.FC<VisualizerProps> = (props) => {
         return { wordConfigs, lineConfig };
     }, [activeLine, displayWords, resolvedClassicTuning.enableWordRotation, resolvedClassicTuning.useLegacyLayout, resolvedClassicTuning.wordSpacing, resolvedClassicTuning.avoidOverlap, theme, lineFontScale, viewportWidth]);
 
-    const layoutVariants = buildGlowWordLayoutVariants(theme.animationIntensity, resolvedClassicTuning.enableWordRotation);
-    const bodyVariants = glowWordBodyVariants;
+    const layoutVariants = useMemo(
+        () => (glass
+            ? buildGlassWordLayoutVariants(resolvedClassicTuning.enableWordRotation)
+            : buildGlowWordLayoutVariants(theme.animationIntensity, resolvedClassicTuning.enableWordRotation)),
+        [glass, theme.animationIntensity, resolvedClassicTuning.enableWordRotation],
+    );
+    const bodyVariants = glass ? glassWordBodyVariants : glowWordBodyVariants;
 
     const lyricContainerFloat = useMemo(() => {
         const multiplier = resolvedClassicTuning.breathingFloatMultiplier;
@@ -363,7 +396,9 @@ const Visualizer: React.FC<VisualizerProps> = (props) => {
                             initial={activeLineContainerMotion.initial}
                             animate={activeLineContainerMotion.animate}
                             custom={!showText}
-                            variants={{ leave: (hidden: boolean) => (hidden ? TEXT_HIDDEN_EXIT : activeLineContainerMotion.exit) }}
+                            variants={{ leave: (hidden: boolean) => (hidden
+                                ? (glass ? GLASS_TEXT_HIDDEN_EXIT : TEXT_HIDDEN_EXIT)
+                                : activeLineContainerMotion.exit) }}
                             exit="leave"
                             // An RTL line (Uyghur, Arabic...) flows its words from the right.
                             dir={resolveLyricTextDirection(activeLine.fullText)}
@@ -383,21 +418,31 @@ const Visualizer: React.FC<VisualizerProps> = (props) => {
 
                                 const activeColor = resolveWordColor(word.text, theme.wordColors, theme.accentColor);
 
-                                return (
+                                const wordProps = {
+                                    word,
+                                    config,
+                                    currentTime,
+                                    theme,
+                                    layoutVariants,
+                                    bodyVariants,
+                                    baseColor: theme.primaryColor,
+                                    activeColor,
+                                    renderProfile: activeWordRenderProfile!,
+                                    fontSize: mainFontSize,
+                                    layoutStyle: { marginInlineEnd: config.marginRight, alignSelf: config.alignSelf },
+                                };
+
+                                return glass ? (
+                                    <GlassWord
+                                        key={`${word.text}-${idx}-${activeLine.startTime}`}
+                                        {...wordProps}
+                                        isChorus={activeLine.isChorus}
+                                    />
+                                ) : (
                                     <GlowWord
                                         key={`${word.text}-${idx}-${activeLine.startTime}`}
-                                        word={word}
-                                        config={config}
-                                        currentTime={currentTime}
-                                        theme={theme}
-                                        layoutVariants={layoutVariants}
-                                        bodyVariants={bodyVariants}
-                                        baseColor={theme.primaryColor}
-                                        activeColor={activeColor}
-                                        renderProfile={activeWordRenderProfile!}
+                                        {...wordProps}
                                         isChorus={activeLine.isChorus}
-                                        fontSize={mainFontSize}
-                                        layoutStyle={{ marginInlineEnd: config.marginRight, alignSelf: config.alignSelf }}
                                     />
                                 );
                             })}

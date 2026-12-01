@@ -1535,6 +1535,7 @@ export default {
     "visualizerMode": "Chế độ",
     "visualizerStill": "Still",
     "visualizerClassic": "Classic",
+    "visualizerClassicLiuli": "Classic (Liuli)",
     "visualizerCadenze": "Cadenza",
     "visualizerPartita": "Partita",
     "visualizerFume": "Fume",

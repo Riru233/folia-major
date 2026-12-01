@@ -1536,6 +1536,7 @@ export default {
     "visualizerMode": "模式",
     "visualizerStill": "静止",
     "visualizerClassic": "流光",
+    "visualizerClassicLiuli": "流光（琉璃）",
     "visualizerCadenze": "心象",
     "visualizerPartita": "云阶",
     "visualizerFume": "浮名",
