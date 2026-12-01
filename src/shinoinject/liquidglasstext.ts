@@ -40,6 +40,11 @@ export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassParams, { min: n
   gamma: { min: 1, max: 3 },
 };
 const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
+// backdrop-filter 里能不能写 opacity()：能写就把「玻璃本身」也一起淡掉，
+// 不能写就只靠元素自身的 filter（外层合成结果）收尾，别把整条声明写成非法值。
+const BACKDROP_OPACITY_SUPPORTED = typeof CSS !== "undefined"
+  && typeof CSS.supports === "function"
+  && CSS.supports("backdrop-filter", "opacity(0.5)");
 export const clampLiquidGlassParam = <K extends keyof LiquidGlassParams>(key: K, value: number) => {
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "strength") return LIQUID_GLASS_DEFAULTS.strength;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "sat") return 1;
@@ -143,6 +148,8 @@ const ensureEdgeStyle = () => {
   z-index: 1;
   pointer-events: none;
   background: #fff;
+  /* 消散进度（--lgt-fx 0..1）也压在这道高光上：白边和字一起淡，不留一圈「还亮着」的轮廓。 */
+  opacity: calc(1 - var(--lgt-fx, 0));
   -webkit-mask-image: var(--lgt-edge-mask);
   mask-image: var(--lgt-edge-mask);
   -webkit-mask-repeat: no-repeat;
@@ -265,8 +272,75 @@ const applyEdgeHighlight = (
 // 这里靠签名对比触发 update，不必额外起 MutationObserver。
 const textSignature = (el: HTMLElement) => el.innerText || el.textContent || "";
 
-// 把元素文字画到离屏 canvas，取 alpha 通道当笔画掩码。
-// 坐标全部用元素「布局盒」：offsetWidth/offsetHeight 是未变换的盒子，Range 给的是视口坐标，
+/*
+   字形留白（只在 data-glass-fit="1" 的元素上开）
+
+   mask-image 只覆盖元素自己的盒子：字一旦伸出盒子，伸出去的部分就是「掩码外」，会被整块裁掉。
+   两种必然伸出盒子的情况：
+     - 描边：-webkit-text-stroke 以字形轮廓为中线，外半圈落在字形外面（单词开头的竖笔首当其冲）；
+     - 降部：y / p / g / j 的尾巴。行盒高度 = line-height，字体自己的 ascent+descent 往往比它大，
+       半行距为负，降部就落到盒子底边以下。
+   解决的不是「把字挪回来」（那会改版式），而是让盒子长大到能盖住字形：按真实墨迹算一圈 padding，
+   再用等量负 margin 抵消，外面看到的尺寸一点不变，字还在原位。
+*/
+const applyBoxPad = (el: HTMLElement, left: number, top: number, right: number, bottom: number) => {
+  const want: Array<[string, string]> = [
+    ["paddingTop", `${top.toFixed(2)}px`],
+    ["paddingBottom", `${bottom.toFixed(2)}px`],
+    ["paddingLeft", `${left.toFixed(2)}px`],
+    ["paddingRight", `${right.toFixed(2)}px`],
+    ["marginTop", `${(-top).toFixed(2)}px`],
+    ["marginBottom", `${(-bottom).toFixed(2)}px`],
+    ["marginLeft", `${(-left).toFixed(2)}px`],
+    ["marginRight", `${(-right).toFixed(2)}px`],
+  ];
+  for (const [prop, value] of want) {
+    const style = el.style as unknown as Record<string, string>;
+    if (style[prop] !== value) style[prop] = value;
+  }
+};
+
+let measureCtx: CanvasRenderingContext2D | null = null;
+const getMeasureCtx = () => {
+  if (!measureCtx) {
+    const canvas = document.createElement("canvas");
+    measureCtx = canvas.getContext("2d");
+  }
+  return measureCtx;
+};
+
+// 按字体度量 + 这段文字的墨迹范围，算出盒子该补多少边。返回 false 表示没动。
+const ensureGlyphBox = (el: HTMLElement) => {
+  if (el.dataset.glassFit !== "1") return;
+  const ctx = getMeasureCtx();
+  if (!ctx) return;
+  const cs = getComputedStyle(el);
+  const fontPx = parseFloat(cs.fontSize) || 16;
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${fontPx}px ${cs.fontFamily}`;
+  const probe = ctx.measureText("Hg");
+  const asc = probe.fontBoundingBoxAscent || fontPx * 0.8;
+  const desc = probe.fontBoundingBoxDescent || fontPx * 0.2;
+  const text = el.textContent ?? "";
+  const ink = text.trim() ? ctx.measureText(text) : probe;
+  const inkAsc = ink.actualBoundingBoxAscent || asc;
+  const inkDesc = ink.actualBoundingBoxDescent || desc;
+  const lineHeight = parseFloat(cs.lineHeight) || fontPx * 1.2;
+  // 行盒比字体自身矮时半行距为负，字顶/字底都会溢出盒子。
+  const halfLeading = (lineHeight - (asc + desc)) / 2;
+  const strokeHalf = (parseFloat(cs.getPropertyValue("-webkit-text-stroke-width")) || 0) / 2;
+  // 四个方向分别算「墨迹溢出多少」，再加上描边外半圈与半像素余量。
+  // 左右还要管字形的外伸（斜体、手写体的 actualBoundingBoxLeft 会大于前进宽度）。
+  const advance = ink.width || 0;
+  const inkLeft = Math.max(0, ink.actualBoundingBoxLeft || 0);
+  const inkRight = Math.max(0, (ink.actualBoundingBoxRight || advance) - advance);
+  const left = inkLeft + strokeHalf + 0.5;
+  const right = inkRight + strokeHalf + 0.5;
+  const top = Math.max(0, inkAsc - (halfLeading + asc)) + strokeHalf + 0.5;
+  const bottom = Math.max(0, inkDesc + halfLeading + asc - lineHeight) + strokeHalf + 0.5;
+  applyBoxPad(el, left, top, right, bottom);
+};
+
+// 把元素文字画到离屏 canvas，取 alpha 通道当笔画掩码。// 坐标全部用元素「布局盒」：offsetWidth/offsetHeight 是未变换的盒子，Range 给的是视口坐标，
 // 两者相减再按 elRect/offset 的比例换算回本地 px。元素自身或祖先的 scale 会被这个比例约掉，
 // 所以掩码永远落在盒子里正确的位置。
 // baseline 用字体度量（探测串 "Hg" 的 fontBoundingBox*，退化到 actualBoundingBox*），
@@ -395,48 +469,97 @@ const readAlphaMask = (ctx: CanvasRenderingContext2D, bw: number, bh: number) =>
 // 元素里只有一段连续文字时，字的横向位置就是「起点 + 前面每个字的推进宽度」，
 // 基线由字体度量与 line-height 决定——全是布局量，和 rotate/scale/translate 无关，
 // 所以不论词怎么转、怎么放大，掩码都长在字的正上方。
+// 借用浏览器自己的排版量一遍文字：在文档里挂一个脱离任何变换的临时元素，
+// 用 Range 取每个字的横向起点、用零尺寸 inline-block 取基线。
+//
+// 为什么不自己用 canvas 排：canvas 的字体度量（fontBoundingBoxAscent 等）和排版引擎
+// 用的不一定是同一套，个别字体能差好几像素（表现为「彩色字和玻璃错开」）；
+// 逐字 measureText 也没有字偶（kerning）与连字，长单词会越走越偏。
+// 让浏览器排一遍，字偶、连字、字距、字体度量全部一致，掩码就永远长在字身上。
+type TextRun = { chars: Array<{ ch: string; x: number; w: number }>; baseline: number };
+
+const measureTextRun = (cs: CSSStyleDeclaration, text: string): TextRun | null => {
+  const probe = document.createElement("div");
+  probe.setAttribute("aria-hidden", "true");
+  const s = probe.style;
+  s.position = "fixed";
+  s.left = "-100000px";
+  s.top = "0";
+  s.margin = "0";
+  s.padding = "0";
+  s.border = "0";
+  s.width = "auto";
+  s.height = "auto";
+  s.whiteSpace = "pre";
+  s.visibility = "hidden";
+  s.pointerEvents = "none";
+  s.contain = "layout style";
+  s.fontFamily = cs.fontFamily;
+  s.fontSize = cs.fontSize;
+  s.fontWeight = cs.fontWeight;
+  s.fontStyle = cs.fontStyle;
+  s.fontStretch = cs.fontStretch;
+  s.fontFeatureSettings = cs.fontFeatureSettings;
+  s.fontVariant = cs.fontVariant;
+  s.letterSpacing = cs.letterSpacing;
+  s.wordSpacing = cs.wordSpacing;
+  s.lineHeight = cs.lineHeight;
+  s.textRendering = cs.textRendering;
+  s.textTransform = cs.textTransform;
+  s.direction = cs.direction;
+  const textNode = document.createTextNode(text);
+  // 空 inline-block 的基线就是它的下外边距边：拿它当基线的量尺。
+  const marker = document.createElement("span");
+  marker.style.cssText = "display:inline-block;width:0;height:0;overflow:hidden";
+  probe.append(textNode, marker);
+  document.body.appendChild(probe);
+  try {
+    const rect = probe.getBoundingClientRect();
+    if (!rect.width && !rect.height) return null;
+    const baseline = marker.getBoundingClientRect().bottom - rect.top;
+    const range = document.createRange();
+    const chars: TextRun["chars"] = [];
+    for (let i = 0; i < text.length; i += 1) {
+      const ch = text[i];
+      if (!ch || ch === "\n" || ch === "\r") continue;
+      range.setStart(textNode, i);
+      range.setEnd(textNode, i + 1);
+      const r = range.getBoundingClientRect();
+      chars.push({ ch, x: r.left - rect.left, w: r.width });
+    }
+    return chars.length ? { chars, baseline } : null;
+  } finally {
+    probe.remove();
+  }
+};
+
 // 返回 false 表示这个元素不适合这条路（有逐字容器、折了行、没字），交回 Range 路线。
 const renderSingleRunMask = (
   ctx: CanvasRenderingContext2D,
   el: HTMLElement,
   cs: CSSStyleDeclaration,
-  w: number,
-  h: number,
   sx: number,
   sy: number,
-  ascent: number,
-  descent: number,
   strokePx: number,
 ): boolean => {
   if (el.querySelector("[data-tg-char]")) return false;
   if (el.getClientRects().length !== 1) return false;
   const text = el.textContent ?? "";
   if (!text.trim()) return false;
+  const run = measureTextRun(cs, text);
+  if (!run) return false;
 
   const padTop = parseFloat(cs.paddingTop) || 0;
-  const padRight = parseFloat(cs.paddingRight) || 0;
   const padLeft = parseFloat(cs.paddingLeft) || 0;
-  const fontPx = parseFloat(cs.fontSize) || 16;
-  const lineHeight = parseFloat(cs.lineHeight) || fontPx * 1.2;
-  const contentW = Math.max(0, w - padLeft - padRight);
-  const letterSpacing = parseFloat(cs.letterSpacing);
-  // 末尾那个字后面也带字距，居中 / 右对齐时要去掉，否则整体偏半个字距。
-  const textW = (ctx.measureText(text).width - (Number.isFinite(letterSpacing) ? letterSpacing * sy : 0)) / sy;
-
-  const align = cs.textAlign;
-  let x = padLeft;
-  if (align === "center") x += (contentW - textW) / 2;
-  else if (align === "right" || align === "end") x += contentW - textW;
-
-  // 半行距 = (line-height - 字面高) / 2，基线 = 内容顶 + 半行距 + ascent。
-  const halfLeading = (lineHeight - (ascent + descent) / sy) / 2;
-  const baseline = (padTop + halfLeading) * sy + ascent;
-
-  for (const ch of Array.from(text)) {
-    if (ch === "\n" || ch === "\r") continue;
-    ctx.fillText(ch, x * sx, baseline);
-    if (strokePx > 0) ctx.strokeText(ch, x * sx, baseline);
-    x += ctx.measureText(ch).width / sy;
+  // 位置已经由浏览器给全了（含字距），canvas 再叠一层字距就会数错，这里归零。
+  if ("letterSpacing" in ctx) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
+  }
+  const baseline = (padTop + run.baseline) * sy;
+  for (const { ch, x } of run.chars) {
+    const px = (padLeft + x) * sx;
+    ctx.fillText(ch, px, baseline);
+    if (strokePx > 0) ctx.strokeText(ch, px, baseline);
   }
   return true;
 };
@@ -493,8 +616,8 @@ const renderTextMask = (
   const descent = probeMetrics.fontBoundingBoxDescent
     || probe.actualBoundingBoxDescent
     || cssFontPx * sy * 0.2;
-  // 没有盒子四边形（Chromium）时，单段文字直接在本地布局坐标里排，旋转 / 缩放都不参与。
-  if (!mapping && renderSingleRunMask(ctx, el, cs, w, h, sx, sy, ascent, descent, strokePx)) {
+  // 没有盒子四边形（Chromium）时，靠浏览器自己的排版量出每个字的位置再画。
+  if (!mapping && renderSingleRunMask(ctx, el, cs, sx, sy, strokePx)) {
     return readAlphaMask(ctx, bw, bh);
   }
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -938,9 +1061,16 @@ export const makeTextGlass = (el: HTMLElement) => {
       parts.push(`saturate(${sat.toFixed(2)}%)`);
       if (blur > 0.01) parts.push(`blur(${blur.toFixed(2)}px)`);
       if (this.filter) parts.push(`url(#${this.id})`);
+      // 玻璃自己也要淡：filter: opacity() 只作用在元素的合成结果上，某些内核里
+      // backdrop-filter 采到的那层不跟着走（表现为「字淡没了、玻璃还挂在那儿」）。
+      // 所以在 backdrop-filter 里也插一段 opacity()，让被 mask 裁出来的那块玻璃同步收到 0；
+      // 放在折射之后，折射图本身不被提前削弱。
+      if (this.fx > 0 && BACKDROP_OPACITY_SUPPORTED) parts.push(`opacity(${(1 - this.fx).toFixed(3)})`);
       const backdrop = parts.join(" ");
       el.style.backdropFilter = backdrop;
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
+      // 边缘高光（伪元素）读这个变量：消散时白边跟着一起淡。
+      el.style.setProperty("--lgt-fx", this.fx.toFixed(3));
     },
     setFx(v: number) {
       const next = clamp(v, 0, 1);
@@ -954,6 +1084,10 @@ export const makeTextGlass = (el: HTMLElement) => {
       this.applyBackdrop();
     },
     update() {
+      // 先补字形留白：盒子长大后 w/h 才包含描边外半圈和降部，
+      // 否则下面画出来的掩码会在盒子边界上把字切掉。改完盒子会触发一次 ResizeObserver，
+      // 下一轮拿到的是补齐后的尺寸，第二轮起就稳定了。
+      ensureGlyphBox(el);
       const w = Math.round(el.offsetWidth);
       const h = Math.round(el.offsetHeight);
       if (!w || !h) return;

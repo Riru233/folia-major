@@ -82,36 +82,45 @@ const isCJK = (text: string) => /[\u4e00-\u9fa5\u3040-\u30ff\uac00-\ud7af]/.test
 const TEXT_HIDDEN_EXIT = { opacity: 0, transition: { duration: 0.2, ease: 'easeOut' as const } };
 
 /**
- * 下一句开口前后的「消散」。
+ * 下一句动画开始之后的「消散」。
  *
- * 原来这一档换句只有一条 exit：整行缩到 0.94 就被下一行顶掉——观感是「缩一下，然后突然没了」。
- * 现在把这条动画延长成一段消散，并且和下一句的入场**错开重叠**：
- *   1. 整行（词容器）继续用 scale 往下缩 —— transform 不会把元素变成 backdrop root，
- *      玻璃的掩码、折射、边缘高光都跟着这一层一起缩，不会错位；
- *   2. 每个词的正文层用 filter: blur() + opacity() 化掉 —— 挂在玻璃元素自己身上，
- *      它自己的 backdrop-filter 照常采样（这一条在琉璃的行级淡化里验证过）。
- * 消散从下一句开口前开始，缩小与消散同时起步、同一条时间轴，一直走到下一句的入场过渡
- * 走完 0.2s 才完全消失：于是「上一句在缩、在化」和「下一句在进」是两段错开重叠的动画，
- * 重叠的这 0.2s 正好把上一句收干净，中间不留空拍。
+ * 现在的需求是：下一句入场动画一开始，上一句才开始消散（不提前动），两段动画重叠。
+ *
+ * 层级上有一处绕不开：消散的 filter 只能挂在玻璃元素自己身上，挂到祖先（行容器）会把它
+ * 变成 backdrop root，玻璃当场失效（字还在、折射和提饱和没了）。所以：
+ *   1. 行容器（玻璃词的祖先）只做 scale，1 → 0.86 —— transform 不产生 backdrop root；
+ *   2. 每个词的正文层用 filter: blur() + opacity() 收掉：字本体、描边、边缘高光都在这一层里，
+ *      同一份 filter 一起虚、一起淡；backdrop-filter 那边同步收 saturate / blur / 自身 opacity，
+ *      让玻璃（滤镜）也一起没掉，不留一块还在折射的透明片。
+ *
+ * 时序：换句那一刻旧行转由 AnimatePresence 的 exit 托管（popLayout 会把它绝对定位留在原地），
+ * 所以「消散」分成两段接力：
+ *   - 换句前 GLASS_DISSOLVE_LEAD 秒先把 dissolving 打开，但动画自带等长 delay ——
+ *     看得见的消散正好落在下一句开口的那一帧（不必等 React 换完行才动，也不早动）；
+ *   - 旧行的 exit 时长 = 整段消散时长，AnimatePresence 因此会把它留到消散结束才摘掉，
+ *     词上的动画（framer 直接驱动 DOM）在 exit 期间继续跑完。
  */
 const GLASS_DISSOLVE_SCALE = 0.86;
 const GLASS_DISSOLVE_DURATION = 0.9;
-/** 下一句开始之后还要继续淡出的时长：消散的尾巴压在新句入场上。 */
-const GLASS_DISSOLVE_TAIL = 0.2;
+/** 换句前多久打开 dissolving：只是让 framer 提前拿到带 delay 的动画，delay 正好抵掉这一段。 */
+const GLASS_DISSOLVE_LEAD = 0.06;
 const GLASS_DISSOLVE_EASE = [0.4, 0, 0.2, 1] as const;
 
 /**
  * 流光（琉璃）的行切换：只做缩放。
  * 行容器是玻璃词的祖先，opacity < 1 或 filter 会把它变成 backdrop root，玻璃当场失效
  * （字还在、折射与提饱和没了），所以这一档不用流光的淡入淡出 + blur。
- * exit 的时长就是消散尾巴的长度：AnimatePresence 要靠它把旧行留到淡出真正结束。
+ * exit 的时长就是整段消散的时长：AnimatePresence 靠它把旧行留到淡出真正结束。
  */
 const GLASS_LINE_MOTION = {
     initial: { scale: 1 },
     animate: { scale: 1, transition: { duration: 0.12, ease: 'easeOut' as const } },
-    exit: { scale: GLASS_DISSOLVE_SCALE, transition: { duration: GLASS_DISSOLVE_TAIL, ease: 'easeOut' as const } },
+    exit: {
+        scale: GLASS_DISSOLVE_SCALE,
+        transition: { duration: GLASS_DISSOLVE_DURATION, ease: GLASS_DISSOLVE_EASE },
+    },
 };
-const GLASS_TEXT_HIDDEN_EXIT = { scale: GLASS_DISSOLVE_SCALE, transition: { duration: GLASS_DISSOLVE_TAIL, ease: 'easeOut' as const } };
+const GLASS_TEXT_HIDDEN_EXIT = { scale: GLASS_DISSOLVE_SCALE, transition: { duration: 0.2, ease: 'easeOut' as const } };
 
 const Visualizer: React.FC<VisualizerProps & GlassModeProps> = (props) => {
     const {
@@ -155,16 +164,18 @@ const Visualizer: React.FC<VisualizerProps & GlassModeProps> = (props) => {
         ? GLASS_LINE_MOTION
         : getGlowWordLineContainerMotion(activeLineRenderProfile);
 
-    // 消散的窗口：结尾挂在「下一句开口 + 尾巴」上，也就是下一句的入场过渡走了 0.2s 时
-    // 这一句刚好完全淡出——两段动画错开重叠，中间不留空拍。
+    // 消散的窗口：看得见的起点就是下一句开口（下一句入场动画开始的那一帧），终点是
+    // 起点 + duration。换句前 GLASS_DISSOLVE_LEAD 秒先把 dissolving 打开，delay 把动画
+    // 压回同一时刻，所以 React 换行那一帧和消散起步不差帧。
     // 短句按比例收时长，一句只有半秒时不能整句都在缩小变淡。
     const glassDissolvePlan = useMemo(() => {
         if (!glass || !activeLine) return null;
-        const nextStart = upcomingLine?.startTime ?? getLineRenderEndTime(activeLine);
-        const span = nextStart - activeLine.startTime;
+        const start = upcomingLine?.startTime ?? getLineRenderEndTime(activeLine);
+        const span = start - activeLine.startTime;
         const duration = Math.min(GLASS_DISSOLVE_DURATION, Math.max(0.32, span * 0.5));
-        const at = Math.max(activeLine.startTime + 0.15, nextStart + GLASS_DISSOLVE_TAIL - duration);
-        return { at, duration };
+        const at = Math.max(activeLine.startTime + 0.1, start - GLASS_DISSOLVE_LEAD);
+        const delay = Math.max(0, start - at);
+        return { at, delay, duration };
     }, [glass, activeLine, upcomingLine]);
 
     // 记「正在消散的是哪一句」而不是一个布尔值：换句那一刻新行天然不命中。
@@ -437,15 +448,9 @@ const Visualizer: React.FC<VisualizerProps & GlassModeProps> = (props) => {
                         <motion.div
                             key={activeLine.startTime}
                             initial={activeLineContainerMotion.initial}
-                            animate={glassDissolving
-                                ? {
-                                    scale: GLASS_DISSOLVE_SCALE,
-                                    transition: {
-                                        duration: glassDissolvePlan?.duration ?? GLASS_DISSOLVE_DURATION,
-                                        ease: GLASS_DISSOLVE_EASE,
-                                    },
-                                }
-                                : activeLineContainerMotion.animate}
+                            // 缩放不在这里做：下一句开口之前这一行不能先动。
+                            // 缩到 0.86 交给 exit（时长 = 整段消散），和下一句的入场同时开始。
+                            animate={activeLineContainerMotion.animate}
                             custom={!showText}
                             variants={{ leave: (hidden: boolean) => (hidden
                                 ? (glass ? GLASS_TEXT_HIDDEN_EXIT : TEXT_HIDDEN_EXIT)
@@ -490,6 +495,7 @@ const Visualizer: React.FC<VisualizerProps & GlassModeProps> = (props) => {
                                         isChorus={activeLine.isChorus}
                                         dissolving={glassDissolving}
                                         dissolveDuration={glassDissolvePlan?.duration}
+                                        dissolveDelay={glassDissolvePlan?.delay}
                                     />
                                 ) : (
                                     <GlowWord

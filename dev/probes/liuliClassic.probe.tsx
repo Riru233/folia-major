@@ -14,6 +14,10 @@ const MODE = params.get('mode') ?? 'classicLiuli';
 const SECONDS_PER_LINE = Number(params.get('dur') ?? '6');
 // freeze=1：时钟停在 start 那一刻不动（截图 / 量对齐用），同时关掉整行呼吸浮动。
 const FROZEN = params.has('freeze');
+// split=word：按空格切词（英文按真实词渲染），缺省逐字。
+const SPLIT_WORD = params.get('split') === 'word';
+// intensity=calm：不旋转、不偏移，方便量掩码与字形的对齐。
+const INTENSITY = (params.get('intensity') ?? 'normal') as 'calm' | 'normal' | 'chaotic';
 const MODE_TUNING = {
     classicLiuli: { breathingFloatMultiplier: 0, enableWordRotation: true, useLegacyLayout: false, wordSpacing: 0.7, avoidOverlap: false },
     classic: { breathingFloatMultiplier: 0, enableWordRotation: true, useLegacyLayout: false, wordSpacing: 0.7, avoidOverlap: false },
@@ -33,10 +37,10 @@ const TEXTS = [
 
 const buildLines = (): Line[] => TEXTS.map((text, index) => {
     const start = index * SECONDS_PER_LINE;
-    const chars = Array.from(text);
-    const step = (SECONDS_PER_LINE - 0.4) / chars.length;
-    const words = chars.map((char, offset) => ({
-        text: char,
+    const units = SPLIT_WORD ? text.split(/(\s+)/).filter(Boolean) : Array.from(text);
+    const step = (SECONDS_PER_LINE - 0.4) / units.length;
+    const words = units.map((unit, offset) => ({
+        text: unit,
         startTime: start + offset * step,
         endTime: start + (offset + 1) * step,
     }));
@@ -52,6 +56,10 @@ const buildLines = (): Line[] => TEXTS.map((text, index) => {
 
 const LINES = buildLines();
 const TOTAL = LINES.length * SECONDS_PER_LINE;
+
+// 运行时 seek 的口子：和真实播放桥一样，同一帧里先写时钟、再换行号。
+// 用来复现「跳到指定进度时旧句只缩不散」这类只在跳转时出现的问题。
+const seekRef: { current: ((seconds: number) => void) | null } = { current: null };
 
 const Probe: React.FC = () => {
     const currentTime = useMotionValue(0);
@@ -70,9 +78,18 @@ const Probe: React.FC = () => {
         let raf = 0;
         let lastFrameAt = performance.now();
         let elapsed = Number(params.get('start') ?? '0');
-        if (FROZEN) {
+        const applySeek = (seconds: number) => {
+            elapsed = Math.max(0, Math.min(TOTAL - 0.001, seconds));
             currentTime.set(elapsed);
-            setCurrentLineIndex(Math.min(LINES.length - 1, Math.floor(elapsed / SECONDS_PER_LINE)));
+            const index = Math.min(LINES.length - 1, Math.floor(elapsed / SECONDS_PER_LINE));
+            if (index !== lineIndexRef.current) {
+                lineIndexRef.current = index;
+                setCurrentLineIndex(index);
+            }
+        };
+        seekRef.current = applySeek;
+        if (FROZEN) {
+            applySeek(elapsed);
             return undefined;
         }
         const tick = (now: number) => {
@@ -91,6 +108,13 @@ const Probe: React.FC = () => {
         return () => cancelAnimationFrame(raf);
     }, [currentTime]);
 
+    useEffect(() => {
+        (window as unknown as Record<string, unknown>).__probeSeek = (seconds: number) => seekRef.current?.(seconds);
+        return () => {
+            delete (window as unknown as Record<string, unknown>).__probeSeek;
+        };
+    }, []);
+
     const entry = getVisualizerRegistryEntry(MODE);
 
     return (
@@ -99,7 +123,7 @@ const Probe: React.FC = () => {
                 currentTime,
                 currentLineIndex,
                 lines: LINES,
-                theme: { ...DEFAULT_THEME, animationIntensity: 'normal' },
+                theme: { ...DEFAULT_THEME, animationIntensity: INTENSITY },
                 audioPower,
                 audioBands,
                 showText: true,
@@ -107,7 +131,7 @@ const Probe: React.FC = () => {
                 seed: 'probe',
                 coverUrl: null,
                 visualizerTunings: MODE_TUNING,
-            } as never)}
+            })}
         </div>
     );
 };

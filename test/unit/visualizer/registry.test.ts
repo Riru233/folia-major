@@ -26,6 +26,7 @@ describe('visualizer registry', () => {
             'nebbia',
             'metaphor',
             'classic',
+            'classicLiuli',
             'karaoke',
             'cadenza',
             'partita',
