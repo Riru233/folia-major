@@ -72,6 +72,10 @@ describe('nebbia scenery toggles', () => {
         expect(nebbiaSeesThrough(snowNight, undefined)).toBe(false);
         // 雪夜不下雨，不管玻璃和雨的选项怎么设
         expect(nebbiaFrameUniforms({ ...snowNight, glass: 'rain', rain: 'slant' }, [0, 0], spot, 800, 600, 0).scenery).toBe(1 | 2 | 4 | 8);
+        // 着色器靠 uSnowNight 把湿路面换成雪地、画雪人；水族箱不置位
+        expect(nebbiaFrameUniforms(snowNight, [0, 0], spot, 800, 600, 0).snowNight).toBe(1);
+        expect(nebbiaFrameUniforms(DEFAULT_NEBBIA_TUNING, [0, 0], spot, 800, 600, 0).snowNight).toBe(0);
+        expect(nebbiaFrameUniforms({ ...DEFAULT_NEBBIA_TUNING, behind: 'aquarium' }, [0, 0], spot, 800, 600, 0).snowNight).toBe(0);
     });
 
     it('offers 风雪行车 only on the snowy street, and keeps 疏雨轻车 off it', () => {

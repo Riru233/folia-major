@@ -104,6 +104,35 @@ describe('nebbia snow glass', () => {
         expect(inner.crystalCount).toBe(0);
     });
 
+    it('piles up bottom crystals longer with weak snowmelt and melts them away faster with strong snowmelt', async () => {
+        const { NebbiaSnow } = await import('@/components/visualizer/nebbia/nebbiaSnow');
+        const run = (snowGroundMelt: number) => {
+            const snow = new NebbiaSnow();
+            snow.resize(1280, 720);
+            const street = { ...DEFAULT_NEBBIA_TUNING, glass: 'snow' as const, snow: 1, snowGroundMelt };
+            // 同一种子下比较：撒完底雪后再走 30 秒，弱的积得多、强的化得快
+            for (let i = 0; i < 1800; i += 1) snow.step(1 / 60, street, [], [], 1, { bottom: true, glass: false });
+            return (snow as unknown as SnowInternals & { crystalCount: number }).crystalCount;
+        };
+        const weak = run(0.2), strong = run(3);
+        expect(weak).toBeGreaterThan(strong);
+        expect(strong).toBeGreaterThanOrEqual(0);
+    });
+
+    it('does not keep refilling crystals from saved credits after the snow stops', async () => {
+        const { NebbiaSnow } = await import('@/components/visualizer/nebbia/nebbiaSnow');
+        const snow = new NebbiaSnow();
+        snow.resize(1280, 720);
+        const inner = snow as unknown as SnowInternals & { crystalCount: number };
+        const snowing = { ...DEFAULT_NEBBIA_TUNING, glass: 'snow' as const, snow: 1, snowGroundMelt: 3 };
+        // 先下很久把额度攒足，再停雪（snow=0）化掉：不能拿停雪前的旧额度一颗颗补回来
+        for (let i = 0; i < 3600; i += 1) snow.step(1 / 60, snowing, [], [], 1, { bottom: true, glass: false });
+        expect(inner.crystalCount).toBeGreaterThan(0);
+        const stopped = { ...snowing, snow: 0 };
+        for (let i = 0; i < 900; i += 1) snow.step(1 / 60, stopped, [], [], 1, { bottom: true, glass: false });
+        expect(inner.crystalCount).toBe(0);
+    });
+
     it('blows flakes in from further ahead and faster when the bus goes faster', async () => {
         const { inner } = await landed(500, 500);
         const mean = (wind: number) => {

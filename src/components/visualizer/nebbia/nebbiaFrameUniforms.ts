@@ -26,6 +26,7 @@ export const nebbiaFrameUniforms = (
         spotR: Math.max(0.02, spot.r / H * 0.75) * (aqua?.spotScale ?? 1), spotI: t.scenery.includes('spot') ? spot.i * t.spot : 0,
         // 雪夜街道不下雨（窗外下的是雪的精灵）；融雪玻璃的旧规则照旧
         scenery: t.scenery.reduce((bits, part) => bits | (SCENERY_BITS[part] ?? 0), t.behind === 'snowNight' || (t.glass === 'snow' && !aqua) ? 0 : RAIN_BITS[t.rain]),
+        snowNight: !aqua && t.behind === 'snowNight' ? 1 : 0,
         dewGlint: t.dewGlint,
         aqua,
     };

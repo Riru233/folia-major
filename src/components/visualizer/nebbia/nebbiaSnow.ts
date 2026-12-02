@@ -38,9 +38,11 @@ export class NebbiaSnow {
     private readonly water = new NebbiaSnowWater();
     private readonly fall = new NebbiaSnowFall(KIND_TYPES.length);
     private flakes: Flake[] = [];
-    /** 画面底边积着的一排雪晶，位置在 resize 时定好，每帧只画前 count 颗（雪夜街道才有）。 */
+    /** 画面底边积着的雪晶：雪夜街道持续落雪时一颗颗添进来，按「积雪融化强度」慢慢化掉（化没就腾出位置）。 */
     private crystals: Flake[] = [];
     private crystalCount = 0;
+    /** 底边落雪的计数器和上一帧是不是雪夜街道（切到雪夜先撒一层，切走就清空）。 */
+    private crystalAcc = 0; private crystalOn = false;
     private spawnAcc = 0;
     private W = 0; private H = 0; private k = 1;
     /** 自己的时钟、上次按写好的笔画吸水的时刻（笔画段多，每 0.05 秒吸一次就够）。 */
@@ -54,11 +56,16 @@ export class NebbiaSnow {
         this.water.resize(W, H);
         this.fall.resize(W, H);
         this.flakes = [];
-        this.crystals = Array.from({ length: NebbiaSnow.MAX_CRYSTALS }, (_, i) => this.newCrystal(i));
+        this.crystals = [];
+        this.crystalCount = 0;
+        this.crystalAcc = 0;
+        this.crystalOn = false;
     }
 
-    /** 底边雪晶最多几颗（排实例时按雪量取前几颗）。 */
+    /** 底边雪晶最多同时几颗。 */
     private static readonly MAX_CRYSTALS = 48;
+    /** 底边每秒落几颗（雪量为 1、画面宽 1280 时）；只积到上限，化掉一颗就腾一颗。 */
+    private static readonly CRYSTAL_FALL = 7;
 
     /**
      * 全部贴图拼成的图集（nebbiaSnowFlakes.ts），和有几行。只在建运行时调一次：拼完就放掉各阶段的贴图（共约 4 MB），
@@ -74,7 +81,7 @@ export class NebbiaSnow {
     /**
      * 走 dt 秒（暂停、静止时 0）：落新雪、化雪、长水；sweeps 是这一帧扫过的几段（抹雪、吸水），wet 是写好的笔画（只吸水），暂停时也照样算。
      * wind 是车速带的风（街景里是 tuning.busSpeed，水族箱里 0）。outside 为假（水族箱）时窗外不下雪，glass 为假时雪不贴玻璃
-     * （雪夜街道配了别的玻璃：窗外照下，玻璃上不落）；strength 是「风雪行车」的落雪强度；bottom 为真时底边积一排雪晶。
+     * （雪夜街道配了别的玻璃：窗外照下，玻璃上不落）；strength 是「风雪行车」的落雪强度；bottom 为真时底边积雪晶，按 snowGroundMelt 化。
      */
     step(
         dt: number, t: NebbiaTuning, sweeps: readonly number[], wet: readonly number[], wind: number,
@@ -84,9 +91,33 @@ export class NebbiaSnow {
         const amount = t.snow * strength;
         this.fall.step(dt, outside ? amount : 0, wind);
         this.spawnAcc += dt * (glass ? amount : 0) * 25 * this.W * this.H / (1280 * 720);
-        this.crystalCount = bottom
-            ? Math.min(NebbiaSnow.MAX_CRYSTALS, Math.round(20 * Math.min(1.5, amount) * Math.max(0.6, this.W / 1280)))
-            : 0;
+        // 底边积雪：按落雪量一颗颗添上来，按「积雪融化强度」化。弱的时候化得慢、越积越多；强的时候积不起来。
+        // 化到最后阶段贴图已经透明，整颗移除，下一颗正好补进它的位置。
+        if (bottom) {
+            this.crystalAcc += dt * amount * NebbiaSnow.CRYSTAL_FALL * Math.max(0.6, this.W / 1280);
+            if (!this.crystalOn) {
+                // 刚切到雪夜街道：先撒一小层，别让底边空着等雪落
+                const seed = Math.min(NebbiaSnow.MAX_CRYSTALS, Math.round(10 * Math.min(1.5, amount)));
+                for (let i = 0; i < seed && this.crystals.length < NebbiaSnow.MAX_CRYSTALS; i += 1) this.crystals.push(this.newCrystal(this.crystals.length));
+                this.crystalOn = true;
+            }
+            // 额度照常消费：满了就把多出来的丢掉，不然存一大笔旧额度，停雪后化一颗补一颗、底边一直满着
+            for (; this.crystalAcc >= 1; this.crystalAcc -= 1) {
+                if (this.crystals.length < NebbiaSnow.MAX_CRYSTALS) this.crystals.push(this.newCrystal(this.crystals.length));
+            }
+            for (let i = this.crystals.length - 1; i >= 0; i -= 1) {
+                const c = this.crystals[i];
+                c.age += dt;
+                if (c.age > c.hold) c.melt = Math.min(1, c.melt + dt * t.snowGroundMelt / c.dur);
+                if (c.melt >= 1) {
+                    this.crystals[i] = this.crystals[this.crystals.length - 1];
+                    this.crystals.pop();
+                }
+            }
+        } else if (this.crystalOn) {
+            this.crystals = []; this.crystalAcc = 0; this.crystalOn = false;
+        }
+        this.crystalCount = this.crystals.length;
         for (; this.spawnAcc >= 1; this.spawnAcc -= 1) this.flakes.push(this.newFlake(t, wind));
         this.boxOf(sweeps);
         for (let i = this.flakes.length - 1; i >= 0; i -= 1) {
@@ -107,16 +138,18 @@ export class NebbiaSnow {
         if (wet.length && this.clock - this.wetAt >= 0.05) { this.wetAt = this.clock; this.water.absorb(wet, 3 * this.k); }
     }
 
-    /** 底边一颗雪晶：贴着画面下沿，大小、角度、横向位置都定死，排成已经贴稳的雪（不飘、不化、不被风带）。 */
+    /** 底边一颗雪晶：贴着画面下沿，不飘、不被风带；先稳住 hold 秒，再按 dur 秒慢慢化（乘积雪融化强度）。 */
     private newCrystal(i: number): Flake {
         const k = this.k;
         return {
-            x: (i + 0.35 + 0.3 * Math.random()) / NebbiaSnow.MAX_CRYSTALS * this.W,
+            // 随机横向位置：雪晶化掉后会换序，按数组下标排会慢慢挤到左边
+            x: Math.random() * this.W,
             y: this.H - (1 + 20 * Math.random() ** 2) * k,
             r: (2.5 + 3.5 * Math.random()) * k,
             rot: Math.random() * TAU, spin: 0,
             kind: this.kinds[i % this.kinds.length],
-            age: 1, app: 1, hold: Infinity, dur: Infinity, melt: 0,
+            // app=1、age 从 1 起：packFlake 走「贴稳」那支，一路按 melt 缩小、下沉、退到化没的阶段
+            age: 1, app: 1, hold: 0.3 + 2 * Math.random(), dur: 6 + 6 * Math.random(), melt: 0,
             ox: 0, oy: 0, curl: 0, ff: 1, fa: 0, fp: 0,
             water: 0, drops: null, quick: false,
         };

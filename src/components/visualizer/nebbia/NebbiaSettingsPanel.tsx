@@ -74,6 +74,10 @@ const AQUA_SLIDERS: SliderSpec[] = [
     ['jellySize', 'options.nebbiaJellySize', 0.05, times],
     ['bubbles', 'options.nebbiaBubbles', 0.05, percent],
 ];
+/** 雪夜街道才有的地面积雪：弱时雪晶越堆越多、化得慢。 */
+const SNOW_GROUND_SLIDERS: SliderSpec[] = [
+    ['snowGroundMelt', 'options.nebbiaSnowGroundMelt', 0.05, times],
+];
 const GLASS_GROUP: SettingsGroupDef = { id: 'vis-nebbia-glass', titleKey: 'options.nebbiaGlass' };
 const GLASS_SLIDERS: Record<NebbiaTuning['glass'], SliderSpec[]> = {
     rain: [
@@ -112,6 +116,7 @@ const NebbiaSettingsPanel: React.FC<VisualizerSettingsPanelProps<NebbiaTuning>> 
     const resolved = tuning ?? DEFAULT_NEBBIA_TUNING;
     const drag = { onDragStart: onSliderPointerDown, onDragEnd: onSliderCommit };
     const aquarium = resolved.behind === 'aquarium';
+    const snowNight = resolved.behind === 'snowNight';
     // 播放页透明时窗外固定透出后面：提示换一句，说明这里选的只决定水珠里折射什么（开着原生模糊也算透明，和 App.tsx 的 isPlayerPageTransparent 一样）
     const transparent = usePlayerChromeSettingsStore(state => state.transparentPlayerBackground || state.enablePlayerPageNativeBlur);
     // 开关和雨的文案：水族箱换一套说法
@@ -197,7 +202,7 @@ const NebbiaSettingsPanel: React.FC<VisualizerSettingsPanelProps<NebbiaTuning>> 
             <Group def={LAYOUT_GROUP} foot={t('options.nebbiaLayoutsHint')}>
                 {toggles(NEBBIA_LAYOUTS, resolved.layouts, LAYOUT_LABEL_KEYS, layouts => ({ layouts }))}
             </Group>
-            <Group def={WINDOW_GROUP}>{sliders(aquarium ? AQUA_WINDOW_SLIDERS : WINDOW_SLIDERS)}</Group>
+            <Group def={WINDOW_GROUP}>{sliders(aquarium ? AQUA_WINDOW_SLIDERS : WINDOW_SLIDERS)}{snowNight && sliders(SNOW_GROUND_SLIDERS)}</Group>
             <Group def={GLASS_GROUP}>
                 <Row label={t('options.nebbiaGlassStyle')} note={t('options.nebbiaGlassHint')}>
                     <Segmented<NebbiaTuning['glass']>
