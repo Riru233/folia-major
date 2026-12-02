@@ -79,6 +79,8 @@ export class NebbiaRuntime {
     private readonly aquaBeatsOut: NebbiaAquaBeats = { events: [], heard: 0, jelly: 0, weed: 0, bubble: 0, spot: 0 };
     private song: NebbiaSong = { lines: [], seed: 'nebbia' };
     private theme: Theme;
+    /** 浅色主题：风雪街道画白天雪景；深色主题画夜晚雪景。 */
+    private daylight = false;
     private tuning: NebbiaTuning;
     private fontScale = 1;
     /** 分辨率倍数（#929）：外壳从全局挡位和 tuning.render 合出来，预览时是 1。 */
@@ -152,8 +154,14 @@ export class NebbiaRuntime {
     }
     setFontScale(scale: number) { if (scale !== this.fontScale) { this.fontScale = scale; this.rebuild(); } }
     setShowText(show: boolean) { if (show !== this.showText) { this.showText = show; this.rebuild(); } }
-    /** 透明时雾的颜色跟主题日夜：日间乳白，夜间深色（像夜里起雾的车窗）。 */
-    setDaylight(daylight: boolean) { this.gl.mistTint = daylight ? [0.86, 0.89, 0.92] : [0.07, 0.08, 0.1]; this.requestFrame(); }
+    /** 透明时雾的颜色跟主题日夜：日间乳白，夜间深色（像夜里起雾的车窗）；风雪街道的雪景也跟着换白天/夜晚。 */
+    setDaylight(daylight: boolean) {
+        const changed = this.daylight !== daylight;
+        this.daylight = daylight;
+        this.gl.mistTint = daylight ? [0.86, 0.89, 0.92] : [0.07, 0.08, 0.1];
+        if (changed) this.applyTheme();
+        this.requestFrame();
+    }
 
     // 只改配色时只换调色板；字体或涂鸦图标变了才重排整首
     setTheme(theme: Theme) {
@@ -170,6 +178,7 @@ export class NebbiaRuntime {
         const prev = this.tuning;
         this.tuning = tuning;
         this.motion.bump = tuning.bump;
+        if (prev.behind !== tuning.behind) this.applyTheme();
         if (LAYOUT_KEYS.some(k => !sameValue(prev[k], tuning[k]))) this.rebuild();
         this.requestFrame();
     }
@@ -227,7 +236,7 @@ export class NebbiaRuntime {
     };
 
     private applyTheme() {
-        const p = resolveNebbiaPalette(this.theme);
+        const p = resolveNebbiaPalette(this.theme, this.daylight && this.tuning.behind === 'snowNight');
         this.gl.setPalette(p.sky0, p.sky1, p.la, p.lb, p.lc);
         this.aquarium?.setPalette(p.la, p.lb, p.lc);
         this.fireflies?.setPalette(p.la, p.lb, p.lc);
@@ -358,7 +367,7 @@ export class NebbiaRuntime {
         } else if (this.condensation) this.condensation.touchInk(this.mask.sweeps ?? [], this.mask.wet ?? [], t.dewSize);
         const field = this.condensation ? this.condensation.instances(frozen ? 0 : dt, t.dew, t.dewSize)
             : this.glassSnow && this.snow ? this.snow.instances(this.fieldInst) : this.motion.fieldInstances(this.fieldInst, t.busSpeed);
-        const u = nebbiaFrameUniforms(t, this.motion.shake(), this.spot, this.W, this.H, this.clock.time, aqua);
+        const u = nebbiaFrameUniforms(t, this.motion.shake(), this.spot, this.W, this.H, this.clock.time, aqua, this.daylight);
         this.gl.render(this.mask.ctx, this.mask.breath.active ? this.mask.breath : null, this.motion.drops, field, u, this.condensation?.changed ?? this.snow?.changed ?? true);
         if (this.snow) this.gl.drawFlakes(...this.snow.flakeInstances(this.mask.ice ?? []), u.glassShift);
         if (this.fireflies) this.gl.drawFireflies(...this.fireflies.step(frozen ? 0 : dt));

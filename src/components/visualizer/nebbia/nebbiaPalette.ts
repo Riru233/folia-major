@@ -2,8 +2,8 @@ import type { Theme } from '../../../types';
 import { parseColorChannels } from '../../../utils/colorMix';
 
 // src/components/visualizer/nebbia/nebbiaPalette.ts
-// 主题 → 窗外的夜景配色：天色两档（主题背景压成夜里的深色），三个灯光色（强调色打头，是聚光灯和霓虹的颜色；
-// 另外两个取主题里够鲜艳的颜色，不够就把强调色转色相补上）。都是 0..1 的 RGB。
+// 主题 → 窗外街景配色：天色两档（默认压成夜里的深色；风雪街道在浅色主题下用白天雪景的亮天色），
+// 三个灯光色（强调色打头，是聚光灯和霓虹的颜色；另外两个取主题里够鲜艳的颜色，不够就把强调色转色相补上）。都是 0..1 的 RGB。
 
 type Rgb = [number, number, number];
 export interface NebbiaPalette { sky0: Rgb; sky1: Rgb; la: Rgb; lb: Rgb; lc: Rgb }
@@ -36,7 +36,8 @@ const asSky = (rgb: Rgb, lightness: number): Rgb => {
     return fromHsl([h, Math.min(0.55, s), lightness]);
 };
 
-export const resolveNebbiaPalette = (theme: Theme): NebbiaPalette => {
+/** snowDay：风雪街道在浅色主题下画白天雪景，天色换成亮的天光。 */
+export const resolveNebbiaPalette = (theme: Theme, snowDay = false): NebbiaPalette => {
     const accent = rgbOf(theme.accentColor, [1, 0.81, 0.54]);
     const bg = rgbOf(theme.backgroundColor, [0.04, 0.06, 0.09]);
     const vivid = [theme.secondaryColor, theme.primaryColor, ...(theme.wordColors ?? []).map(w => w.color)]
@@ -46,8 +47,8 @@ export const resolveNebbiaPalette = (theme: Theme): NebbiaPalette => {
     const lb = vivid[0] ?? fromHsl([(ah + 0.55) % 1, as, al]);
     const lc = vivid[1] ?? fromHsl([(ah + 0.9) % 1, as, al]);
     return {
-        sky0: asSky(bg, 0.05),
-        sky1: asSky(bg.map((v, i) => v * 0.7 + accent[i] * 0.3) as Rgb, 0.14),
+        sky0: asSky(bg, snowDay ? 0.62 : 0.05),
+        sky1: asSky(bg.map((v, i) => v * 0.7 + accent[i] * 0.3) as Rgb, snowDay ? 0.8 : 0.14),
         la: asLight(accent),
         lb: asLight(lb),
         lc: asLight(lc),
