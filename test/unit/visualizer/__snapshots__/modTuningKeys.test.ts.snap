@@ -627,6 +627,7 @@ exports[`mod tuning keys > are pinned, so a renamed or dropped key is a visible 
     "behind": {
       "options": [
         "night",
+        "snowNight",
         "aquarium",
         "backdrop",
       ],

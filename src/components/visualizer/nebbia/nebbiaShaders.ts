@@ -236,8 +236,8 @@ export const NEBBIA_MAIN_FS = MAIN_FS(true);
 export const NEBBIA_MAIN_FALLBACK_FS = MAIN_FS(false);
 
 /**
- * 窗外场景和玻璃用的雾的预渲染和主画面（自己算雾的那一版也在）：街景配雨窗就是上面几个，水族箱换场景 GLSL 另拼一份；
- * 凝露玻璃的主画面多编一段冷凝水珠的画法（NEBBIA_DEW），雾的预渲染不看玻璃。
+ * 窗外场景和玻璃用的雾的预渲染和主画面（自己算雾的那一版也在）：雨夜和雪夜共用这套街景 GLSL（雪夜的雨改由雪的精灵画），
+ * 水族箱换场景 GLSL 另拼一份；凝露玻璃的主画面多编一段冷凝水珠的画法（NEBBIA_DEW），雾的预渲染不看玻璃。
  */
 export const nebbiaSceneShaders = (scene: NebbiaWindowScene, glass: NebbiaGlass = 'rain') => {
     const dew = glass === 'dew';

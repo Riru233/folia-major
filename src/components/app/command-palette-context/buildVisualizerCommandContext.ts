@@ -33,12 +33,12 @@ export const buildVisualizerCommandContext = (
         setVisualizerBackgroundMode: visualizer.handleSetVisualizerBackgroundMode,
         setMonetBackgroundTuning: visualizer.handleSetMonetBackgroundTuning,
         setLatentBackgroundTuning: visualizer.handleSetLatentBackgroundTuning,
-        // 和雾笺设置面板一样：换窗外不动玻璃，换玻璃不动窗外
+        // 和雾笺设置面板一样：换窗外不动玻璃；只有切到雪夜街道时顺手配成融雪玻璃（窗上要落雪），换玻璃不动窗外
         cycleNebbiaBehind: () => {
             const latest = useVisualizerSettingsStore.getState();
             const { behind } = latest.nebbiaTuning;
             const next = NEBBIA_BEHIND[(NEBBIA_BEHIND.indexOf(behind) + 1) % NEBBIA_BEHIND.length];
-            latest.handleSetNebbiaTuning({ behind: next });
+            latest.handleSetNebbiaTuning(next === 'snowNight' ? { behind: next, glass: 'snow' } : { behind: next });
             return next;
         },
         cycleNebbiaGlass: () => {

@@ -3,7 +3,9 @@ import { normalizeNebbiaTuning } from '@/components/visualizer/nebbia/tuning';
 import { nebbiaFrameUniforms } from '@/components/visualizer/nebbia/nebbiaFrameUniforms';
 import { DEFAULT_NEBBIA_TUNING, NEBBIA_SCENERY } from '@/components/visualizer/nebbia/types';
 import type { NebbiaSpot } from '@/components/visualizer/nebbia/nebbiaSpot';
-import { nebbiaSeesThrough } from '@/components/visualizer/nebbia/nebbiaBehind';
+import { nebbiaBeatEffectOnScreen, nebbiaSeesThrough, nebbiaWindowScene } from '@/components/visualizer/nebbia/nebbiaBehind';
+import { collectVisualizerTunings } from '@/components/visualizer/tuningRegistry';
+import { BEAT_EFFECT_IDS } from '@/services/beatFx/beatEffects';
 
 // test/unit/visualizer/nebbiaScenery.test.ts
 // 雾笺窗外的开关和雨：存着的值怎么读回来（可以全关，旧的没有这项就全开、雨斜着），和交给着色器的位、聚光灯强度；
@@ -55,6 +57,31 @@ describe('nebbia scenery toggles', () => {
         // 样式小图把背景标成透明表示不画背景，不算播放页透明
         expect(nebbiaSeesThrough(night, { transparent: true }, true)).toBe(false);
         expect(nebbiaSeesThrough(backdrop, { transparent: true }, true)).toBe(true);
+    });
+
+    it('reads the snowy street, pairs it with snow glass and runs snow instead of rain', () => {
+        expect(normalizeNebbiaTuning({ behind: 'snowNight' }).behind).toBe('snowNight');
+        // 没存过玻璃的雪夜街道配融雪；存过的仍照存的，可以混搭
+        expect(normalizeNebbiaTuning({ behind: 'snowNight' }).glass).toBe('snow');
+        expect(normalizeNebbiaTuning({ behind: 'snowNight', glass: 'rain' }).glass).toBe('rain');
+        const snowNight = { ...DEFAULT_NEBBIA_TUNING, behind: 'snowNight' as const };
+        expect(nebbiaWindowScene(snowNight.behind)).toBe('snowNight');
+        expect(nebbiaWindowScene('night')).toBe('night');
+        expect(nebbiaWindowScene('aquarium')).toBe('aquarium');
+        expect(nebbiaWindowScene('backdrop')).toBe('night');
+        expect(nebbiaSeesThrough(snowNight, undefined)).toBe(false);
+        // 雪夜不下雨，不管玻璃和雨的选项怎么设
+        expect(nebbiaFrameUniforms({ ...snowNight, glass: 'rain', rain: 'slant' }, [0, 0], spot, 800, 600, 0).scenery).toBe(1 | 2 | 4 | 8);
+    });
+
+    it('offers 风雪行车 only on the snowy street, and keeps 疏雨轻车 off it', () => {
+        const onScreen = (behind: typeof DEFAULT_NEBBIA_TUNING.behind) => (id: string) => nebbiaBeatEffectOnScreen(id,
+            collectVisualizerTunings({ nebbiaTuning: { ...DEFAULT_NEBBIA_TUNING, behind } }));
+        expect(onScreen('snowNight')(BEAT_EFFECT_IDS.nebbiaSnowRide)).toBe(true);
+        expect(onScreen('snowNight')(BEAT_EFFECT_IDS.nebbiaDrizzleRide)).toBe(false);
+        expect(onScreen('night')(BEAT_EFFECT_IDS.nebbiaSnowRide)).toBe(false);
+        expect(onScreen('night')(BEAT_EFFECT_IDS.nebbiaDrizzleRide)).toBe(true);
+        expect(onScreen('aquarium')(BEAT_EFFECT_IDS.nebbiaAquaBeat)).toBe(true);
     });
 
     it('keeps the aquarium as a scene of its own, lit from above the water', () => {

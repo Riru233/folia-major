@@ -154,7 +154,8 @@ const NebbiaSettingsPanel: React.FC<VisualizerSettingsPanelProps<NebbiaTuning>> 
                     <Segmented<NebbiaTuning['behind']>
                         value={resolved.behind}
                         options={NEBBIA_BEHIND.map(behind => ({ value: behind, label: t(`options.nebbiaBehind_${behind}`) }))}
-                        onChange={behind => onTuningChange({ behind })}
+                        // 雪夜街道要把窗上的雨点换成雪花，选它就顺手把玻璃配成融雪；别的窗外不动玻璃
+                        onChange={behind => onTuningChange(behind === 'snowNight' ? { behind, glass: 'snow' } : { behind })}
                     />
                 </Row>
                 {aquarium && sliders(AQUA_SLIDERS)}

@@ -89,6 +89,21 @@ describe('nebbia snow glass', () => {
         expect(live(inner)).toHaveLength(0);
     });
 
+    it('settles crystals along the bottom on the snowy street, and keeps glass snow off a non-snow glass', async () => {
+        const { NebbiaSnow } = await import('@/components/visualizer/nebbia/nebbiaSnow');
+        const snow = new NebbiaSnow();
+        snow.resize(1280, 720);
+        const inner = snow as unknown as SnowInternals & { crystalCount: number };
+        const snowing = { ...DEFAULT_NEBBIA_TUNING, glass: 'snow' as const, snow: 1 };
+        snow.step(0, snowing, [], [], 1, { bottom: true, glass: false });
+        expect(inner.crystalCount).toBeGreaterThan(0);
+        expect(inner.flakes).toHaveLength(0);
+        const [, count] = snow.flakeInstances([]);
+        expect(count).toBeGreaterThanOrEqual(inner.crystalCount);
+        snow.step(0, snowing, [], [], 1, { bottom: false, glass: false });
+        expect(inner.crystalCount).toBe(0);
+    });
+
     it('blows flakes in from further ahead and faster when the bus goes faster', async () => {
         const { inner } = await landed(500, 500);
         const mean = (wind: number) => {

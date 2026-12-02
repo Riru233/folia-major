@@ -93,9 +93,10 @@ export class NebbiaGl {
         this.sprite = makeTex(gl, 5);
         this.fogGl = new NebbiaFogGl(gl, 6, this.fogOK, glass === 'dew' && !seeThrough ? 1 : null);
         this.breath = makeTex(gl, 8);
-        this.bld = scene === 'night' ? new NebbiaBuildingCache(gl, 9) : null;
+        this.bld = scene !== 'aquarium' ? new NebbiaBuildingCache(gl, 9) : null;
         this.noise = new NebbiaNoiseTex(gl, 15);
-        this.snow = glass === 'snow' ? new NebbiaSnowGl(gl, 1) : null;
+        // 雪夜街道就算前面不是融雪玻璃，窗外照样下雪，雪的着色器也得编
+        this.snow = glass === 'snow' || scene === 'snowNight' ? new NebbiaSnowGl(gl, 1) : null;
         this.fireflies = glass === 'dew' ? new NebbiaFireflyGl(gl) : null;
 
         this.spriteVao = gl.createVertexArray()!;

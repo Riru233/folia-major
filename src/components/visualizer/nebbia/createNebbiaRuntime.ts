@@ -18,6 +18,7 @@ import type { NebbiaRuntimeInput, NebbiaSong, NebbiaTuning } from './types';
 import { hashVisualizerSeed } from '../visualizerSeedHash';
 import type { VocalEnvelope } from '../../../services/analysis/vocalEnvelope';
 import { NebbiaDrizzleRide } from './nebbiaDrizzleRide';
+import { NebbiaSnowRide } from './nebbiaSnowRide';
 import { nebbiaFrameUniforms } from './nebbiaFrameUniforms';
 import { NebbiaSceneClock } from './nebbiaSceneClock';
 import { NebbiaCondensation } from './nebbiaCondensation';
@@ -55,6 +56,10 @@ export class NebbiaRuntime {
     private readonly condensation: NebbiaCondensation | null;
     /** 玻璃是雪窗时玻璃上的雪和雪化成的水（代替 motion 的凝结水珠）；别的玻璃 null。 */
     private readonly snow: NebbiaSnow | null = null;
+    /** 雪夜街道：窗外下雪、底边积雪晶，哪怕前面配了别的玻璃。 */
+    private readonly snowScene: boolean = false;
+    /** 前面是融雪玻璃：雪贴在玻璃上、化成的水珠代替 motion 的凝结水珠。 */
+    private readonly glassSnow: boolean = false;
     /** 玻璃是凝露时玻璃上的萤虫；别的玻璃 null。 */
     private readonly fireflies: NebbiaFireflies | null;
     private readonly observer: ResizeObserver | null = null;
@@ -65,6 +70,8 @@ export class NebbiaRuntime {
     /** 大雨点排好时用的人声轨包络（智能动感模式「疏雨轻车」的雨点跟人声），没有时 null、退回频段。 */
     private vocalEnv: VocalEnvelope | null = null;
     private readonly drizzleRide = new NebbiaDrizzleRide();
+    /** 雪夜街道的「风雪行车」：车跟底鼓颠，落雪跟人声。 */
+    private readonly snowRide = new NebbiaSnowRide();
     private readonly clock = new NebbiaSceneClock();
     /** 窗外是水族箱时的水母；街景时 null。 */
     private readonly aquarium: NebbiaAquarium | null;
@@ -97,6 +104,8 @@ export class NebbiaRuntime {
         this.aquarium = input.scene === 'aquarium' ? new NebbiaAquarium() : null;
         this.condensation = input.glass === 'dew' ? new NebbiaCondensation() : null;
         this.fireflies = input.glass === 'dew' ? new NebbiaFireflies() : null;
+        this.snowScene = input.scene === 'snowNight';
+        this.glassSnow = input.glass === 'snow';
         // 雪窗、凝露要知道歌词的水在哪（扫过的、写好的笔画），和玻璃上的雪、小水珠联动
         if (input.glass !== 'rain') { this.mask.sweeps = []; this.mask.wet = []; }
         // 雪窗：写字留下的水珠也会结冰（nebbiaInkIce.ts）
@@ -109,7 +118,7 @@ export class NebbiaRuntime {
         try {
             this.gl = new NebbiaGl(this.canvas, input.seeThrough, input.scene, input.glass);
             this.gl.onSpriteReady = () => this.requestFrame();
-            if (input.glass === 'snow') {
+            if (this.glassSnow || this.snowScene) {
                 this.snow = new NebbiaSnow();
                 this.gl.setFlakeAtlas(...this.snow.atlas());
             }
@@ -316,14 +325,24 @@ export class NebbiaRuntime {
         const t = this.tuning;
         // 疏雨轻车：车跟底鼓颠；人声轨包络到了或开关变了，就按它重排整首的雨点，强度每帧乘小雨点密度和大雨点大小
         // 车只在街景里颠（水族箱里不颠），雨只打在雨窗玻璃上（凝露没有雨打窗）
-        const ride = this.drizzleRide;
+        // 雪夜街道改读「风雪行车」：同一套底鼓颠簸，落雪强度跟人声；两条街的颠簸不会同时被两个效果推着走
         const rainGlass = this.input.glass === 'rain';
-        if (rainGlass || !this.aquarium) ride.step(this.motion, now, T, frozen, t.bump, !this.aquarium);
-        else this.motion.beginFrame(now, frozen, false);
-        const vocalStrength = rainGlass ? ride.rain : 0;
-        if (rainGlass && ride.env !== this.vocalEnv) {
-            this.vocalEnv = ride.env;
-            this.rebuildHits();
+        let vocalStrength = 0;
+        let snowStrength = 1;
+        if (this.snowScene) {
+            this.snowRide.step(this.motion, now, T, frozen, t.bump);
+            snowStrength = this.snowRide.strengthAt(T);
+        } else {
+            const ride = this.drizzleRide;
+            if (rainGlass || !this.aquarium) ride.step(this.motion, now, T, frozen, t.bump, !this.aquarium);
+            else this.motion.beginFrame(now, frozen, false);
+            if (rainGlass) {
+                vocalStrength = ride.rain;
+                if (ride.env !== this.vocalEnv) {
+                    this.vocalEnv = ride.env;
+                    this.rebuildHits();
+                }
+            }
         }
         const e = this.energy.update(this.input.vocal.get(), Math.max(dt, 1 / 60));
         this.hits.advance(T, e, this.still ? 0 : t.rainHit * vocalStrength, NebbiaHits.lifeOf(t.refog, NEBBIA_FIXED.beadHold), this.W, this.H);
@@ -331,12 +350,14 @@ export class NebbiaRuntime {
         this.spot.update(this.laid, T, dt);
         const aqua = this.aquarium?.step(dt, this.clock.time, this.W / this.H, t, this.aquaBeats()) ?? null;
         if (this.snow) {
-            // 车速带的风只在雨夜街景里吹雪（水族箱里没有车在开）
-            this.snow.step(frozen ? 0 : dt, t, this.mask.sweeps ?? [], this.mask.wet ?? [], this.aquarium ? 0 : t.busSpeed, !this.aquarium);
-            this.snow.drawFog(this.mask.ctx, t);
+            // 车速带的风只在街景里吹雪（水族箱里没有车在开）；雪夜街道窗外照下，前面不是融雪玻璃时雪不贴玻璃、底边仍积雪晶
+            this.snow.step(frozen ? 0 : dt, t, this.mask.sweeps ?? [], this.mask.wet ?? [], this.aquarium ? 0 : t.busSpeed, {
+                outside: !this.aquarium, glass: this.glassSnow, strength: snowStrength, bottom: this.snowScene,
+            });
+            if (this.glassSnow) this.snow.drawFog(this.mask.ctx, t);
         } else if (this.condensation) this.condensation.touchInk(this.mask.sweeps ?? [], this.mask.wet ?? [], t.dewSize);
         const field = this.condensation ? this.condensation.instances(frozen ? 0 : dt, t.dew, t.dewSize)
-            : this.snow ? this.snow.instances(this.fieldInst) : this.motion.fieldInstances(this.fieldInst, t.busSpeed);
+            : this.glassSnow && this.snow ? this.snow.instances(this.fieldInst) : this.motion.fieldInstances(this.fieldInst, t.busSpeed);
         const u = nebbiaFrameUniforms(t, this.motion.shake(), this.spot, this.W, this.H, this.clock.time, aqua);
         this.gl.render(this.mask.ctx, this.mask.breath.active ? this.mask.breath : null, this.motion.drops, field, u, this.condensation?.changed ?? this.snow?.changed ?? true);
         if (this.snow) this.gl.drawFlakes(...this.snow.flakeInstances(this.mask.ice ?? []), u.glassShift);
