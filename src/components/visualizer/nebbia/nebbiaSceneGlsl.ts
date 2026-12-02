@@ -129,11 +129,12 @@ vec3 neonLights(vec2 q, float b, float t) {
 }
 ${NEBBIA_SPOT_GLSL}
 // 雪夜的地面：一层哑光的积雪，不是镜面。低频起伏加细颗粒，灯光只在雪上摊成软软的一团亮，不拉竖直光柱。
+// uSnowLight 是雪地的光照强度：0 只剩很暗的底色，1 常规，2 更亮；底色压得比原来的亮雪低一截。
 vec3 snowGround(vec2 q, float b, float t) {
   float n = vnoise(vec2(q.x * 5.0 + t * 0.03, q.y * 16.0));
   float grain = vnoise(vec2(q.x * 90.0, q.y * 260.0));
-  vec3 base = mix(vec3(0.30, 0.37, 0.50), vec3(0.66, 0.74, 0.88), smoothstep(ROAD, 1.02, q.y));
-  return base * (0.86 + 0.2 * n + 0.07 * grain);
+  vec3 base = mix(vec3(0.26, 0.32, 0.44), vec3(0.52, 0.60, 0.74), smoothstep(ROAD, 1.02, q.y));
+  return base * (0.86 + 0.2 * n + 0.07 * grain) * (0.75 + 0.25 * min(uSnowLight, 1.0));
 }
 float snowDisc(vec2 d, float r, float aa) { return 1.0 - smoothstep(r - aa, r + aa, length(d)); }
 // 路边一个雪人：三个雪球摞起来，煤球眼睛、胡萝卜鼻子、树枝手臂、主题色围巾；跟着街景往后退，隔着一段路一个。
@@ -155,8 +156,8 @@ vec4 snowman(vec2 q, float b, float t) {
     float head = snowDisc(d - vec2(0.0, -0.175), 0.027, aa);
     float body = max(max(lo, mid), head);
     if (body <= 0.0) continue;
-    // 雪球：上亮下暗，带一点蓝
-    vec3 snow = vec3(0.90, 0.94, 1.0) * (0.82 + 0.18 * smoothstep(0.06, -0.04, d.y));
+    // 雪球：上亮下暗，带一点蓝；雪地被压暗时雪人也跟着暗一点，不至于从地上跳出来
+    vec3 snow = vec3(0.90, 0.94, 1.0) * (0.82 + 0.18 * smoothstep(0.06, -0.04, d.y)) * (0.85 + 0.15 * min(uSnowLight, 1.0));
     // 手臂（两根枯枝）、围巾、眼睛、胡萝卜鼻子
     float arms = softBox(d - vec2(-0.058, -0.135), vec2(0.035, 0.0022), aa) + softBox(d - vec2(0.058, -0.135), vec2(0.035, 0.0022), aa);
     float scarf = softBox(d - vec2(0.0, -0.155), vec2(0.030, 0.0055), aa);
@@ -205,9 +206,9 @@ vec3 scene(vec2 q, float b) {
   if (uSnowNight > 0.5) {
     col = mix(col, snowGround(q, b, t), road * 0.92);
     if (road > 0.0 && lightsOn) {
-      // 灯光在雪上摊成一小片柔光，不拉倒影：大幅模糊、只在雪面上加色
-      col += lampsSigns(vec2(q.x, 0.36), b + 0.05, t) * road * 0.5;
-      col += neonLights(vec2(q.x, HZ - 0.12), b + 0.05, t) * road * 0.3 * uNeon;
+      // 灯光在雪上摊成一小片柔光，不拉倒影：大幅模糊、只在雪面上加色；强度跟雪地光照一起调
+      col += lampsSigns(vec2(q.x, 0.36), b + 0.05, t) * road * 0.5 * uSnowLight;
+      col += neonLights(vec2(q.x, HZ - 0.12), b + 0.05, t) * road * 0.3 * uNeon * uSnowLight;
     }
     // 雪人立在雪地上（路面关掉就不画）
     if (road > 0.0) {
@@ -244,7 +245,7 @@ vec3 scene(vec2 q, float b) {
       }
       if (rf) {
         // 雪地上是化开的柔光斑，不是湿路面被拉长的镜面灯影
-        if (uSnowNight > 0.5) col += lc * glowPt(vec2(xc - cx, (q.y - ly) * 1.6 - 0.02), 0.022, b + 0.012, st) * road * 0.22;
+        if (uSnowNight > 0.5) col += lc * glowPt(vec2(xc - cx, (q.y - ly) * 1.6 - 0.02), 0.022, b + 0.012, st) * road * 0.22 * uSnowLight;
         else col += lc * glowPt(vec2(xc - cx, (q.y - ly) * 3.0 - 0.03), 0.02, b * 2.0, st) * road * 0.3;
       }
     }

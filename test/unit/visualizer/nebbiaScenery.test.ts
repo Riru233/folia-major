@@ -76,6 +76,10 @@ describe('nebbia scenery toggles', () => {
         expect(nebbiaFrameUniforms(snowNight, [0, 0], spot, 800, 600, 0).snowNight).toBe(1);
         expect(nebbiaFrameUniforms(DEFAULT_NEBBIA_TUNING, [0, 0], spot, 800, 600, 0).snowNight).toBe(0);
         expect(nebbiaFrameUniforms({ ...DEFAULT_NEBBIA_TUNING, behind: 'aquarium' }, [0, 0], spot, 800, 600, 0).snowNight).toBe(0);
+        // 雪地光照强度：默认压暗，滑杆能调；雪夜以外着色器不看这个值
+        expect(DEFAULT_NEBBIA_TUNING.snowGroundLight).toBeLessThan(1);
+        expect(nebbiaFrameUniforms({ ...snowNight, snowGroundLight: 1.5 }, [0, 0], spot, 800, 600, 0).snowLight).toBe(1.5);
+        expect(nebbiaFrameUniforms(snowNight, [0, 0], spot, 800, 600, 0).snowLight).toBe(DEFAULT_NEBBIA_TUNING.snowGroundLight);
     });
 
     it('offers 风雪行车 only on the snowy street, and keeps 疏雨轻车 off it', () => {

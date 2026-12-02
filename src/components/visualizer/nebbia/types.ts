@@ -117,6 +117,8 @@ export interface NebbiaTuning {
     snowMelt: number;
     /** 雪夜街道地面积雪的融化强度：弱时雪晶长时间堆积、化得慢，强时化得快、积不起来。 */
     snowGroundMelt: number;
+    /** 雪夜街道雪地的光照强度（× 默认，0 只剩很暗的底色、1 常规、2 更亮）：管雪面底色和灯在雪上的光斑。 */
+    snowGroundLight: number;
 }
 
 /** 各个数值项的范围：设置面板的滑块和归一化共用。 */
@@ -146,6 +148,7 @@ export const NEBBIA_LIMITS = {
     snowSize: { min: 0.5, max: 2 },
     snowMelt: { min: 0.25, max: 3 },
     snowGroundMelt: { min: 0.2, max: 3 },
+    snowGroundLight: { min: 0, max: 2 },
 } as const satisfies Partial<Record<keyof NebbiaTuning, { min: number; max: number }>>;
 
 export type NebbiaNumberKey = keyof typeof NEBBIA_LIMITS;
@@ -185,6 +188,7 @@ export const DEFAULT_NEBBIA_TUNING: NebbiaTuning = {
     snowSize: 1,
     snowMelt: 1,
     snowGroundMelt: 1,
+    snowGroundLight: 0.55,
 };
 
 /** 运行时（createNebbiaRuntime.ts）的歌：歌词、随机种子，片尾写的曲名和歌手。 */

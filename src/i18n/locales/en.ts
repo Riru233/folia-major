@@ -4018,6 +4018,7 @@ export default {
     "nebbiaSnowSize": "Snowflake size",
     "nebbiaSnowMelt": "Melt speed",
     "nebbiaSnowGroundMelt": "Snowmelt strength",
+    "nebbiaSnowGroundLight": "Snow ground brightness",
     "nebbiaAquaScenery_spot": "Light from above",
     "nebbiaAquaScenery_buildings": "Rocks and weeds",
     "nebbiaAquaScenery_lights": "Glow on the weeds",

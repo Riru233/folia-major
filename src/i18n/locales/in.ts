@@ -3961,6 +3961,7 @@ export default {
     "nebbiaSnowSize": "Ukuran kepingan salju",
     "nebbiaSnowMelt": "Kecepatan mencair",
     "nebbiaSnowGroundMelt": "Kekuatan pencairan salju",
+    "nebbiaSnowGroundLight": "Kecerahan lapisan salju",
     "nebbiaAquaScenery_spot": "Cahaya dari atas",
     "nebbiaAquaScenery_buildings": "Karang dan rumput laut",
     "nebbiaAquaScenery_lights": "Cahaya di rumput laut",

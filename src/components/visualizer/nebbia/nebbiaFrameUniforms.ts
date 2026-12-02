@@ -27,6 +27,7 @@ export const nebbiaFrameUniforms = (
         // 雪夜街道不下雨（窗外下的是雪的精灵）；融雪玻璃的旧规则照旧
         scenery: t.scenery.reduce((bits, part) => bits | (SCENERY_BITS[part] ?? 0), t.behind === 'snowNight' || (t.glass === 'snow' && !aqua) ? 0 : RAIN_BITS[t.rain]),
         snowNight: !aqua && t.behind === 'snowNight' ? 1 : 0,
+        snowLight: t.snowGroundLight,
         dewGlint: t.dewGlint,
         aqua,
     };

@@ -74,9 +74,10 @@ const AQUA_SLIDERS: SliderSpec[] = [
     ['jellySize', 'options.nebbiaJellySize', 0.05, times],
     ['bubbles', 'options.nebbiaBubbles', 0.05, percent],
 ];
-/** 雪夜街道才有的地面积雪：弱时雪晶越堆越多、化得慢。 */
+/** 雪夜街道才有的地面积雪：弱时雪晶越堆越多、化得慢；光照强度压雪地的亮度和灯斑。 */
 const SNOW_GROUND_SLIDERS: SliderSpec[] = [
     ['snowGroundMelt', 'options.nebbiaSnowGroundMelt', 0.05, times],
+    ['snowGroundLight', 'options.nebbiaSnowGroundLight', 0.05, times],
 ];
 const GLASS_GROUP: SettingsGroupDef = { id: 'vis-nebbia-glass', titleKey: 'options.nebbiaGlass' };
 const GLASS_SLIDERS: Record<NebbiaTuning['glass'], SliderSpec[]> = {

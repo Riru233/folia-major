@@ -10,6 +10,8 @@ export interface NebbiaUniforms {
     scenery: number;
     /** 雪夜街道：街景着色器把湿路面换成雪地、路边立个雪人（1 是雪夜）。 */
     snowNight: number;
+    /** 雪地的光照强度（tuning.snowGroundLight）：压雪面底色和灯在雪上的光斑，非雪夜不用。 */
+    snowLight: number;
     /** 凝露玻璃的冷凝水珠高光（tuning.dewGlint；雨窗的程序里没有这个 uniform）。 */
     dewGlint: number;
     /** 窗外是水族箱时：水母（nebbiaJellies.ts 每帧算好）和气泡多少；街景时 null。 */

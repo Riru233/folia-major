@@ -4014,6 +4014,7 @@ export default {
     "nebbiaSnowSize": "Cỡ bông tuyết",
     "nebbiaSnowMelt": "Tốc độ tan",
     "nebbiaSnowGroundMelt": "Độ mạnh tan tuyết",
+    "nebbiaSnowGroundLight": "Độ sáng mặt đất tuyết",
     "nebbiaAquaScenery_spot": "Ánh sáng từ trên",
     "nebbiaAquaScenery_buildings": "Đá và rong",
     "nebbiaAquaScenery_lights": "Hạt sáng trên rong",

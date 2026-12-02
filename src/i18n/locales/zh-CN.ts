@@ -4017,6 +4017,7 @@ export default {
     "nebbiaSnowSize": "雪花大小",
     "nebbiaSnowMelt": "雪化得多快",
     "nebbiaSnowGroundMelt": "积雪融化强度",
+    "nebbiaSnowGroundLight": "雪地光照强度",
     "nebbiaAquaScenery_spot": "水面打下来的光",
     "nebbiaAquaScenery_buildings": "礁石和水草",
     "nebbiaAquaScenery_lights": "水草上的荧光粒子",

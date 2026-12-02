@@ -738,6 +738,11 @@ exports[`mod tuning keys > are pinned, so a renamed or dropped key is a visible 
       "min": 0,
       "type": "number",
     },
+    "snowGroundLight": {
+      "max": 2,
+      "min": 0,
+      "type": "number",
+    },
     "snowGroundMelt": {
       "max": 3,
       "min": 0.2,
