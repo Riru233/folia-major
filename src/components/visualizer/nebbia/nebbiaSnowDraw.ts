@@ -15,6 +15,8 @@ export interface Flake {
     water: number; drops: (WaterDrop | null)[] | null;
     /** 落在水上：水已经并进去了，雪只是很快化没。 */
     quick: boolean;
+    /** 被颠簸抖下去的底边雪晶：往下（带一点横甩）掉，掉出画面就移除；场上没有的不带这项。 */
+    drop?: { vx: number; vy: number; spin: number };
 }
 
 /**

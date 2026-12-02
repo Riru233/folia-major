@@ -361,7 +361,7 @@ export class NebbiaRuntime {
         if (this.snow) {
             // 车速带的风只在街景里吹雪（水族箱里没有车在开）；雪夜街道窗外照下，前面不是融雪玻璃时雪不贴玻璃、底边仍积雪晶
             this.snow.step(frozen ? 0 : dt, t, this.mask.sweeps ?? [], this.mask.wet ?? [], this.aquarium ? 0 : t.busSpeed, {
-                outside: !this.aquarium, glass: this.glassSnow, strength: snowStrength, bottom: this.snowScene,
+                outside: !this.aquarium, glass: this.glassSnow, strength: snowStrength, bottom: this.snowScene, jolt: this.motion.jolt(),
             });
             if (this.glassSnow) this.snow.drawFog(this.mask.ctx, t);
         } else if (this.condensation) this.condensation.touchInk(this.mask.sweeps ?? [], this.mask.wet ?? [], t.dewSize);
