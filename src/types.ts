@@ -490,6 +490,9 @@ export interface NowPlayingLyricPayload {
   karaokeLyric: string | null;
 }
 
+/** 流光的歌词文字材质：发光（原本的流光字）或琉璃（液态玻璃）。 */
+export type ClassicTextMaterial = 'glow' | 'glass';
+
 export interface ClassicTuning {
   enableWordRotation: boolean;
   breathingFloatMultiplier: number;
@@ -497,6 +500,8 @@ export interface ClassicTuning {
   wordSpacing?: number;
   /** Space the words by how far they are drawn when scaled, turned and offset, so none overlaps another. */
   avoidOverlap?: boolean;
+  /** 歌词文字材质：'glow' 发光（默认）、'glass' 琉璃。原来的「流光（琉璃）」独立样式并进来后只是这个选项。 */
+  textMaterial?: ClassicTextMaterial;
   /** 流光（琉璃）的默认透明度：0 = 颜色最浓，1 = 完全透明（只剩玻璃）。与琉璃同一套含义。 */
   glassBaseOpacity?: number;
   /** 流光（琉璃）的高亮透明度：正在唱的那个词的颜色浓度，0 = 最浓。 */
@@ -511,6 +516,7 @@ export const DEFAULT_CLASSIC_TUNING: ClassicTuning = {
   useLegacyLayout: false,
   wordSpacing: 0.7,
   avoidOverlap: false,
+  textMaterial: 'glow',
   glassBaseOpacity: 0.75,
   glassHitOpacity: 0.25,
   glassGlowStrength: 0.6,

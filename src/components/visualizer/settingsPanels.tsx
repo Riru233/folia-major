@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useVisualizerAssetStore } from '../../stores/useVisualizerAssetStore';
-import { DEFAULT_CAPPELLA_TUNING, DEFAULT_CLASSIC_TUNING, DEFAULT_CLADDAGH_TUNING, DEFAULT_DIORAMA_TUNING, DEFAULT_FUME_TUNING, DEFAULT_PARTITA_TUNING, DEFAULT_TILT_TUNING, DIORAMA_PARTICLE_DENSITY_MAX, DIORAMA_PARTICLE_DENSITY_MIN, DIORAMA_PARTICLE_GLOW_INTENSITY_MAX, DIORAMA_PARTICLE_GLOW_INTENSITY_MIN, DIORAMA_PARTICLE_SIZE_MAX, DIORAMA_PARTICLE_SIZE_MIN, type CappellaTuning, type ClassicTuning, type CladdaghTuning, type DioramaTuning, type FumeTuning, type PartitaTuning, type TiltColorScheme, type TiltTuning } from '../../types';
+import { DEFAULT_CAPPELLA_TUNING, DEFAULT_CLASSIC_TUNING, DEFAULT_CLADDAGH_TUNING, DEFAULT_DIORAMA_TUNING, DEFAULT_FUME_TUNING, DEFAULT_PARTITA_TUNING, DEFAULT_TILT_TUNING, DIORAMA_PARTICLE_DENSITY_MAX, DIORAMA_PARTICLE_DENSITY_MIN, DIORAMA_PARTICLE_GLOW_INTENSITY_MAX, DIORAMA_PARTICLE_GLOW_INTENSITY_MIN, DIORAMA_PARTICLE_SIZE_MAX, DIORAMA_PARTICLE_SIZE_MIN, type CappellaTuning, type ClassicTextMaterial, type ClassicTuning, type CladdaghTuning, type DioramaTuning, type FumeTuning, type PartitaTuning, type TiltColorScheme, type TiltTuning } from '../../types';
 import { Button, Group, PictureGrid, Reveal, Row, Segmented, Status, Toggle, Tooltip, type SettingsGroupDef } from '../modal/settings/kit';
 import { type VisualizerSettingsPanelProps } from './definition';
 import { DioramaGeometrySettings } from './diorama/DioramaGeometrySettings';
@@ -17,6 +17,8 @@ import { DEFAULT_LYRIC_RENDER_OVERRIDE } from '../../utils/lyricRenderQuality';
 // Mode-owned preview settings panels used by discoverable visualizer entries. Each returns groups
 // of the settings kit and nothing around them; the window stacks what a panel returns.
 const CLASSIC_GROUP: SettingsGroupDef = { id: 'vis-classic', titleKey: 'options.classicSettings' };
+// 歌词文字材质：原来的「流光（琉璃）」独立样式并进流光后，只剩这一个选项。
+const CLASSIC_MATERIAL_GROUP: SettingsGroupDef = { id: 'vis-classic-material', titleKey: 'options.classicTextMaterialSection' };
 const PARTITA_GROUP: SettingsGroupDef = { id: 'vis-partita', titleKey: 'options.partitaSettings' };
 const FUME_GROUP: SettingsGroupDef = { id: 'vis-fume', titleKey: 'options.fumeSettings' };
 // 浮名是 canvas 2D 舞台：「渲染」组只有分辨率一行（#929）。
@@ -39,11 +41,10 @@ const clampCladdaghFocusScaleRatio = (val: number) => Math.min(1.5, Math.max(0.0
 const clampCladdaghRadiusScale = (val: number) => Math.min(1.5, Math.max(0.5, val));
 const clampCladdaghEllipseTiltDeg = (val: number) => Math.min(60, Math.max(0, val));
 
-export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<ClassicTuning> & { glassOpacity?: boolean }> = ({
+export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<ClassicTuning>> = ({
     t,
     onSliderPointerDown,
     onSliderCommit,
-    glassOpacity = false,
     tuning: classicTuning = DEFAULT_CLASSIC_TUNING,
     onTuningChange: onClassicTuningChange,
 }) => {
@@ -57,6 +58,7 @@ export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<Classic
             classicTuning.wordSpacing ?? DEFAULT_CLASSIC_TUNING.wordSpacing ?? 0.7
         ),
         avoidOverlap: classicTuning.avoidOverlap ?? DEFAULT_CLASSIC_TUNING.avoidOverlap ?? false,
+        textMaterial: classicTuning.textMaterial === 'glass' ? 'glass' : 'glow',
         glassBaseOpacity: clampOpacityRatio(classicTuning.glassBaseOpacity, DEFAULT_CLASSIC_TUNING.glassBaseOpacity ?? 0.75),
         glassHitOpacity: clampOpacityRatio(classicTuning.glassHitOpacity, DEFAULT_CLASSIC_TUNING.glassHitOpacity ?? 0.25),
         glassGlowStrength: clampOpacityRatio(classicTuning.glassGlowStrength, DEFAULT_CLASSIC_TUNING.glassGlowStrength ?? 0.6),
@@ -65,6 +67,18 @@ export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<Classic
 
     return (
         <>
+            <Group def={CLASSIC_MATERIAL_GROUP}>
+                <Row label={t('options.classicTextMaterial')} hint={t('options.classicTextMaterialHint')}>
+                    <Segmented
+                        value={resolvedClassicTuning.textMaterial}
+                        options={[
+                            { value: 'glow', label: t('options.classicTextMaterialGlow') },
+                            { value: 'glass', label: t('options.classicTextMaterialGlass') },
+                        ]}
+                        onChange={(next) => onClassicTuningChange?.({ textMaterial: next as ClassicTextMaterial })}
+                    />
+                </Row>
+            </Group>
             <Group def={CLASSIC_GROUP}>
                 <Row label={t('options.classicWordRotation')}>
                     <Toggle
@@ -111,9 +125,8 @@ export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<Classic
                     </Row>
                 </Reveal>
             </Group>
-            {/* 玻璃的两项透明度只有流光（琉璃）用得上：由 entry 传 glassOpacity 打开，
-                流光本体没有玻璃，面板里就不出现这一组。含义与琉璃一致：100% = 只剩玻璃。 */}
-            <Reveal when={glassOpacity}>
+            {/* 玻璃的两项透明度只有「琉璃」材质用得上：含义与琉璃样式一致，100% = 只剩玻璃。 */}
+            <Reveal when={resolvedClassicTuning.textMaterial === 'glass'}>
                 <Group def={LIULI_GLASS_GROUP}>
                     <SliderRow
                         {...drag}

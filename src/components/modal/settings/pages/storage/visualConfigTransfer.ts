@@ -131,6 +131,7 @@ export const applyImportedConfig = (config: any, keys: string[], theme: ConfigTh
 
     // 2. Restore Visualizer Setup
     if (has('visualizerMode') && config.visualizerMode) {
+        // 旧配置里的「流光（琉璃）」已由 decompressConfig 读成「流光 + 琉璃材质」。
         storeVisualizer.handleSetVisualizerMode(config.visualizerMode, { preserveRandom: true });
     }
     if (has('randomVisualizerModes')) {

@@ -32,10 +32,11 @@ export const draftTarget = (key: string, tuning: StoredTuning, settings: Fields)
  * A lyric style's stored tuning; none for a style that declares no storage at all (a mod's style
  * keeps its own settings).
  *
- * A style may share another's storage: 流光（琉璃）reads and writes 流光's `classicTuning` and only
- * names that field (see classicLiuli/tuning.ts). A style without storage of its own takes the
- * declaration that holds the same settings key — otherwise the window would find no target here and
- * hand the panel a `change` that does nothing, leaving every slider in it stuck.
+ * A style may share another's storage: it names the same settings key and setter and keeps no
+ * storage of its own (the 流光/琉璃 split once worked this way before it became one style's
+ * material option). A style without storage of its own takes the declaration that holds the same
+ * settings key — otherwise the window would find no target here and hand the panel a `change` that
+ * does nothing, leaving every slider in it stuck.
  */
 export const styleDraftTarget = (mode: string, settings: Fields): DraftTarget | null => {
     const tuning = getVisualizerTuning(mode);

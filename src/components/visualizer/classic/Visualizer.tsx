@@ -15,8 +15,8 @@ import { resolveWordColor } from '../wordColoring';
 import { GlowWord } from '../GlowWord';
 import { getGlowWordLineContainerMotion, resolveGlowWordRenderProfile } from '../glowWordTiming';
 import { buildGlowWordLayoutVariants, glowWordBodyVariants } from '../glowWordVariants';
-import { GlassWord } from '../classicLiuli/GlassWord';
-import { buildGlassWordLayoutVariants, glassWordBodyVariants } from '../classicLiuli/glassWordVariants';
+import { GlassWord } from './GlassWord';
+import { buildGlassWordLayoutVariants, glassWordBodyVariants } from './glassWordVariants';
 import { useGlass } from '../../../shinoinject/useGlass';
 import { getGlowWordOverflow, getGlowWordPairGap, measureGlowWordWidth as measureWordWidth, type GlowWordPlacement } from '../glowWordOverlap';
 import { OVERLAP_FIT_LINE_ATTRIBUTE, useOverlapFit } from '../useOverlapFit';
@@ -32,14 +32,9 @@ import { OVERLAP_FIT_LINE_ATTRIBUTE, useOverlapFit } from '../useOverlapFit';
 // passed -> word already played, keep a bit of afterglow and drift so the line does not die too abruptly.
 type VisualizerProps = VisualizerSharedProps;
 
-/**
- * 流光（琉璃）：与流光同一套排版与镜头，只把正文换成液态玻璃（见 classicLiuli/GlassWord）。
- * 玻璃不能有祖先 opacity / filter，所以逐词动画与行切换动画都换了不碰模糊的版本。
- */
-interface GlassModeProps {
-    glass?: boolean;
-}
-
+// 流光的两种歌词文字材质（tuning.textMaterial）：'glow' 是原本的发光字，
+// 'glass' 是并进来的「琉璃」——同一套排版与镜头，只把正文换成液态玻璃（见 classic/GlassWord）。
+// 玻璃不能有祖先 opacity / filter，所以逐词动画与行切换动画都换了不碰模糊的版本。
 interface WordLayoutConfig {
     id: string;
     x: number;
@@ -64,7 +59,7 @@ interface LineLayoutConfig {
 
 const clampClassicBreathingFloatMultiplier = (value: number) => Math.min(2, Math.max(0, value));
 const clampClassicWordSpacing = (value: number) => Math.min(2, Math.max(0, value));
-/** 流光（琉璃）的透明度：0 = 颜色最浓，1 = 完全透明（只剩玻璃）。 */
+/** 琉璃材质的透明度：0 = 颜色最浓，1 = 完全透明（只剩玻璃）。 */
 const clampGlassOpacity = (value: number) => Math.min(1, Math.max(0, value));
 
 const resolveClassicTuning = (tuning?: ClassicTuning): ClassicTuning => ({
@@ -75,6 +70,7 @@ const resolveClassicTuning = (tuning?: ClassicTuning): ClassicTuning => ({
     useLegacyLayout: tuning?.useLegacyLayout ?? DEFAULT_CLASSIC_TUNING.useLegacyLayout,
     wordSpacing: clampClassicWordSpacing(tuning?.wordSpacing ?? DEFAULT_CLASSIC_TUNING.wordSpacing ?? 0.7),
     avoidOverlap: tuning?.avoidOverlap ?? DEFAULT_CLASSIC_TUNING.avoidOverlap,
+    textMaterial: tuning?.textMaterial === 'glass' ? 'glass' : 'glow',
     glassBaseOpacity: clampGlassOpacity(tuning?.glassBaseOpacity ?? DEFAULT_CLASSIC_TUNING.glassBaseOpacity ?? 0.75),
     glassHitOpacity: clampGlassOpacity(tuning?.glassHitOpacity ?? DEFAULT_CLASSIC_TUNING.glassHitOpacity ?? 0.25),
     glassGlowStrength: clampGlassOpacity(tuning?.glassGlowStrength ?? DEFAULT_CLASSIC_TUNING.glassGlowStrength ?? 0.6),
@@ -112,7 +108,7 @@ const GLASS_DISSOLVE_LEAD = 0.06;
 const GLASS_DISSOLVE_EASE = [0.4, 0, 0.2, 1] as const;
 
 /**
- * 流光（琉璃）的行切换：只做缩放。
+ * 琉璃材质的行切换：只做缩放。
  * 行容器是玻璃词的祖先，opacity < 1 或 filter 会把它变成 backdrop root，玻璃当场失效
  * （字还在、折射与提饱和没了），所以这一档不用流光的淡入淡出 + blur。
  * exit 的时长就是整段消散的时长：AnimatePresence 靠它把旧行留到淡出真正结束。
@@ -127,7 +123,7 @@ const GLASS_LINE_MOTION = {
 };
 const GLASS_TEXT_HIDDEN_EXIT = { scale: GLASS_DISSOLVE_SCALE, transition: { duration: 0.2, ease: 'easeOut' as const } };
 
-const Visualizer: React.FC<VisualizerProps & GlassModeProps> = (props) => {
+const Visualizer: React.FC<VisualizerProps> = (props) => {
     const {
         currentTime,
         currentLineIndex,
@@ -146,11 +142,12 @@ const Visualizer: React.FC<VisualizerProps & GlassModeProps> = (props) => {
         hideTranslationSubtitle = false,
         subtitleOverlayLayout,
         classicTuning,
-        glass = false,
     } = props;
     const { t } = useTranslation();
     const resolvedClassicTuning = useMemo(() => resolveClassicTuning(classicTuning), [classicTuning]);
-    // 每次 commit 后给新出现的词挂上玻璃；流光（非玻璃）下这个选择器扫不到东西，代价可以忽略。
+    // 「琉璃」材质（原来的「流光（琉璃）」独立样式）与发光字共用这一套排版，只是正文换一种画法。
+    const glass = resolvedClassicTuning.textMaterial === 'glass';
+    // 每次 commit 后给新出现的词挂上玻璃；发光材质下这个选择器扫不到东西，代价可以忽略。
     useGlass();
     const {
         activeLine,
@@ -486,7 +483,7 @@ const Visualizer: React.FC<VisualizerProps & GlassModeProps> = (props) => {
                                     theme,
                                     layoutVariants,
                                     bodyVariants,
-                                    // 默认那档的颜色。流光用主文本色；流光（琉璃）用辅助色——
+                                    // 默认那档的颜色。发光材质用主文本色；琉璃材质用辅助色——
                                     // 玻璃字底下透出来的是背景，压在上面的这层颜色只是「唱过之后
                                     // 残留的一点调子」，用辅助色才不会跟正在唱的那个词（强调色）抢。
                                     baseColor: glass ? theme.secondaryColor : theme.primaryColor,

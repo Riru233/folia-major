@@ -20,6 +20,7 @@ import { getVisualizerModeLabel } from '../components/visualizer/registry';
 import type { StoredTuning, VisualizerTuningSettings } from '../components/visualizer/tuningDefinition';
 import { getBackgroundSettingsSlices, getStoredVisualizerTunings } from '../components/visualizer/tuningRegistry';
 import { type LyricRenderQuality, type SmartBeatSettings, type VisualizerBackgroundMode, type VisualizerFrameRate, type VisualizerMode } from '../types';
+import { LEGACY_CLASSIC_LIULI_MODE, resolveVisualizerModeAlias } from '../types/visualizerModes';
 import { VISUALIZER_FRAME_RATE_STORAGE_KEY, setGlobalVisualizerFrameRate } from '../utils/frameRateLimiter';
 import { LYRIC_RENDER_QUALITY_STORAGE_KEY, normalizeLyricRenderQuality } from '../utils/lyricRenderQuality';
 import { GLOW_BLUR_QUANTIZE_STORAGE_KEY, readStoredGlowBlurQuantize, setGlowBlurQuantized } from '../utils/glowBlurQuantize';
@@ -187,21 +188,26 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
         set({ lyricRenderQuality: next });
     },
     handleSetVisualizerMode: (mode, options) => {
+        // 旧版本单独存在的「流光（琉璃）」并进了流光：换成流光，并把流光的文字材质设成琉璃。
+        // 同步、配置导入、命令行都走这里，所以别名只在这一处处理。
+        const legacyClassicLiuli = mode === LEGACY_CLASSIC_LIULI_MODE;
+        const nextMode = resolveVisualizerModeAlias(mode) ?? mode;
         if (typeof window !== 'undefined') {
-            localStorage.setItem('visualizer_mode', mode);
+            localStorage.setItem('visualizer_mode', nextMode);
         }
+        if (legacyClassicLiuli) get().handleSetClassicTuning({ textMaterial: 'glass' });
         if (!options?.preserveRandom && get().randomVisualizerModePerSong) {
             setStoredBoolean('random_visualizer_mode_per_song', false);
-            set({ visualizerMode: mode, randomVisualizerModePerSong: false });
+            set({ visualizerMode: nextMode, randomVisualizerModePerSong: false });
         } else {
-            set({ visualizerMode: mode });
+            set({ visualizerMode: nextMode });
         }
         if (options?.notify !== false) {
             setStatusMessage({
                 type: 'info',
                 text: i18n.t('notifications.visualizerSwitchedTitle'),
                 subtitle: i18n.t('notifications.visualizerSwitched', {
-                    mode: getVisualizerModeLabel(mode, key => i18n.t(key)),
+                    mode: getVisualizerModeLabel(nextMode, key => i18n.t(key)),
                 }),
             });
         }

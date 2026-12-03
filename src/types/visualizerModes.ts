@@ -17,7 +17,6 @@ export const BUILTIN_VISUALIZER_MODES = [
     'cappella',
     'claddagh',
     'classic',
-    'classicLiuli',
     'diorama',
     'nebbia',
     'fume',
@@ -49,6 +48,18 @@ export const BUILTIN_VISUALIZER_BACKGROUND_MODES = [
 
 export const DEFAULT_VISUALIZER_MODE: VisualizerMode = 'classic';
 export const DEFAULT_VISUALIZER_BACKGROUND_MODE: VisualizerBackgroundMode = 'latent';
+
+/**
+ * 「流光（琉璃）」曾经是一个独立样式，现在并进了流光的「琉璃」歌词文字材质
+ * （classic 的 tuning.textMaterial）。存下来的旧模式名读回来时换成流光，
+ * 材质由 stores/visualizerSettingsPersistence 的一次迁移补上。
+ */
+export const LEGACY_CLASSIC_LIULI_MODE = 'classicLiuli';
+
+/** 旧的模式名换成现在的：只有「流光（琉璃）」这一条，别的原样返回。 */
+export const resolveVisualizerModeAlias = (mode: string | null | undefined): VisualizerMode | null | undefined => (
+    mode === LEGACY_CLASSIC_LIULI_MODE ? 'classic' : mode
+);
 
 const VISUALIZER_MODE_SET: ReadonlySet<string> = new Set(BUILTIN_VISUALIZER_MODES);
 const VISUALIZER_BACKGROUND_MODE_SET: ReadonlySet<string> = new Set(BUILTIN_VISUALIZER_BACKGROUND_MODES);

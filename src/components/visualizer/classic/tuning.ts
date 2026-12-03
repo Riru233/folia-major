@@ -1,4 +1,4 @@
-import { DEFAULT_CLASSIC_TUNING, type ClassicTuning } from '../../../types';
+import { DEFAULT_CLASSIC_TUNING, type ClassicTextMaterial, type ClassicTuning } from '../../../types';
 import { defineVisualizerTuning, modNumber, MOD_SWITCH, type StoredTuningFields } from '../tuningDefinition';
 
 // src/components/visualizer/classic/tuning.ts
@@ -21,9 +21,16 @@ const zeroToOne = (value: number | undefined, fallback: number) => (
 );
 
 const DEFAULT_WORD_SPACING = DEFAULT_CLASSIC_TUNING.wordSpacing ?? 0.7;
+const DEFAULT_TEXT_MATERIAL = DEFAULT_CLASSIC_TUNING.textMaterial ?? 'glow';
 const DEFAULT_GLASS_BASE_OPACITY = DEFAULT_CLASSIC_TUNING.glassBaseOpacity ?? 0.75;
 const DEFAULT_GLASS_HIT_OPACITY = DEFAULT_CLASSIC_TUNING.glassHitOpacity ?? 0.25;
 const DEFAULT_GLASS_GLOW_STRENGTH = DEFAULT_CLASSIC_TUNING.glassGlowStrength ?? 0.6;
+
+const TEXT_MATERIALS: readonly ClassicTextMaterial[] = ['glow', 'glass'];
+/** 文字材质只有两档：存坏的、旧版本没有的都落回发光。 */
+const readTextMaterial = (value: unknown, fallback: ClassicTextMaterial): ClassicTextMaterial => (
+    TEXT_MATERIALS.includes(value as ClassicTextMaterial) ? value as ClassicTextMaterial : fallback
+);
 
 export default defineVisualizerTuning<ClassicTuning>({
     mode: 'classic',
@@ -50,6 +57,7 @@ export default defineVisualizerTuning<ClassicTuning>({
             useLegacyLayout: stored.useLegacyLayout ?? DEFAULT_CLASSIC_TUNING.useLegacyLayout,
             wordSpacing: zeroToTwo(stored.wordSpacing ?? DEFAULT_WORD_SPACING, DEFAULT_WORD_SPACING),
             avoidOverlap: stored.avoidOverlap ?? DEFAULT_CLASSIC_TUNING.avoidOverlap,
+            textMaterial: readTextMaterial(stored.textMaterial, DEFAULT_TEXT_MATERIAL),
             glassBaseOpacity: zeroToOne(stored.glassBaseOpacity, DEFAULT_GLASS_BASE_OPACITY),
             glassHitOpacity: zeroToOne(stored.glassHitOpacity, DEFAULT_GLASS_HIT_OPACITY),
             glassGlowStrength: zeroToOne(stored.glassGlowStrength, DEFAULT_GLASS_GLOW_STRENGTH),
@@ -66,6 +74,10 @@ export default defineVisualizerTuning<ClassicTuning>({
                 held.wordSpacing ?? DEFAULT_WORD_SPACING,
             ),
             avoidOverlap: patch.avoidOverlap ?? held.avoidOverlap,
+            textMaterial: readTextMaterial(
+                patch.textMaterial ?? held.textMaterial,
+                held.textMaterial ?? DEFAULT_TEXT_MATERIAL,
+            ),
             glassBaseOpacity: zeroToOne(
                 patch.glassBaseOpacity ?? held.glassBaseOpacity,
                 held.glassBaseOpacity ?? DEFAULT_GLASS_BASE_OPACITY,
