@@ -6,7 +6,7 @@ import nebbiaTuning from './tuning';
 import type { NebbiaBehind, NebbiaTuning, NebbiaWindowScene } from './types';
 
 // src/components/visualizer/nebbia/nebbiaBehind.ts
-// 雾笺窗外是什么：自己画的雨夜街景，或者共用背景。设置里选了共用背景，或者播放页透明（共用背景卸掉、透出桌面）时，
+// 雾笺窗外是什么：自己画的细雨都市，或者共用背景。设置里选了共用背景，或者播放页透明（共用背景卸掉、透出桌面）时，
 // 雾笺不画窗外，画布带透明通道（nebbiaGl.ts 的 seeThrough）。
 
 /**

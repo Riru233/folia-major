@@ -10,7 +10,7 @@ import { NebbiaGl } from './nebbiaGl';
 import { NebbiaGlyphCache } from './nebbiaGlyphs';
 import { NebbiaHits, VocalEnergy } from './nebbiaHits';
 import { NebbiaMask } from './nebbiaMask';
-import { resolveNebbiaPalette } from './nebbiaPalette';
+import { nebbiaDayMode, resolveNebbiaPalette } from './nebbiaPalette';
 import { buildNebbiaScene, type LaidLine } from './nebbiaScene';
 import { NebbiaSpot } from './nebbiaSpot';
 import { loadNebbiaStrokes } from './nebbiaStrokes';
@@ -79,7 +79,7 @@ export class NebbiaRuntime {
     private readonly aquaBeatsOut: NebbiaAquaBeats = { events: [], heard: 0, jelly: 0, weed: 0, bubble: 0, spot: 0 };
     private song: NebbiaSong = { lines: [], seed: 'nebbia' };
     private theme: Theme;
-    /** 浅色主题：风雪街道画白天雪景；深色主题画夜晚雪景。 */
+    /** 浅色主题：细雨都市画白天的阴天街景、风雪街道画白天雪景；深色主题都是夜景。 */
     private daylight = false;
     private tuning: NebbiaTuning;
     private fontScale = 1;
@@ -154,7 +154,7 @@ export class NebbiaRuntime {
     }
     setFontScale(scale: number) { if (scale !== this.fontScale) { this.fontScale = scale; this.rebuild(); } }
     setShowText(show: boolean) { if (show !== this.showText) { this.showText = show; this.rebuild(); } }
-    /** 透明时雾的颜色跟主题日夜：日间乳白，夜间深色（像夜里起雾的车窗）；风雪街道的雪景也跟着换白天/夜晚。 */
+    /** 透明时雾的颜色跟主题日夜：日间乳白，夜间深色（像夜里起雾的车窗）；街景也跟着换白天/夜晚。 */
     setDaylight(daylight: boolean) {
         const changed = this.daylight !== daylight;
         this.daylight = daylight;
@@ -236,8 +236,10 @@ export class NebbiaRuntime {
     };
 
     private applyTheme() {
-        const p = resolveNebbiaPalette(this.theme, this.daylight && this.tuning.behind === 'snowNight');
+        const day = nebbiaDayMode(this.tuning.behind, this.daylight);
+        const p = resolveNebbiaPalette(this.theme, day);
         this.gl.setPalette(p.sky0, p.sky1, p.la, p.lb, p.lc);
+        this.gl.setDay(day === 'none' ? 0 : 1);
         this.aquarium?.setPalette(p.la, p.lb, p.lc);
         this.fireflies?.setPalette(p.la, p.lb, p.lc);
     }

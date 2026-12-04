@@ -1,5 +1,6 @@
 import { NEBBIA_FIXED } from './nebbiaConstants';
 import type { NebbiaAquaUniforms, NebbiaUniforms } from './nebbiaGlUtils';
+import { nebbiaDayMode } from './nebbiaPalette';
 import type { NebbiaSpot } from './nebbiaSpot';
 import type { NebbiaRain, NebbiaSceneryPart, NebbiaTuning } from './types';
 
@@ -33,8 +34,8 @@ export const nebbiaFrameUniforms = (
         // 雪夜街道不下雨（窗外下的是雪的精灵）；融雪玻璃的旧规则照旧
         scenery: t.scenery.reduce((bits, part) => bits | (SCENERY_BITS[part] ?? 0), t.behind === 'snowNight' || (t.glass === 'snow' && !aqua) ? 0 : RAIN_BITS[t.rain]),
         snowNight: !aqua && t.behind === 'snowNight' ? 1 : 0,
-        // 浅色模式画白天雪景、深色模式画夜晚雪景；雪地亮度按主题分两段
-        snowDay: daylight && !aqua && t.behind === 'snowNight' ? 1 : 0,
+        // 浅色主题画白天：细雨都市是阴天的街景，风雪街道是白天雪景；深色主题都是夜景。水族箱不换
+        day: !aqua && nebbiaDayMode(t.behind, daylight) !== 'none' ? 1 : 0,
         snowLight: snowLightForTheme(t.snowGroundLight, daylight),
         dewGlint: t.dewGlint,
         aqua,

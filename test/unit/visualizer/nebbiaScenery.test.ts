@@ -76,7 +76,7 @@ describe('nebbia scenery toggles', () => {
         expect(nebbiaFrameUniforms(snowNight, [0, 0], spot, 800, 600, 0).snowNight).toBe(1);
         expect(nebbiaFrameUniforms(DEFAULT_NEBBIA_TUNING, [0, 0], spot, 800, 600, 0).snowNight).toBe(0);
         expect(nebbiaFrameUniforms({ ...DEFAULT_NEBBIA_TUNING, behind: 'aquarium' }, [0, 0], spot, 800, 600, 0).snowNight).toBe(0);
-        // 雪地亮度：滑杆 0..1 按主题映射到深色 0..0.33 / 浅色 0.67..1；浅色还置 uSnowDay 画白天雪景
+        // 雪地亮度：滑杆 0..1 按主题映射到深色 0..0.33 / 浅色 0.67..1；浅色还置 uDay 画白天
         const light = (v: number, daylight: boolean) => nebbiaFrameUniforms({ ...snowNight, snowGroundLight: v }, [0, 0], spot, 800, 600, 0, null, daylight);
         expect(light(0, false).snowLight).toBeCloseTo(0);
         expect(light(1, false).snowLight).toBeCloseTo(0.33);
@@ -84,9 +84,18 @@ describe('nebbia scenery toggles', () => {
         expect(light(1, true).snowLight).toBeCloseTo(1);
         expect(light(0.5, false).snowLight).toBeCloseTo(0.165);
         expect(light(0.5, true).snowLight).toBeCloseTo(0.835);
-        expect(light(0.5, false).snowDay).toBe(0);
-        expect(light(0.5, true).snowDay).toBe(1);
-        expect(nebbiaFrameUniforms({ ...DEFAULT_NEBBIA_TUNING, behind: 'aquarium' }, [0, 0], spot, 800, 600, 0, null, true).snowDay).toBe(0);
+        expect(light(0.5, false).day).toBe(0);
+        expect(light(0.5, true).day).toBe(1);
+        expect(nebbiaFrameUniforms({ ...DEFAULT_NEBBIA_TUNING, behind: 'aquarium' }, [0, 0], spot, 800, 600, 0, null, true).day).toBe(0);
+    });
+
+    it('draws the rainy street as a daytime city in the light theme and a rainy night in the dark one', () => {
+        const day = (behind: typeof DEFAULT_NEBBIA_TUNING.behind, daylight: boolean) => (
+            nebbiaFrameUniforms({ ...DEFAULT_NEBBIA_TUNING, behind }, [0, 0], spot, 800, 600, 0, null, daylight).day
+        );
+        expect(day('night', true)).toBe(1);
+        expect(day('night', false)).toBe(0);
+        expect(day('backdrop', true)).toBe(0);
     });
 
     it('offers 风雪行车 only on the snowy street, and keeps 疏雨轻车 off it', () => {

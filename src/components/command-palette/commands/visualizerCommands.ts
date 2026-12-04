@@ -119,8 +119,8 @@ export const visualizerCommands: CommandPaletteCommand[] = [
         id: 'visualizer-nebbia-behind-cycle',
         group: 'visualizer',
         title: 'Nebbia: Switch window scene',
-        description: "Switch what is outside Nebbia's window: night street, Snowstorm Street (snow by day or night with the theme), Dream Sea Glow or the background; the front glass stays as it is except that the snowy street switches it to snow",
-        keywords: ['nebbia scene', 'window scene', 'outside the window', 'aquarium', 'night street', 'snowy street', 'snow night', 'snowstorm street', 'dream sea glow', '雾笺', '窗外', '切换窗外', '背景样式', '梦海流萤', '雨夜街景', '风雪街道', '雪夜街道', '下雪', '水族箱'],
+        description: "Switch what is outside Nebbia's window: drizzle city (an overcast daytime street in light mode, a rainy night in dark mode), Snowstorm Street (snow by day or night with the theme), Dream Sea Glow or the background; the front glass stays as it is except that the snowy street switches it to snow",
+        keywords: ['nebbia scene', 'window scene', 'outside the window', 'aquarium', 'drizzle city', 'rainy street', 'night street', 'snowy street', 'snow night', 'snowstorm street', 'dream sea glow', '雾笺', '窗外', '切换窗外', '背景样式', '梦海流萤', '细雨都市', '雨夜街景', '风雪街道', '雪夜街道', '下雪', '水族箱'],
         icon: Wallpaper,
         isAvailable: context => (context ? context.visualizer.visualizerMode === 'nebbia' : false),
         execute: (_input, context) => {

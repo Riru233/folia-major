@@ -10,8 +10,8 @@ export interface NebbiaUniforms {
     scenery: number;
     /** 风雪街道：街景着色器把湿路面换成雪地、路边立个雪人（1 是风雪街道）。 */
     snowNight: number;
-    /** 浅色主题下的白天雪景（1 是白天）：天色提亮、霓虹路灯压暗；深色主题是夜晚雪景。 */
-    snowDay: number;
+    /** 浅色主题下的白天街景（1 是白天）：阴天的天色、立面提亮、霓虹路灯压暗；深色主题仍是夜景。 */
+    day: number;
     /** 雪地的实际光照亮度（tuning.snowGroundLight 按主题映射后）：管雪面底色和灯在雪上的光斑。 */
     snowLight: number;
     /** 凝露玻璃的冷凝水珠高光（tuning.dewGlint；雨窗的程序里没有这个 uniform）。 */

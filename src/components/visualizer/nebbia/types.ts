@@ -30,8 +30,9 @@ export const NEBBIA_RAIN = ['slant', 'straight', 'off'] as const;
 export type NebbiaRain = typeof NEBBIA_RAIN[number];
 
 /**
- * 窗外是什么：雾笺自己画的雨夜街景、雪夜街道、水族箱，或者共用背景（雾变成一层半透明的雾、日白夜深，擦开的字透出后面；透明模式下就是桌面）。
- * 雪夜街道复用雨夜的街景着色器和楼群缓存，窗外飘雪、玻璃上落雪，雨不再画。
+ * 窗外是什么：雾笺自己画的细雨都市、雪夜街道、水族箱，或者共用背景（雾变成一层半透明的雾、日白夜深，擦开的字透出后面；透明模式下就是桌面）。
+ * 细雨都市跟主题走：深色主题是雨夜，浅色主题是白天阴天的街景。
+ * 雪夜街道复用细雨都市的街景着色器和楼群缓存，窗外飘雪、玻璃上落雪，雨不再画。
  */
 export const NEBBIA_BEHIND = ['night', 'snowNight', 'aquarium', 'backdrop'] as const;
 export type NebbiaBehind = typeof NEBBIA_BEHIND[number];
@@ -42,7 +43,7 @@ export type NebbiaBehind = typeof NEBBIA_BEHIND[number];
  */
 export const NEBBIA_GLASS = ['rain', 'dew', 'snow'] as const;
 export type NebbiaGlass = typeof NEBBIA_GLASS[number];
-/** 窗外的默认搭配（只给没存过玻璃的旧 tuning 用）：雨夜街景配雨窗、雪夜街道配融雪、水族箱配凝露；共用背景不换。 */
+/** 窗外的默认搭配（只给没存过玻璃的旧 tuning 用）：细雨都市配雨窗、雪夜街道配融雪、水族箱配凝露；共用背景不换。 */
 export const NEBBIA_GLASS_FOR: Partial<Record<NebbiaBehind, NebbiaGlass>> = { night: 'rain', snowNight: 'snow', aquarium: 'dew' };
 /** 雾笺自己画的窗外场景（着色器按它编，nebbiaShaders.ts）：雪夜街道和雨夜共用街景着色器，只把雨换成雪；选了共用背景时水珠里折射的还是街景；透明时选了水族箱就折射水族箱。 */
 export type NebbiaWindowScene = 'night' | 'snowNight' | 'aquarium';
