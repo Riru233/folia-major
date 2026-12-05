@@ -4,7 +4,7 @@ import { nebbiaFrameUniforms } from '@/components/visualizer/nebbia/nebbiaFrameU
 import { DEFAULT_NEBBIA_TUNING, NEBBIA_SCENERY } from '@/components/visualizer/nebbia/types';
 import type { NebbiaSpot } from '@/components/visualizer/nebbia/nebbiaSpot';
 import { nebbiaBeatEffectOnScreen, nebbiaSeesThrough, nebbiaWindowScene } from '@/components/visualizer/nebbia/nebbiaBehind';
-import { collectVisualizerTunings } from '@/components/visualizer/tuningRegistry';
+import { collectVisualizerTunings, normalizeVisualizerTunings, type VisualizerTuningBundle } from '@/components/visualizer/tuningRegistry';
 import { BEAT_EFFECT_IDS } from '@/services/beatFx/beatEffects';
 
 // test/unit/visualizer/nebbiaScenery.test.ts
@@ -146,5 +146,15 @@ describe('nebbia scenery toggles', () => {
         expect(normalizeNebbiaTuning({ behind: 'snowNight', glass: 'rain' }).glass).toBe('snow');
         expect(normalizeNebbiaTuning({ glass: 'mist' }).glass).toBe('rain');
         expect(nebbiaFrameUniforms({ ...DEFAULT_NEBBIA_TUNING, dewGlint: 1.4 }, [0, 0], spot, 800, 600, 0).dewGlint).toBe(1.4);
+    });
+
+    it('reads a bundle from a link back through each style, so a code written before the binding lands on the pair too', () => {
+        // OBS 链接里的配置码没经设置 store：水族箱配雨窗这种旧搭配也要按窗外纠正，不然画出来和面板、效果都对不上
+        const fromCode = { nebbia: { ...DEFAULT_NEBBIA_TUNING, behind: 'aquarium', glass: 'rain' } } as unknown as VisualizerTuningBundle;
+        expect(normalizeVisualizerTunings(fromCode) as unknown as { nebbia: unknown })
+            .toMatchObject({ nebbia: { behind: 'aquarium', glass: 'dew' } });
+        // 不归任何样式管的键照旧交出去
+        const unknown = { unknownStyle: { a: 1 } } as unknown as VisualizerTuningBundle;
+        expect(normalizeVisualizerTunings(unknown)).toEqual({ unknownStyle: { a: 1 } });
     });
 });

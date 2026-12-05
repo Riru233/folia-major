@@ -97,8 +97,8 @@ export class NebbiaGl {
         this.breath = makeTex(gl, 8);
         this.bld = scene !== 'aquarium' ? new NebbiaBuildingCache(gl, 9) : null;
         this.noise = new NebbiaNoiseTex(gl, 15);
-        // 雪夜街道就算前面不是融雪玻璃，窗外照样下雪，雪的着色器也得编
-        this.snow = glass === 'snow' || scene === 'snowNight' ? new NebbiaSnowGl(gl, 1) : null;
+        // 风雪街道窗外一直在下雪（玻璃随之是融雪），雪花和贴窗的雪共用一个程序
+        this.snow = scene === 'snowNight' ? new NebbiaSnowGl(gl, 1) : null;
         this.fireflies = glass === 'dew' ? new NebbiaFireflyGl(gl) : null;
 
         this.spriteVao = gl.createVertexArray()!;

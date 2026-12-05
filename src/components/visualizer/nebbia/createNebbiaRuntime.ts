@@ -56,7 +56,7 @@ export class NebbiaRuntime {
     private readonly condensation: NebbiaCondensation | null;
     /** 玻璃是雪窗时玻璃上的雪和雪化成的水（代替 motion 的凝结水珠）；别的玻璃 null。 */
     private readonly snow: NebbiaSnow | null = null;
-    /** 雪夜街道：窗外下雪、底边积雪晶，哪怕前面配了别的玻璃。 */
+    /** 风雪街道：窗外下雪、底边积雪晶（前面的玻璃随之是融雪）。 */
     private readonly snowScene: boolean = false;
     /** 前面是融雪玻璃：雪贴在玻璃上、化成的水珠代替 motion 的凝结水珠。 */
     private readonly glassSnow: boolean = false;
@@ -359,7 +359,7 @@ export class NebbiaRuntime {
         this.spot.update(this.laid, T, dt);
         const aqua = this.aquarium?.step(dt, this.clock.time, this.W / this.H, t, this.aquaBeats()) ?? null;
         if (this.snow) {
-            // 车速带的风只在街景里吹雪（水族箱里没有车在开）；雪夜街道窗外照下，前面不是融雪玻璃时雪不贴玻璃、底边仍积雪晶
+            // 车速带的风只在街景里吹雪（水族箱里没有车在开）；风雪街道窗外下雪，玻璃是融雪，贴窗的雪和底边的雪晶都归这一套
             this.snow.step(frozen ? 0 : dt, t, this.mask.sweeps ?? [], this.mask.wet ?? [], this.aquarium ? 0 : t.busSpeed, {
                 outside: !this.aquarium, glass: this.glassSnow, strength: snowStrength, bottom: this.snowScene, jolt: this.motion.jolt(),
             });

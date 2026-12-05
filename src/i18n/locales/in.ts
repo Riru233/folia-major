@@ -1227,7 +1227,7 @@ export default {
       "video-layer-pick": { "title": "Lapisan video: pilih video lokal", "description": "Pilih video lokal untuk diputar di belakang lirik" },
       "visualizer-toggle-random-per-song": { "title": "Visualizer acak tiap lagu", "description": "Alihkan mode animasi lirik acak tiap pergantian lagu" },
       "visualizer-machi-camera-bar": { "title": "Machi: Jendela bidik", "description": "Tampilkan atau sembunyikan bilah jendela bidik Machi di halaman pemutar untuk mengatur tampilan, fokus, bukaan, dan gerakan kamera" },
-      "visualizer-nebbia-behind-cycle": { "title": "Nebbia: Ganti pemandangan jendela", "description": "Ganti apa yang ada di luar jendela Nebbia: kota gerimis, Laut Mimpi Berpendar, atau latar; kaca depan tetap seperti semula" },
+      "visualizer-nebbia-behind-cycle": { "title": "Nebbia: Ganti pemandangan jendela", "description": "Ganti apa yang ada di luar jendela Nebbia: kota gerimis, jalanan badai salju, Laut Mimpi Berpendar, atau latar; kaca depan dan efek gerak mengikuti pemandangan" },
       "visualizer-toggle-glow-blur-quantize": { "title": "Perbaiki animasi lirik macet di Linux", "description": "Ubah cara beberapa animasi lirik menggambar glow, memperbaiki macet yang sesekali terjadi setelah pemutaran lama di Linux" },
       "perf-check-run": { "title": "Jalankan pemeriksaan performa", "description": "Ukur laju bingkai animasi lirik saat analisis berjalan, dan coba batas bingkai, resolusi, dan anti-aliasing" },
       "settings-visualizer": { "title": "Pengaturan visualizer", "description": "Buka bengkel animasi lirik" },

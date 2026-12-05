@@ -78,7 +78,7 @@ export class NebbiaSnow {
     /**
      * 走 dt 秒（暂停、静止时 0）：落新雪、化雪、长水；sweeps 是这一帧扫过的几段（抹雪、吸水），wet 是写好的笔画（只吸水），暂停时也照样算。
      * wind 是车速带的风（街景里是 tuning.busSpeed，水族箱里 0）。outside 为假（水族箱）时窗外不下雪，glass 为假时雪不贴玻璃
-     * （风雪街道配了别的玻璃：窗外照下，玻璃上不落）；strength 是「风雪行车」的落雪强度；bottom 为真时窗底积雪晶，按 snowGroundMelt 化；
+     * （这一套里给窗外的落雪用：风雪街道玻璃随窗外是融雪，贴窗的雪总是画）；strength 是「风雪行车」的落雪强度；bottom 为真时窗底积雪晶，按 snowGroundMelt 化；
      * jolt 是这一帧车身的颠簸能量（nebbiaDrops.ts 的 jolt），颠的时候把底边的雪抖下去一些。
      */
     step(

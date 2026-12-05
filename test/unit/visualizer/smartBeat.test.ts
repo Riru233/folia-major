@@ -284,6 +284,10 @@ describe('when the beat clock runs', () => {
         const backdrop = { nebbiaTuning: { ...DEFAULT_NEBBIA_TUNING, behind: 'backdrop' as const } };
         expect(visualizerWantsBeats(settings({ visualizerMode: 'nebbia', ...backdrop }))).toBe(false);
         expect(visualizerWantsStems(settings({ visualizerMode: 'nebbia', ...backdrop }))).toBe(true);
+        // 风雪街道按风雪行车：同样是 htdemucs（落雪跟人声、车跟底鼓），不用 beat_this
+        const snowy = { nebbiaTuning: { ...DEFAULT_NEBBIA_TUNING, behind: 'snowNight' as const } };
+        expect(visualizerWantsBeats(settings({ visualizerMode: 'nebbia', ...snowy }))).toBe(false);
+        expect(visualizerWantsStems(settings({ visualizerMode: 'nebbia', ...snowy }))).toBe(true);
         const smartBeat: SmartBeatSettings = { mode: 'on', effects: { [BEAT_EFFECT_IDS.nebbiaAquaBeat]: { on: false, strength: 1 } } };
         expect(visualizerWantsBeats(settings({ smartBeat, visualizerMode: 'nebbia', ...aquarium }))).toBe(false);
     });

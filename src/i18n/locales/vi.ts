@@ -1225,7 +1225,7 @@ export default {
       "video-layer-pick": { "title": "Lớp video: Chọn video nội bộ", "description": "Chọn video nội bộ phát phía sau lời bài hát" },
       "visualizer-toggle-random-per-song": { "title": "Hiệu ứng thị giác ngẫu nhiên theo bài", "description": "Bật/tắt hiệu ứng lời bài hát ngẫu nhiên mỗi khi đổi bài" },
       "visualizer-machi-camera-bar": { "title": "Machi: Khung ngắm", "description": "Hiện hoặc ẩn thanh khung ngắm của Machi trên trang phát để chỉnh góc nhìn, lấy nét, khẩu độ và chuyển động máy quay" },
-      "visualizer-nebbia-behind-cycle": { "title": "Nebbia: Đổi cảnh ngoài cửa sổ", "description": "Đổi cảnh ngoài cửa sổ của Nebbia: thành phố mưa phùn, Biển mơ đom đóm hoặc hình nền; kính phía trước giữ nguyên" },
+      "visualizer-nebbia-behind-cycle": { "title": "Nebbia: Đổi cảnh ngoài cửa sổ", "description": "Đổi cảnh ngoài cửa sổ của Nebbia: thành phố mưa phùn, phố bão tuyết, Biển mơ đom đóm hoặc hình nền; kính phía trước và hiệu ứng chuyển động đi theo cảnh" },
       "visualizer-toggle-glow-blur-quantize": { "title": "Sửa lỗi đơ hiệu ứng lời bài hát trên Linux", "description": "Đổi cách hiển thị phát sáng của hoạt ảnh lời bài hát, khắc phục lỗi treo khi phát lâu trên Linux" },
       "perf-check-run": { "title": "Chạy kiểm tra hiệu năng", "description": "Đo tốc độ khung hình của hoạt ảnh lời khi phân tích đang chạy, và thử giới hạn khung hình, độ phân giải, khử răng cưa" },
       "settings-visualizer": { "title": "Cài đặt hiệu ứng thị giác", "description": "Mở khu vực tùy biến hoạt ảnh lời bài hát" },

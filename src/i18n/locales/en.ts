@@ -1227,7 +1227,7 @@ export default {
       "video-layer-pick": { "title": "Video layer: pick a local video", "description": "Choose a local video to play behind the lyrics" },
       "visualizer-toggle-random-per-song": { "title": "Random visualizer for every song", "description": "Toggle a random lyric animation mode whenever the song changes" },
       "visualizer-machi-camera-bar": { "title": "Machi: Viewfinder", "description": "Show or hide Machi's viewfinder bar on the player page to set the view, focus, aperture and drift" },
-      "visualizer-nebbia-behind-cycle": { "title": "Nebbia: Switch window scene", "description": "Switch what is outside Nebbia's window: drizzle city, Dream Sea Glow or the background; the front glass stays as it is" },
+      "visualizer-nebbia-behind-cycle": { "title": "Nebbia: Switch window scene", "description": "Switch what is outside Nebbia's window: drizzle city, Snowstorm Street, Dream Sea Glow or the background; the front glass and the beat effect follow the scene" },
       "visualizer-toggle-glow-blur-quantize": { "title": "Fix lyric animation freeze on Linux", "description": "Change how some lyric animations draw their glow, fixing occasional freezes after long playback on Linux" },
       "perf-check-run": { "title": "Run the performance check", "description": "Measure the lyric animation's frame rate with the analysis running, and try the frame cap, resolution and anti-aliasing" },
       "settings-visualizer": { "title": "Visualizer settings", "description": "Open lyrics animation workbench" },

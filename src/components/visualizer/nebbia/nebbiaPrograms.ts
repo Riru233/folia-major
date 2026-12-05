@@ -23,7 +23,7 @@ export interface NebbiaPrograms {
     bldFill: WebGLProgram | null;
     /** 算静态噪声纹理（nebbiaNoiseTex.ts）。 */
     noise: WebGLProgram;
-    /** 雪窗的雪花（nebbiaSnowGl.ts）；别的玻璃没有。 */
+    /** 风雪街道的雪花（nebbiaSnowGl.ts），窗外的落雪和贴窗的雪都在这一套里；别的窗外没有。 */
     flake: WebGLProgram | null;
     /** 凝露玻璃上的萤虫（nebbiaFireflyGl.ts）；别的玻璃没有。 */
     firefly: WebGLProgram | null;
@@ -68,7 +68,8 @@ export class NebbiaProgramBuild {
             mask: startProgram(gl, compileShader(gl, gl.VERTEX_SHADER, NEBBIA_MASK_VS), frag(NEBBIA_MASK_FS), { aCorner: 0, aSeg: 1, aParam: 2 }),
             bldFill: scene !== 'aquarium' ? startProgram(gl, vs, frag(NEBBIA_BLD_FILL_FS), { aPos: 0 }) : null,
             noise: startProgram(gl, vs, frag(NEBBIA_NOISE_FS), { aPos: 0 }),
-            flake: glass === 'snow' || scene === 'snowNight' ? startProgram(gl, compileShader(gl, gl.VERTEX_SHADER, NEBBIA_FLAKE_VS), frag(NEBBIA_FLAKE_FS), { aCorner: 0, aA: 1, aB: 2, aC: 3 }) : null,
+            // 风雪街道的玻璃就是融雪，窗外的落雪和贴窗的雪都在雪花程序里画
+            flake: scene === 'snowNight' ? startProgram(gl, compileShader(gl, gl.VERTEX_SHADER, NEBBIA_FLAKE_VS), frag(NEBBIA_FLAKE_FS), { aCorner: 0, aA: 1, aB: 2, aC: 3 }) : null,
             firefly: glass === 'dew' ? startProgram(gl, compileShader(gl, gl.VERTEX_SHADER, NEBBIA_FIREFLY_VS), frag(NEBBIA_FIREFLY_FS), { aCorner: 0, aA: 1, aB: 2, aC: 3 }) : null,
         };
     }
