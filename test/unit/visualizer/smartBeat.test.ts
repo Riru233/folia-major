@@ -274,15 +274,16 @@ describe('when the beat clock runs', () => {
         const aquarium = { nebbiaTuning: { ...DEFAULT_NEBBIA_TUNING, behind: 'aquarium' as const, glass: 'dew' as const } };
         expect(visualizerWantsBeats(settings({ visualizerMode: 'nebbia', ...aquarium }))).toBe(true);
         expect(liveBeatEffectStrength(settings({ visualizerMode: 'nebbia', ...aquarium }), 'beats')).toBe(1);
-        // 水族箱配凝露玻璃：没有雨打窗、车也不颠，不为疏雨轻车分离音轨；换成雨窗玻璃时雨照旧跟人声
+        // 水族箱的玻璃绑定为凝露：没有雨打窗、车也不颠，不为疏雨轻车分离音轨（旧配置里存着雨窗也一样）
         expect(visualizerWantsStems(settings({ visualizerMode: 'nebbia', ...aquarium }))).toBe(false);
-        const rainyTank = { nebbiaTuning: { ...aquarium.nebbiaTuning, glass: 'rain' as const } };
-        expect(visualizerWantsStems(settings({ visualizerMode: 'nebbia', ...rainyTank }))).toBe(true);
-        // 透明时透出后面，但水珠里折射的还是水族箱，照样算；雨夜街景和共用背景都没有水族箱
+        const storedRainGlass = { nebbiaTuning: { ...aquarium.nebbiaTuning, glass: 'rain' as const } };
+        expect(visualizerWantsStems(settings({ visualizerMode: 'nebbia', ...storedRainGlass }))).toBe(false);
+        // 透明时透出后面，但水珠里折射的还是水族箱，照样算；共用背景按细雨都市的动感，疏雨轻车照算
         expect(visualizerWantsBeats(settings({ visualizerMode: 'nebbia', pageTransparent: true, ...aquarium }))).toBe(true);
         expect(visualizerWantsStems(settings({ visualizerMode: 'nebbia', pageTransparent: true, ...aquarium }))).toBe(false);
         const backdrop = { nebbiaTuning: { ...DEFAULT_NEBBIA_TUNING, behind: 'backdrop' as const } };
         expect(visualizerWantsBeats(settings({ visualizerMode: 'nebbia', ...backdrop }))).toBe(false);
+        expect(visualizerWantsStems(settings({ visualizerMode: 'nebbia', ...backdrop }))).toBe(true);
         const smartBeat: SmartBeatSettings = { mode: 'on', effects: { [BEAT_EFFECT_IDS.nebbiaAquaBeat]: { on: false, strength: 1 } } };
         expect(visualizerWantsBeats(settings({ smartBeat, visualizerMode: 'nebbia', ...aquarium }))).toBe(false);
     });

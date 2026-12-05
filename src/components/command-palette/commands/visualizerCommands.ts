@@ -114,12 +114,12 @@ export const visualizerCommands: CommandPaletteCommand[] = [
             return true;
         },
     }),
-    // 雾笺的窗外和前面的玻璃：只在正在画雾笺时有，换完在状态栏报一声换成了哪个
+    // 雾笺的窗外：只在正在画雾笺时有，换完在状态栏报一声换成了哪个；前面的玻璃和动感效果都跟着窗外走（没有单独的玻璃命令）
     defineCommand({
         id: 'visualizer-nebbia-behind-cycle',
         group: 'visualizer',
         title: 'Nebbia: Switch window scene',
-        description: "Switch what is outside Nebbia's window: drizzle city (an overcast daytime street in light mode, a rainy night in dark mode), Snowstorm Street (snow by day or night with the theme), Dream Sea Glow or the background; the front glass stays as it is except that the snowy street switches it to snow",
+        description: "Switch what is outside Nebbia's window: drizzle city (an overcast daytime street in light mode, a rainy night in dark mode), Snowstorm Street (snow by day or night with the theme), Dream Sea Glow or the background; the front glass and the beat effect follow the window",
         keywords: ['nebbia scene', 'window scene', 'outside the window', 'aquarium', 'drizzle city', 'rainy street', 'night street', 'snowy street', 'snow night', 'snowstorm street', 'dream sea glow', '雾笺', '窗外', '切换窗外', '背景样式', '梦海流萤', '细雨都市', '雨夜街景', '风雪街道', '雪夜街道', '下雪', '水族箱'],
         icon: Wallpaper,
         isAvailable: context => (context ? context.visualizer.visualizerMode === 'nebbia' : false),
@@ -127,21 +127,6 @@ export const visualizerCommands: CommandPaletteCommand[] = [
             const { t } = context.shared;
             const behind = context.visualizer.cycleNebbiaBehind();
             context.shared.setStatusMsg({ type: 'success', text: `${t('options.nebbiaBehind', 'Outside the window')}: ${t(`options.nebbiaBehind_${behind}`, behind)}` });
-            return true;
-        },
-    }),
-    defineCommand({
-        id: 'visualizer-nebbia-glass-cycle',
-        group: 'visualizer',
-        title: 'Nebbia: Switch front glass',
-        description: "Switch the glass in front of Nebbia's window between rain and dew",
-        keywords: ['nebbia glass', 'front glass', 'glass style', 'rain glass', 'dew', 'condensation', '雾笺', '玻璃', '切换玻璃', '玻璃样式', '雨窗', '凝露'],
-        icon: Wallpaper,
-        isAvailable: context => (context ? context.visualizer.visualizerMode === 'nebbia' : false),
-        execute: (_input, context) => {
-            const { t } = context.shared;
-            const glass = context.visualizer.cycleNebbiaGlass();
-            context.shared.setStatusMsg({ type: 'success', text: `${t('options.nebbiaGlass', 'Front glass')}: ${t(`options.nebbiaGlass_${glass}`, glass)}` });
             return true;
         },
     }),

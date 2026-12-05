@@ -160,8 +160,8 @@ const NebbiaSettingsPanel: React.FC<VisualizerSettingsPanelProps<NebbiaTuning>> 
                     <Segmented<NebbiaTuning['behind']>
                         value={resolved.behind}
                         options={NEBBIA_BEHIND.map(behind => ({ value: behind, label: t(`options.nebbiaBehind_${behind}`) }))}
-                        // 雪夜街道要把窗上的雨点换成雪花，选它就顺手把玻璃配成融雪；别的窗外不动玻璃
-                        onChange={behind => onTuningChange(behind === 'snowNight' ? { behind, glass: 'snow' } : { behind })}
+                        // 玻璃和动感效果都跟窗外绑定：换窗外时玻璃由 normalize 按 NEBBIA_GLASS_FOR 一起换
+                        onChange={behind => onTuningChange({ behind })}
                     />
                 </Row>
                 {aquarium && sliders(AQUA_SLIDERS)}
@@ -206,7 +206,9 @@ const NebbiaSettingsPanel: React.FC<VisualizerSettingsPanelProps<NebbiaTuning>> 
             <Group def={WINDOW_GROUP}>{sliders(aquarium ? AQUA_WINDOW_SLIDERS : WINDOW_SLIDERS)}{snowNight && sliders(SNOW_GROUND_SLIDERS)}</Group>
             <Group def={GLASS_GROUP}>
                 <Row label={t('options.nebbiaGlassStyle')} note={t('options.nebbiaGlassHint')}>
+                    {/* 玻璃跟窗外绑定：这里只显示当前室外配的那一款，不能单独改（换窗外就一起换） */}
                     <Segmented<NebbiaTuning['glass']>
+                        disabled
                         value={resolved.glass}
                         options={NEBBIA_GLASS.map(glass => ({ value: glass, label: t(`options.nebbiaGlass_${glass}`) }))}
                         onChange={glass => onTuningChange({ glass })}

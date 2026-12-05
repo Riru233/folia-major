@@ -335,25 +335,23 @@ export class NebbiaRuntime {
         const T = this.input.currentTime.get();
         const t = this.tuning;
         // 疏雨轻车：车跟底鼓颠；人声轨包络到了或开关变了，就按它重排整首的雨点，强度每帧乘小雨点密度和大雨点大小
-        // 车只在街景里颠（水族箱里不颠），雨只打在雨窗玻璃上（凝露没有雨打窗）
+        // 玻璃跟窗外绑定：细雨都市和共用背景是雨窗（有雨打窗、车在街景里颠），水族箱是凝露（没有雨打窗，车也不颠）
         // 雪夜街道改读「风雪行车」：同一套底鼓颠簸，落雪强度跟人声；两条街的颠簸不会同时被两个效果推着走
-        const rainGlass = this.input.glass === 'rain';
         let vocalStrength = 0;
         let snowStrength = 1;
         if (this.snowScene) {
             this.snowRide.step(this.motion, now, T, frozen, t.bump);
             snowStrength = this.snowRide.strengthAt(T);
-        } else {
+        } else if (!this.aquarium) {
             const ride = this.drizzleRide;
-            if (rainGlass || !this.aquarium) ride.step(this.motion, now, T, frozen, t.bump, !this.aquarium);
-            else this.motion.beginFrame(now, frozen, false);
-            if (rainGlass) {
-                vocalStrength = ride.rain;
-                if (ride.env !== this.vocalEnv) {
-                    this.vocalEnv = ride.env;
-                    this.rebuildHits();
-                }
+            ride.step(this.motion, now, T, frozen, t.bump, true);
+            vocalStrength = ride.rain;
+            if (ride.env !== this.vocalEnv) {
+                this.vocalEnv = ride.env;
+                this.rebuildHits();
             }
+        } else {
+            this.motion.beginFrame(now, frozen, false);
         }
         const e = this.energy.update(this.input.vocal.get(), Math.max(dt, 1 / 60));
         this.hits.advance(T, e, this.still ? 0 : t.rainHit * vocalStrength, NebbiaHits.lifeOf(t.refog, NEBBIA_FIXED.beadHold), this.W, this.H);

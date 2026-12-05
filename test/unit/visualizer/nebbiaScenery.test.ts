@@ -61,9 +61,9 @@ describe('nebbia scenery toggles', () => {
 
     it('reads the snowy street, pairs it with snow glass and runs snow instead of rain', () => {
         expect(normalizeNebbiaTuning({ behind: 'snowNight' }).behind).toBe('snowNight');
-        // 没存过玻璃的雪夜街道配融雪；存过的仍照存的，可以混搭
+        // 风雪街道配融雪（玻璃跟窗外绑定，存着的别的玻璃也重算）
         expect(normalizeNebbiaTuning({ behind: 'snowNight' }).glass).toBe('snow');
-        expect(normalizeNebbiaTuning({ behind: 'snowNight', glass: 'rain' }).glass).toBe('rain');
+        expect(normalizeNebbiaTuning({ behind: 'snowNight', glass: 'rain' }).glass).toBe('snow');
         const snowNight = { ...DEFAULT_NEBBIA_TUNING, behind: 'snowNight' as const };
         expect(nebbiaWindowScene(snowNight.behind)).toBe('snowNight');
         expect(nebbiaWindowScene('night')).toBe('night');
@@ -98,14 +98,21 @@ describe('nebbia scenery toggles', () => {
         expect(day('backdrop', true)).toBe(0);
     });
 
-    it('offers 风雪行车 only on the snowy street, and keeps 疏雨轻车 off it', () => {
+    it('gives each view outside its own beat effect: drizzle ride, snow ride, aqua beat, and drizzle ride for the background', () => {
         const onScreen = (behind: typeof DEFAULT_NEBBIA_TUNING.behind) => (id: string) => nebbiaBeatEffectOnScreen(id,
             collectVisualizerTunings({ nebbiaTuning: { ...DEFAULT_NEBBIA_TUNING, behind } }));
         expect(onScreen('snowNight')(BEAT_EFFECT_IDS.nebbiaSnowRide)).toBe(true);
         expect(onScreen('snowNight')(BEAT_EFFECT_IDS.nebbiaDrizzleRide)).toBe(false);
+        expect(onScreen('snowNight')(BEAT_EFFECT_IDS.nebbiaAquaBeat)).toBe(false);
         expect(onScreen('night')(BEAT_EFFECT_IDS.nebbiaSnowRide)).toBe(false);
         expect(onScreen('night')(BEAT_EFFECT_IDS.nebbiaDrizzleRide)).toBe(true);
+        expect(onScreen('night')(BEAT_EFFECT_IDS.nebbiaAquaBeat)).toBe(false);
         expect(onScreen('aquarium')(BEAT_EFFECT_IDS.nebbiaAquaBeat)).toBe(true);
+        expect(onScreen('aquarium')(BEAT_EFFECT_IDS.nebbiaDrizzleRide)).toBe(false);
+        // 共用背景不画窗外，动感按细雨都市的来
+        expect(onScreen('backdrop')(BEAT_EFFECT_IDS.nebbiaDrizzleRide)).toBe(true);
+        expect(onScreen('backdrop')(BEAT_EFFECT_IDS.nebbiaSnowRide)).toBe(false);
+        expect(onScreen('backdrop')(BEAT_EFFECT_IDS.nebbiaAquaBeat)).toBe(false);
     });
 
     it('keeps the aquarium as a scene of its own, lit from above the water', () => {
@@ -128,14 +135,15 @@ describe('nebbia scenery toggles', () => {
         expect(normalizeNebbiaTuning({ dew: 9, dewSize: 0, dewGlint: -1 })).toMatchObject({ dew: 1.5, dewSize: 0.5, dewGlint: 0 });
     });
 
-    it('keeps the glass apart from the view outside, pairing it by default', () => {
+    it('binds the glass to the view outside, so a stored or imported mismatch comes back as the pair', () => {
         expect(normalizeNebbiaTuning({}).glass).toBe('rain');
-        // 没存过玻璃的旧 tuning 按窗外的默认搭配
         expect(normalizeNebbiaTuning({ behind: 'aquarium' }).glass).toBe('dew');
+        expect(normalizeNebbiaTuning({ behind: 'snowNight' }).glass).toBe('snow');
         expect(normalizeNebbiaTuning({ behind: 'backdrop' }).glass).toBe('rain');
-        // 存过的照存的，可以混搭
-        expect(normalizeNebbiaTuning({ behind: 'aquarium', glass: 'rain' }).glass).toBe('rain');
-        expect(normalizeNebbiaTuning({ behind: 'night', glass: 'dew' }).glass).toBe('dew');
+        // 存过的混搭（旧配置、别处导进来的）也按窗外重算，不单独选
+        expect(normalizeNebbiaTuning({ behind: 'aquarium', glass: 'rain' }).glass).toBe('dew');
+        expect(normalizeNebbiaTuning({ behind: 'night', glass: 'dew' }).glass).toBe('rain');
+        expect(normalizeNebbiaTuning({ behind: 'snowNight', glass: 'rain' }).glass).toBe('snow');
         expect(normalizeNebbiaTuning({ glass: 'mist' }).glass).toBe('rain');
         expect(nebbiaFrameUniforms({ ...DEFAULT_NEBBIA_TUNING, dewGlint: 1.4 }, [0, 0], spot, 800, 600, 0).dewGlint).toBe(1.4);
     });

@@ -7,7 +7,7 @@ import { getVisualizerRegistryEntry } from '../../visualizer/registry';
 import { smartBeatActive } from '../../../services/beatFx/beatEffects';
 import { isLyricSegmentationAiAvailable } from '../../../services/aiText';
 import type { LyricSegmentationActions } from '../playback/createLyricSegmentationActions';
-import { NEBBIA_BEHIND, NEBBIA_GLASS } from '../../visualizer/nebbia/types';
+import { NEBBIA_BEHIND } from '../../visualizer/nebbia/types';
 
 // src/components/app/command-palette-context/buildVisualizerCommandContext.ts
 // The `visualizer` namespace. Almost entirely store-backed: App.tsx used to relay all seven
@@ -33,18 +33,12 @@ export const buildVisualizerCommandContext = (
         setVisualizerBackgroundMode: visualizer.handleSetVisualizerBackgroundMode,
         setMonetBackgroundTuning: visualizer.handleSetMonetBackgroundTuning,
         setLatentBackgroundTuning: visualizer.handleSetLatentBackgroundTuning,
-        // 和雾笺设置面板一样：换窗外不动玻璃；只有切到雪夜街道时顺手配成融雪玻璃（窗上要落雪），换玻璃不动窗外
+        // 和雾笺设置面板一样：换窗外时前面的玻璃跟着换（NEBBIA_GLASS_FOR），玻璃没有单独的命令
         cycleNebbiaBehind: () => {
             const latest = useVisualizerSettingsStore.getState();
             const { behind } = latest.nebbiaTuning;
             const next = NEBBIA_BEHIND[(NEBBIA_BEHIND.indexOf(behind) + 1) % NEBBIA_BEHIND.length];
-            latest.handleSetNebbiaTuning(next === 'snowNight' ? { behind: next, glass: 'snow' } : { behind: next });
-            return next;
-        },
-        cycleNebbiaGlass: () => {
-            const latest = useVisualizerSettingsStore.getState();
-            const next = NEBBIA_GLASS[(NEBBIA_GLASS.indexOf(latest.nebbiaTuning.glass) + 1) % NEBBIA_GLASS.length];
-            latest.handleSetNebbiaTuning({ glass: next });
+            latest.handleSetNebbiaTuning({ behind: next });
             return next;
         },
         toggleVideoLayer: () => {

@@ -671,14 +671,6 @@ exports[`mod tuning keys > are pinned, so a renamed or dropped key is a visible 
       "min": 0,
       "type": "number",
     },
-    "glass": {
-      "options": [
-        "rain",
-        "dew",
-        "snow",
-      ],
-      "type": "choice",
-    },
     "hold": {
       "max": 6,
       "min": 0,

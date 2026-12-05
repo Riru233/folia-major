@@ -241,7 +241,6 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             setMonetBackgroundTuning: vi.fn(),
             setLatentBackgroundTuning: vi.fn(),
             cycleNebbiaBehind: vi.fn(() => 'aquarium' as const),
-            cycleNebbiaGlass: vi.fn(() => 'dew' as const),
             toggleVideoLayer: vi.fn(),
             setSmartBeatMode: vi.fn(),
             toggleSmartBeat: vi.fn(),
@@ -537,7 +536,7 @@ describe('command palette registry', () => {
             .some(entry => entry.command.id === 'playback-clear-queue')).toBe(false);
     });
 
-    it('switches Nebbia\'s window scene and front glass, only while Nebbia is on screen', () => {
+    it('switches Nebbia\'s window scene, only while Nebbia is on screen (the glass and the beat effect follow it)', () => {
         const context = createContext({ visualizer: { visualizerMode: 'nebbia' } });
 
         const [scene] = getCommandPaletteMatches('切换窗外', context);
@@ -546,12 +545,10 @@ describe('command palette registry', () => {
         expect(context.visualizer.cycleNebbiaBehind).toHaveBeenCalled();
         expect(context.shared.setStatusMsg).toHaveBeenCalledWith({ type: 'success', text: 'Outside the window: aquarium' });
 
-        const [glass] = getCommandPaletteMatches('glass style', context);
-        expect(glass.command.id).toBe('visualizer-nebbia-glass-cycle');
-        expect(glass.command.execute(glass.input, context)).toBe(true);
-        expect(context.visualizer.cycleNebbiaGlass).toHaveBeenCalled();
-
+        // 玻璃没有单独的命令：它跟着窗外
         expect(getCommandPaletteMatches('切换玻璃', createContext())
+            .some(entry => entry.command.id === 'visualizer-nebbia-glass-cycle')).toBe(false);
+        expect(getCommandPaletteMatches('玻璃', createContext())
             .some(entry => entry.command.id === 'visualizer-nebbia-glass-cycle')).toBe(false);
     });
 

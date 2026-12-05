@@ -18,7 +18,7 @@ export const nebbiaSeesThrough = (tuning: NebbiaTuning, background: VisualizerBa
 );
 
 /**
- * 窗外选的那套要按哪套着色器画：雪夜街道和雨夜一样走街景（楼群、霓虹、车灯都是同一套，只是雨换成雪），
+ * 窗外选的那套要按哪套着色器画：雪夜街道和细雨都市一样走街景（楼群、霓虹、车灯都是同一套，只是雨换成雪），
  * 共用背景时水珠里也折射街景；透明时水族箱照旧折射水族箱。外壳和着色器预热都用它，别在两处各写一遍。
  */
 export const nebbiaWindowScene = (behind: NebbiaBehind): NebbiaWindowScene => (
@@ -38,16 +38,14 @@ export const nebbiaShowsBackground = (tunings: VisualizerTuningBundle) => (
 );
 
 /**
- * entry.tsx 的 beatEffectOnScreen：「舞潮踏拍」只在窗外选水族箱时算（选了共用背景时窗外不画）；
- * 「疏雨轻车」的雨打在雨窗玻璃上、车只在不画水族箱时颠：画水族箱又是凝露玻璃时两样都没有，不算（不为它分离音轨）；
- * 「风雪行车」只在雪夜街道时算，两条街的颠簸不会同时被两个效果推着走。
- * 播放页透明时透出后面，水珠里折射的还是选的窗外（水族箱照样算），所以不看页面透不透明。
+ * entry.tsx 的 beatEffectOnScreen：动感效果和窗外一一对应——细雨都市（以及共用背景，窗外不画时按细雨都市的动感）是「疏雨轻车」，
+ * 风雪街道是「风雪行车」，梦海流萤是「舞潮踏拍」。玻璃也由窗外绑定（NEBBIA_GLASS_FOR），所以不在这里看玻璃。
+ * 播放页透明时透出后面，水珠里折射的还是选的窗外，因此不看页面透不透明。
  */
 export const nebbiaBeatEffectOnScreen = (effectId: string, tunings: VisualizerTuningBundle) => {
-    const tuning = nebbiaTuning.read(tunings);
-    const aquarium = tuning.behind === 'aquarium';
-    if (effectId === BEAT_EFFECT_IDS.nebbiaAquaBeat) return aquarium;
-    if (effectId === BEAT_EFFECT_IDS.nebbiaSnowRide) return tuning.behind === 'snowNight';
-    if (effectId === BEAT_EFFECT_IDS.nebbiaDrizzleRide) return tuning.behind !== 'snowNight' && (!aquarium || tuning.glass === 'rain');
+    const { behind } = nebbiaTuning.read(tunings);
+    if (effectId === BEAT_EFFECT_IDS.nebbiaAquaBeat) return behind === 'aquarium';
+    if (effectId === BEAT_EFFECT_IDS.nebbiaSnowRide) return behind === 'snowNight';
+    if (effectId === BEAT_EFFECT_IDS.nebbiaDrizzleRide) return behind === 'night' || behind === 'backdrop';
     return true;
 };

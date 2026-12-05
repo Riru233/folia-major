@@ -10,6 +10,7 @@ import { FontTiles, type FontChoice } from './FontTiles';
 import SubtitleOverlayRowsSetting from './SubtitleOverlayRowsSetting';
 import type { StyleDraft } from './useTuningDrafts';
 import type { VisualizerTuningSettings } from '../tuningDefinition';
+import type { VisualizerTuningBundle } from '../tuningRegistry';
 import { FoliumTuningCards, tuningsRegistry } from '@/mods/folium/registries/tunings';
 import { backgroundsRegistry } from '@/mods/folium/registries/backgrounds';
 import { useFoliumRegistryEntries } from '@/mods/runtime/registry';
@@ -272,6 +273,9 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
         onSliderPointerDown,
         onSliderCommit,
     });
+    // 动感效果按当前 tuning 只留画得出来的那几个（definition.ts 的 beatEffectOnScreen）；预览里页面不算透明
+    const beatEffectOnScreen = visualizerEntry.beatEffectOnScreen;
+    const shownBeatTunings = { [visualizerMode]: styleDraft.tuning } as VisualizerTuningBundle;
 
     return (
         <>
@@ -300,13 +304,14 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
                             )}
                             {/* The style's own options: kit groups, stacked as they come. */}
                             <div key={visualizerMode} className="st-page-in">
-                                {/* Its 智能动感模式 effects, each named, switched and scaled on its own. */}
+                                {/* Its 智能动感模式 effects, each named, switched and scaled on its own; a mode whose effects draw only with some tunings (雾笺的窗外) lists just those. */}
                                 <BeatEffectsGroup
                                     t={t}
                                     effects={visualizerEntry.beatEffects}
                                     onSliderPointerDown={onSliderPointerDown}
                                     onSliderCommit={onSliderCommit}
                                     onOpenSmartBeat={() => onSectionChange('global')}
+                                    onScreen={beatEffectOnScreen ? id => beatEffectOnScreen(id, shownBeatTunings, false) : undefined}
                                 />
                                 {stylePanel}
                                 {/* Folium tunings other mods registered for this mode (registries.tunings): cards of the mods' own make. */}
