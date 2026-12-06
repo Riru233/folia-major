@@ -1,6 +1,19 @@
 param()
 $ErrorActionPreference = 'Stop'
 
+# VS Code's C# Dev Kit injects its design-time ProjectData targets into every MSBuild
+# process via the environment. Its task assembly needs .NET 10 and fails to load on
+# this project's MSBuild (MSB4062). A packaging build does not need IDE project data.
+foreach ($name in @(
+    'CustomAfterMicrosoftCommonTargets',
+    'CustomAfterMicrosoftCommonCrossTargetingTargets',
+    'CSDEVKIT_PROJECTDATA_TASKS_ASSEMBLY',
+    'EnableProjectDataOnBuild',
+    'EnableProjectDataInProjectFolder'
+)) {
+    [Environment]::SetEnvironmentVariable($name, $null)
+}
+
 # Build on Windows with Visual Studio/MSBuild. Only SDK/loader assemblies are shipped, not a browser runtime.
 if ($env:OS -ne 'Windows_NT') { throw 'Build this companion on Windows.' }
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../../..'))
