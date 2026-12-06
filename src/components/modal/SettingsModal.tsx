@@ -1327,7 +1327,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         className="relative min-h-0 min-w-0 flex-1"
                         style={{ backgroundColor: isDaylight ? '#fff' : '#000' }}
                     >
-                        <div ref={pageHeadRef} className="pointer-events-none absolute inset-x-0 top-0 z-30">
+                        <div ref={pageHeadRef} className="pointer-events-none absolute inset-x-0 top-0 z-80">
                             {/* 渐进模糊在 PageHeader 的 <header> 里面，是顶栏自己的背景。 */}
                             <div className="pointer-events-auto relative">
                                 <PageHeader
