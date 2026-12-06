@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useSettingsKitTheme } from '../kit';
 
 // src/components/modal/settings/navigation/SettingsSearchField.tsx
 // 设置的搜索框：宽屏时在侧栏顶端，紧凑档时在顶栏的菜单按钮右边，两处共用这一个受控输入框。
@@ -21,6 +22,7 @@ export const SettingsSearchField: React.FC<SettingsSearchFieldProps> = ({
     className = '',
 }) => {
     const { t } = useTranslation();
+    const { isDaylight } = useSettingsKitTheme();
 
     const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
         if (event.key === 'Enter') {
@@ -45,8 +47,11 @@ export const SettingsSearchField: React.FC<SettingsSearchFieldProps> = ({
             data-glass
             data-glass-light
             data-glass-jelly
-            className={`flex h-8 items-center gap-2 rounded-full border border-transparent bg-[var(--st-fill)] px-3 text-[color:var(--st-t3)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors focus-within:border-[var(--st-line2)] ${className}`}
+            className={`flex h-8 items-center gap-2 rounded-full border border-transparent px-3 text-[color:var(--st-t3)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors focus-within:border-[var(--st-line2)] ${className}`}
             style={{
+                backgroundColor: isDaylight
+                    ? 'rgba(215,215,215,0.42)'
+                    : 'rgba(40, 40, 40, 0.42)',
                 outline: '1px solid rgba(35,35,35,0.3)',
                 boxShadow: '0px 8px 16px rgba(40,40,40,0.2)'
             }}
