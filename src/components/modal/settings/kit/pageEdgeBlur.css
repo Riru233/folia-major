@@ -32,14 +32,14 @@
 
 /* 下 */
 .mask-b-from-70-to-100 {
-    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 70%, rgba(0, 0, 0, 0) 100%);
-    backdrop-filter: blur(0.8px);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 70%, rgba(0, 0, 0, 1) 100%);
+    backdrop-filter: blur(1px);
 }
 
 /* 中 */
 .mask-b-from-50-to-75 {
-    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 50%, rgba(0, 0, 0, 0) 75%);
-    backdrop-filter: blur(2px);
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 50%, rgba(0, 0, 0, 0.3) 75%);
+    backdrop-filter: blur(4px);
 }
 
 /* 上 */
