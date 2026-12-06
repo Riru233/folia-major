@@ -914,10 +914,11 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                             一级组仍由左侧竖栏切换，两边不重复。没有二级页签的组整块不画。 */}
                                 {USE_HEADER_PILL && headerPillTabs.length > 0 && (
                                     <motion.div
-                                        // 紧凑档里页签胶囊脱离左边那一组、居到整条页头中间（左右两组按钮仍各贴一边）：
-                                        // 按自身宽度居中，换页签、加页签时都不会偏。尺寸与桌面档一致（不做 scale-90 的缩小）。
+                                        // 紧凑档里页签胶囊靠左、贴在竖栏那颗设置按钮的右边（设置钮 right=15+40=55px，
+                                        // 这里对齐页头 pl-[80px] 的内容起点），不再居中。仍是 absolute 脱离文档流，
+                                        // 免得被页头两列的宽度挤到右边的搜索钮上。尺寸与桌面档一致（不做 scale-90 缩小）。
                                         className={`origin-center rounded-full ${isCompact
-                                            ? 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'
+                                            ? 'absolute left-[80px] top-1/2 -translate-y-1/2'
                                             : 'relative scale-90 md:scale-100 mt-[5px] ml-[10px] -inset-1'}`}
                                         // 容器宽度不跟着按钮集合瞬间跳变：改成读 useHomeTabThumb 测出的内容宽度
                                         // 弹簧，大类切换（在线四页 / 本地三页 / Folia 两页）时平滑伸缩。轨道按钮
