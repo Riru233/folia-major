@@ -3176,6 +3176,8 @@ export default {
     "updateCheckDisabled": "已关闭",
     "updateChecking": "检查中",
     "updateAvailable": "发现新版本",
+    "updateFutureVersion": "未来版本/测试版",
+    "futureVersionNotice": "当前版本 v{{version}} 高于云端发布的版本，属于未来版本/测试版，暂不提供更新。",
     "updateLatest": "已是最新",
     "updateCheckFailed": "检查失败",
     "updateUnsupported": "不可用",

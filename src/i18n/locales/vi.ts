@@ -3175,6 +3175,8 @@ export default {
     "updateCheckDisabled": "Đã tắt",
     "updateChecking": "Đang kiểm tra",
     "updateAvailable": "Có phiên bản mới",
+    "updateFutureVersion": "Bản tương lai/thử nghiệm",
+    "futureVersionNotice": "Phiên bản này (v{{version}}) mới hơn bản phát hành trên cloud, nên là bản tương lai/thử nghiệm và không có bản cập nhật để tải.",
     "updateLatest": "Đã là mới nhất",
     "updateCheckFailed": "Kiểm tra thất bại",
     "updateUnsupported": "Không khả dụng",

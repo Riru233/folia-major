@@ -56,14 +56,14 @@ function resolveReleaseChannel(version, declaredChannel) {
   return RELEASE_CHANNELS.realeco;
 }
 
-function getReleaseUrl(channel, version, releasesUrl) {
+function getReleaseUrl(channel, version, releasesUrl, tagPrefix = 'v') {
   const release = resolveReleaseChannel(version, channel);
   if (release.rollingReleaseTag) {
     return `${releasesUrl}/tag/${release.rollingReleaseTag}`;
   }
 
   const normalizedVersion = typeof version === 'string' ? version.trim().replace(/^v/i, '') : '';
-  return normalizedVersion ? `${releasesUrl}/tag/v${normalizedVersion}` : releasesUrl;
+  return normalizedVersion ? `${releasesUrl}/tag/${tagPrefix}${normalizedVersion}` : releasesUrl;
 }
 
 // Builds a provider configuration that can read rolling prerelease assets without GitHub's release-feed selection.
@@ -89,7 +89,7 @@ function getUpdateProviderConfig(releaseChannel, github) {
   };
 }
 
-function getUpdateDiscoveryConfig(releaseChannel, github) {
+function getUpdateDiscoveryConfig(releaseChannel, github, tag = null) {
   if (!releaseChannel?.updateEnabled) {
     return null;
   }
@@ -101,9 +101,28 @@ function getUpdateDiscoveryConfig(releaseChannel, github) {
     };
   }
 
+  // A Deluxe release is a prerelease tagged dx-A.B.C, which GitHub's latest path skips. Once the tag
+  // is known, read that release's metadata directly; without one, keep the upstream latest path.
+  const metadataPath = tag
+    ? `download/${tag}/${releaseChannel.updaterChannel}.yml`
+    : `latest/download/${releaseChannel.updaterChannel}.yml`;
   return {
     format: 'yaml',
-    url: `https://github.com/${github.owner}/${github.repo}/releases/latest/download/${releaseChannel.updaterChannel}.yml`,
+    url: `https://github.com/${github.owner}/${github.repo}/releases/${metadataPath}`,
+  };
+}
+
+// electron-updater cannot read a prerelease through the GitHub provider. For a known dx tag, treat
+// that release's assets as a generic feed the same way the rolling channels do.
+function getDeluxeProviderConfig(releaseChannel, github, tag) {
+  if (!releaseChannel?.updateEnabled || !tag) {
+    return null;
+  }
+  return {
+    provider: 'generic',
+    url: `https://github.com/${github.owner}/${github.repo}/releases/download/${tag}/`,
+    channel: releaseChannel.updaterChannel,
+    useMultipleRangeRequest: false,
   };
 }
 
@@ -163,6 +182,7 @@ function parseUpdateMetadataVersion(text) {
 module.exports = {
   RELEASE_CHANNELS,
   compareVersions,
+  getDeluxeProviderConfig,
   getReleaseUrl,
   getUpdateDiscoveryConfig,
   getUpdateProviderConfig,

@@ -328,6 +328,7 @@ declare global {
     | 'idle'
     | 'checking'
     | 'available'
+    | 'future'
     | 'latest'
     | 'error'
     | 'downloading'
@@ -346,6 +347,9 @@ declare global {
     autoUpdateSupportReason?: 'system' | 'channel' | null;
     currentVersion: string;
     availableVersion: string | null;
+    /** Newest dx-A.B.C release on Riru233/folia-major; a local build ahead of it is a test build. */
+    remoteVersion?: string | null;
+    remoteTag?: string | null;
     updateUrl: string | null;
     error: string | null;
     lastCheckedAt: number | null;

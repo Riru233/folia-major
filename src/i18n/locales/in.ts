@@ -3176,6 +3176,8 @@ export default {
     "updateCheckDisabled": "Dinonaktifkan",
     "updateChecking": "Memeriksa",
     "updateAvailable": "Ditemukan versi baru",
+    "updateFutureVersion": "Build masa depan/uji",
+    "futureVersionNotice": "Versi ini (v{{version}}) lebih baru daripada rilis di cloud, sehingga merupakan build masa depan/uji dan pembaruan tidak ditawarkan.",
     "updateLatest": "Terbaru",
     "updateCheckFailed": "Pemeriksaan gagal",
     "updateUnsupported": "Tidak tersedia",

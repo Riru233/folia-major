@@ -1004,6 +1004,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             return t('options.updateChecking') || 'Checking...';
         }
 
+        if (updateStatus?.status === 'future') {
+            return `${t('options.updateFutureVersion') || 'Future build'} v${updateStatus.remoteVersion || updateStatus.currentVersion}`;
+        }
+
         if (updateStatus?.availableVersion) {
             return `${t('options.updateAvailable') || 'Found'} v${updateStatus.availableVersion}`;
         }

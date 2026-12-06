@@ -9,6 +9,11 @@
 // fork 的 Actions 里 GITHUB_REPOSITORY 是 fork 自己，本地构建根本没有 GITHUB_ACTIONS。
 export const OFFICIAL_BUILD_REPO = 'chthollyphile/folia-major';
 
+// Deluxe 分支自己的官方构建来源：Riru233/folia-major 的 deluxe 分支 CI。
+// 仓库和分支要同时命中；任一项不符都按非官方处理。
+export const DELUXE_BUILD_REPO = 'Riru233/folia-major';
+export const DELUXE_BUILD_REF = 'refs/heads/deluxe';
+
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const COMMIT_PATTERN = /^[0-9a-f]{7,40}$/i;
 
@@ -54,8 +59,8 @@ export function normalizeBuildCommit(commitHash) {
 // 构建类别：
 // - self-hosted：文档里给出的自部署方式——Docker 镜像（gateway.Dockerfile 设了 APP_RELEASE_CHANNEL=docker，
 //   官方 CI 推的镜像也算，因为服务是用户自己托管的）、Vercel、Cloudflare（Pages / Workers Builds）；
-// - official：本仓库 GitHub Actions 构建的（桌面版 release、nightly、canary）；
-// - unofficial：其余一切——fork 的 CI、本地构建、他人打包。
+// - official：上游仓库的 GitHub Actions，或 Riru233/folia-major 的 deluxe 分支 CI；
+// - unofficial：其余一切——其他分支/仓库的 CI、本地构建、他人打包。
 // host 是自部署平台（docker / vercel / cloudflare），其他类别为 null。
 // 环境变量能被手动伪造，这个标记防的是「别人打包后把问题反馈到本仓库」，不是防恶意冒充。
 export function resolveBuildKind(env) {
@@ -65,7 +70,17 @@ export function resolveBuildKind(env) {
   if (env.GITHUB_ACTIONS === 'true' && String(env.GITHUB_REPOSITORY ?? '').trim() === OFFICIAL_BUILD_REPO) {
     return { kind: 'official', host: null };
   }
+  if (isDeluxeCiBuild(env)) {
+    return { kind: 'official', host: null };
+  }
   return { kind: 'unofficial', host: null };
+}
+
+function isDeluxeCiBuild(env) {
+  if (env.GITHUB_ACTIONS !== 'true') return false;
+  const repo = String(env.GITHUB_REPOSITORY ?? '').trim().toLowerCase();
+  const ref = String(env.GITHUB_REF ?? '').trim().toLowerCase();
+  return repo === DELUXE_BUILD_REPO.toLowerCase() && ref === DELUXE_BUILD_REF;
 }
 
 // 开发服务器专用的构建类别覆盖：FOLIA_DEV_BUILD_KIND=official|self-hosted|unofficial，只在 vite serve 下生效。

@@ -62,6 +62,16 @@ describe('resolveBuildKind', () => {
         expect(resolveBuildKind(upstreamCi)).toEqual({ kind: 'official', host: null });
     });
 
+    it('also treats Riru233/folia-major deluxe-branch CI as official, but only with both fields matching', () => {
+        const deluxeCi = { GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'Riru233/folia-major', GITHUB_REF: 'refs/heads/deluxe' };
+        expect(resolveBuildKind(deluxeCi)).toEqual({ kind: 'official', host: null });
+        expect(resolveBuildKind({ ...deluxeCi, GITHUB_REPOSITORY: 'Riru233/folia-major-fork' }).kind).toBe('unofficial');
+        expect(resolveBuildKind({ ...deluxeCi, GITHUB_REF: 'refs/heads/main' }).kind).toBe('unofficial');
+        expect(resolveBuildKind({ ...deluxeCi, GITHUB_REF: 'refs/tags/dx-27.0.1' }).kind).toBe('unofficial');
+        expect(resolveBuildKind({ ...deluxeCi, GITHUB_ACTIONS: 'false' }).kind).toBe('unofficial');
+        expect(resolveBuildKind({ GITHUB_REPOSITORY: 'Riru233/folia-major', GITHUB_REF: 'refs/heads/deluxe' }).kind).toBe('unofficial');
+    });
+
     it('treats the documented deployments as self-hosted, including official Docker images', () => {
         expect(resolveBuildKind({ ...upstreamCi, APP_RELEASE_CHANNEL: 'docker' })).toEqual({ kind: 'self-hosted', host: 'docker' });
         expect(resolveBuildKind({ APP_RELEASE_CHANNEL: 'docker' })).toEqual({ kind: 'self-hosted', host: 'docker' });

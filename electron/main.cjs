@@ -88,12 +88,13 @@ const { createLyricApi } = require('./lyricApi.cjs');
 const { createBilibiliApi, setupBilibiliMediaAccess, BILIBILI_STREAM_SCHEME } = require('./bilibili.cjs');
 const { createLocalCoverAssetStore, getLocalCoverAssetDirectory } = require('./localCoverAssets.cjs');
 const {
-  compareVersions,
+  getDeluxeProviderConfig,
   getReleaseUrl,
   getUpdateDiscoveryConfig,
   getUpdateProviderConfig,
   resolveReleaseChannel,
 } = require('./updateChannels.cjs');
+const { compareCoreVersions, fetchNewestDeluxeRelease } = require('./deluxeReleases.cjs');
 const { discoverUpdateVersion, settleWithin } = require('./updateCheckMirrors.cjs');
 const { createUpdateDownloadPhase } = require('./updateDownloadPhase.cjs');
 const { createSourcePruneLimit, resolveCacheLimit, selectEvictions, sourceCacheEntries, sourceCacheEntryOf } = require('./audioCachePrune.cjs');
@@ -2707,9 +2708,9 @@ const MOD_SYSTEM_ENABLED_SETTING_KEY = 'MOD_SYSTEM_ENABLED';
 const DEFAULT_STAGE_API_PORT = 32107;
 const DEFAULT_OBS_BROWSER_SOURCE_PORT = 32108;
 const DEFAULT_LYRIC_API_PORT = 32109;
-const FOLIA_RELEASES_URL = 'https://github.com/chthollyphile/folia-major/releases';
+const FOLIA_RELEASES_URL = 'https://github.com/Riru233/folia-major/releases';
 const FOLIA_GITHUB_REPOSITORY = {
-  owner: 'chthollyphile',
+  owner: 'Riru233',
   repo: 'folia-major',
 };
 const WINDOWS_APP_USER_MODEL_ID = 'top.izuna.foliamajor';
@@ -4120,6 +4121,9 @@ const updateState = {
   status: 'idle',
   currentVersion: normalizeVersion(app.getVersion()),
   availableVersion: null,
+  // newest dx-A.B.C release on Riru233/folia-major, used for the A/B/C comparison below.
+  remoteVersion: null,
+  remoteTag: null,
   updateUrl: FOLIA_RELEASES_URL,
   error: null,
   lastCheckedAt: null,
@@ -4133,11 +4137,19 @@ const updateState = {
 };
 
 function getUpdateStatus() {
-  const availableVersion = updateState.availableVersion;
   const isDevPreview = isDevUpdatePreviewEnabled();
+  // A local build ahead of the published release is not an update: report it as a future/test build
+  // and never offer its own version as something to download.
+  const verdictStatus = updateState.status !== 'disabled' && updateState.status !== 'unsupported';
+  const localAhead = verdictStatus && Boolean(updateState.remoteVersion)
+    && compareCoreVersions(app.getVersion(), updateState.remoteVersion) > 0;
+  const availableVersion = localAhead ? null : updateState.availableVersion;
+  const seenVersion = availableVersion || (localAhead ? updateState.remoteVersion : null);
 
   return {
     ...updateState,
+    status: localAhead ? 'future' : updateState.status,
+    availableVersion,
     supported: isDevPreview || isAutoUpdaterSupported(),
     updateCheckSupported: isDevPreview || isUpdateCheckSupported(),
     updateCheckSupportReason: isDevPreview ? null : getUpdateCheckSupportReason(),
@@ -4148,8 +4160,8 @@ function getUpdateStatus() {
     autoUpdateSupportReason: isDevPreview ? null : getAutoUpdateSupportReason(),
     lastSeenVersion: store.get(LAST_SEEN_UPDATE_VERSION_SETTING_KEY) || null,
     updateSeen: Boolean(
-      availableVersion &&
-      store.get(LAST_SEEN_UPDATE_VERSION_SETTING_KEY) === availableVersion
+      seenVersion &&
+      store.get(LAST_SEEN_UPDATE_VERSION_SETTING_KEY) === seenVersion
     ),
   };
 }
@@ -4215,7 +4227,7 @@ function setupAutoUpdater() {
     setUpdateState({
       status: 'available',
       availableVersion: version || null,
-      updateUrl: getReleaseUrl(getCurrentReleaseChannel().id, version, FOLIA_RELEASES_URL),
+      updateUrl: getReleaseUrl(getCurrentReleaseChannel().id, version, FOLIA_RELEASES_URL, 'dx-'),
       error: null,
       lastCheckedAt: Date.now(),
       downloadProgress: null,
@@ -4292,12 +4304,13 @@ function runUpdaterCheck(updater) {
   return settleWithin(check, UPDATER_CHECK_TIMEOUT_MS, 'GitHub update check timed out.');
 }
 
-function configureAutoUpdaterChannel(updater) {
+function configureAutoUpdaterChannel(updater, tag = updateState.remoteTag) {
   const releaseChannel = getCurrentReleaseChannel();
   updater.channel = releaseChannel.updaterChannel;
   updater.allowPrerelease = releaseChannel.allowPrerelease;
 
-  const providerConfig = getUpdateProviderConfig(releaseChannel, FOLIA_GITHUB_REPOSITORY);
+  const providerConfig = getDeluxeProviderConfig(releaseChannel, FOLIA_GITHUB_REPOSITORY, tag)
+    || getUpdateProviderConfig(releaseChannel, FOLIA_GITHUB_REPOSITORY);
   if (providerConfig) {
     updater.setFeedURL(providerConfig);
   }
@@ -4369,13 +4382,39 @@ async function downloadAvailableUpdate() {
   return getUpdateStatus();
 }
 
+// Reads the newest dx-A.B.C release from Riru233/folia-major. Pre-releases are included here, unlike
+// GitHub's latest path, so a pre-release dx tag is still a valid update target. Returns null on any
+// failure: the caller then falls back to the existing metadata/mirror check.
+async function readDeluxeRelease() {
+  try {
+    const ses = session.fromPartition('folia-update-check');
+    await ses.setProxy({ mode: 'system' });
+    await ses.forceReloadProxyConfig();
+    return await settleWithin(fetchNewestDeluxeRelease({
+      fetchJson: async (url, signal) => {
+        const response = await ses.fetch(url, {
+          headers: { Accept: 'application/vnd.github+json', 'User-Agent': `Folia/${app.getVersion()}` },
+          signal,
+        });
+        if (!response.ok) {
+          throw new Error(`GitHub releases request failed: ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+      },
+    }), UPDATER_CHECK_TIMEOUT_MS, 'Deluxe releases check timed out.');
+  } catch (error) {
+    console.warn('[Updater] could not read Deluxe releases', error);
+    return null;
+  }
+}
+
 async function checkForUpdates({ manual = false } = {}) {
   if (isDevUpdatePreviewEnabled()) {
     const availableVersion = getDevUpdatePreviewVersion();
     setUpdateState({
       status: 'available',
       availableVersion,
-      updateUrl: getReleaseUrl(getCurrentReleaseChannel().id, availableVersion, FOLIA_RELEASES_URL),
+      updateUrl: getReleaseUrl(getCurrentReleaseChannel().id, availableVersion, FOLIA_RELEASES_URL, 'dx-'),
       error: null,
       lastCheckedAt: Date.now(),
       downloadProgress: null,
@@ -4397,6 +4436,68 @@ async function checkForUpdates({ manual = false } = {}) {
 
   if (!isPackagedUpdateRuntime()) {
     setUpdateState({ status: 'idle', error: null, downloadProgress: null });
+    return getUpdateStatus();
+  }
+
+  const deluxeRelease = await readDeluxeRelease();
+  if (deluxeRelease) {
+    const releaseUrl = `${FOLIA_RELEASES_URL}/tag/${deluxeRelease.tag}`;
+    const relation = compareCoreVersions(app.getVersion(), deluxeRelease.version);
+    if (relation > 0) {
+      setUpdateState({
+        status: 'future',
+        availableVersion: null,
+        remoteVersion: deluxeRelease.version,
+        remoteTag: deluxeRelease.tag,
+        updateUrl: releaseUrl,
+        error: null,
+        lastCheckedAt: Date.now(),
+        downloadProgress: null,
+        checkedVia: 'github',
+        githubFailed: false,
+      });
+      return getUpdateStatus();
+    }
+
+    if (relation === 0) {
+      setUpdateState({
+        status: 'latest',
+        availableVersion: null,
+        remoteVersion: deluxeRelease.version,
+        remoteTag: deluxeRelease.tag,
+        updateUrl: releaseUrl,
+        error: null,
+        lastCheckedAt: Date.now(),
+        downloadProgress: null,
+        checkedVia: 'github',
+        githubFailed: false,
+      });
+      return getUpdateStatus();
+    }
+
+    const updater = isAutoUpdaterSupported() ? ensureAutoUpdater() : null;
+    if (updater) {
+      configureAutoUpdaterChannel(updater, deluxeRelease.tag);
+      updater.autoDownload = getAutoUpdateEnabled();
+      try {
+        await runUpdaterCheck(updater);
+      } catch (error) {
+        // The release page is still usable when its installer assets cannot be read.
+        console.warn('[Updater] Deluxe installer metadata unreachable', error);
+      }
+    }
+    setUpdateState({
+      status: 'available',
+      availableVersion: deluxeRelease.version,
+      remoteVersion: deluxeRelease.version,
+      remoteTag: deluxeRelease.tag,
+      updateUrl: releaseUrl,
+      error: null,
+      lastCheckedAt: Date.now(),
+      downloadProgress: null,
+      checkedVia: 'github',
+      githubFailed: false,
+    });
     return getUpdateStatus();
   }
 
@@ -4442,7 +4543,7 @@ async function readUpdateMetadataText(url, signal) {
 // cannot be read. `githubError` says the updater has just failed to read GitHub, which is not tried again.
 async function checkForManualUpdateAvailability({ githubError = null } = {}) {
   const releaseChannel = getCurrentReleaseChannel();
-  const discovery = getUpdateDiscoveryConfig(releaseChannel, FOLIA_GITHUB_REPOSITORY);
+  const discovery = getUpdateDiscoveryConfig(releaseChannel, FOLIA_GITHUB_REPOSITORY, updateState.remoteTag);
   if (!discovery) {
     setUpdateState({ status: 'unsupported', error: null, availableVersion: null, downloadProgress: null });
     return getUpdateStatus();
@@ -4467,12 +4568,15 @@ async function checkForManualUpdateAvailability({ githubError = null } = {}) {
     return getUpdateStatus();
   }
 
-  const hasUpdate = compareVersions(found.version, app.getVersion()) > 0;
+  const relation = compareCoreVersions(app.getVersion(), found.version);
+  const hasUpdate = relation < 0;
   setUpdateState({
-    status: hasUpdate ? 'available' : 'latest',
+    status: hasUpdate ? 'available' : relation > 0 ? 'future' : 'latest',
     availableVersion: hasUpdate ? found.version : null,
+    remoteVersion: found.version,
+    remoteTag: updateState.remoteTag,
     updateUrl: hasUpdate
-      ? getReleaseUrl(releaseChannel.id, found.version, FOLIA_RELEASES_URL)
+      ? getReleaseUrl(releaseChannel.id, found.version, FOLIA_RELEASES_URL, 'dx-')
       : FOLIA_RELEASES_URL,
     error: null,
     lastCheckedAt: Date.now(),
@@ -4485,7 +4589,9 @@ async function checkForManualUpdateAvailability({ githubError = null } = {}) {
 }
 
 function markUpdateSeen(version) {
-  const normalizedVersion = normalizeVersion(version || updateState.availableVersion);
+  const seen = version || updateState.availableVersion
+    || (updateState.status === 'future' ? updateState.remoteVersion : null);
+  const normalizedVersion = normalizeVersion(seen);
 
   if (normalizedVersion) {
     store.set(LAST_SEEN_UPDATE_VERSION_SETTING_KEY, normalizedVersion);
@@ -4498,7 +4604,7 @@ function markUpdateSeen(version) {
 async function openUpdateReleasePage(version) {
   const normalizedVersion = normalizeVersion(version || updateState.availableVersion);
   const url = normalizedVersion
-    ? getReleaseUrl(getCurrentReleaseChannel().id, normalizedVersion, FOLIA_RELEASES_URL)
+    ? getReleaseUrl(getCurrentReleaseChannel().id, normalizedVersion, FOLIA_RELEASES_URL, 'dx-')
     : updateState.updateUrl || FOLIA_RELEASES_URL;
 
   await shell.openExternal(url);

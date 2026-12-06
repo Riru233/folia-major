@@ -3177,6 +3177,8 @@ export default {
     "updateCheckDisabled": "Disabled",
     "updateChecking": "Checking",
     "updateAvailable": "Found new version",
+    "updateFutureVersion": "Future/test build",
+    "futureVersionNotice": "This build (v{{version}}) is newer than the published release, so it is a future/test build and no update is offered.",
     "updateLatest": "Up to date",
     "updateCheckFailed": "Check failed",
     "updateUnsupported": "Unavailable",

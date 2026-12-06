@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const {
     compareVersions,
+    getDeluxeProviderConfig,
     getReleaseUrl,
     getUpdateDiscoveryConfig,
     getUpdateProviderConfig,
@@ -11,7 +12,12 @@ const {
     resolveReleaseChannel,
 } = require('../../../electron/updateChannels.cjs') as {
     compareVersions: (left: string, right: string) => number;
-    getReleaseUrl: (channel: string | null, version: string, releasesUrl: string) => string;
+    getDeluxeProviderConfig: (
+        releaseChannel: { updaterChannel: string | null; updateEnabled: boolean },
+        github: { owner: string; repo: string },
+        tag: string | null,
+    ) => Record<string, unknown> | null;
+    getReleaseUrl: (channel: string | null, version: string, releasesUrl: string, tagPrefix?: string) => string;
     getUpdateProviderConfig: (
         releaseChannel: {
             updaterChannel: string | null;
@@ -27,6 +33,7 @@ const {
             rollingReleaseTag: string | null;
         },
         github: { owner: string; repo: string },
+        tag?: string | null,
     ) => { format: string; url: string } | null;
     parseUpdateMetadataVersion: (text: string) => string;
     resolveReleaseChannel: (version: string, declaredChannel?: string | null) => {
@@ -102,6 +109,25 @@ describe('release update channels', () => {
         expect(getUpdateDiscoveryConfig(resolveReleaseChannel('0.7.4-beta.1', 'limo'), github)).toEqual({
             format: 'yaml',
             url: 'https://github.com/chthollyphile/folia-major/releases/download/limo/beta.yml',
+        });
+    });
+
+    it('builds dx-tagged release links, installer feeds and discovery URLs', () => {
+        const releasesUrl = 'https://github.com/Riru233/folia-major/releases';
+        const github = { owner: 'Riru233', repo: 'folia-major' };
+        const stable = resolveReleaseChannel('27.0.1', 'realeco');
+
+        expect(getReleaseUrl('realeco', '27.0.1', releasesUrl, 'dx-')).toBe(`${releasesUrl}/tag/dx-27.0.1`);
+        expect(getDeluxeProviderConfig(stable, github, 'dx-27.0.1')).toEqual({
+            provider: 'generic',
+            url: 'https://github.com/Riru233/folia-major/releases/download/dx-27.0.1/',
+            channel: 'latest',
+            useMultipleRangeRequest: false,
+        });
+        expect(getDeluxeProviderConfig(stable, github, null)).toBeNull();
+        expect(getUpdateDiscoveryConfig(stable, github, 'dx-27.0.1')).toEqual({
+            format: 'yaml',
+            url: 'https://github.com/Riru233/folia-major/releases/download/dx-27.0.1/latest.yml',
         });
     });
 
