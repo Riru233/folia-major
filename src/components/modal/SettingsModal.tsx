@@ -1281,8 +1281,6 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     style={{
                         ...settingsTokens(isDaylight, theme),
                         ...kitMotionTokens(reducedKitMotion),
-                        borderTop: isDaylight ? '1px solid rgba(255,255,255,0.55)' : '1px solid rgba(255,255,255,0.16)',
-                        borderBottom: isDaylight ? '1px solid rgba(255,255,255,0.55)' : '1px solid rgba(255,255,255,0.16)',
                         outline: '1px solid rgba(35,35,35,0.28)',
                     }}
                     onClick={(event) => event.stopPropagation()}

@@ -51,12 +51,6 @@ const HomeLoginPanel: React.FC<HomeLoginPanelProps> = ({ account }) => {
                 onClick={event => openLoginWindow(ranOut ? activeProviderId : null, event.currentTarget)}
                 className="login-rise st-t-fast mt-7 inline-flex h-12 w-30 items-center gap-2.5 rounded-full bg-[var(--st-accent)]/20 pl-2.5 pr-[22px] text-[15px] font-semibold text-[color:var(--st-on-accent)] transition-[opacity,transform] hover:opacity-90 active:scale-[0.98]"
                 style={{ animationDelay: '80ms', '--login-edge': 'var(--st-accent)',
-                  borderTop: isDaylight
-                    ? "1px solid #fff6"
-                    : "1px solid #fff5",
-                  borderBottom: isDaylight
-                    ? "1px solid #fff6"
-                    : "1px solid #fff5",
                   outline: "1px solid color-mix(#fff3 80%,var(--st-accent))",
                   boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
                  } as React.CSSProperties}

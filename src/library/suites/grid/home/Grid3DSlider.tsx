@@ -981,7 +981,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                                 onClick={action.onClick}
                                                 disabled={action.disabled}
                                                 title={action.title}
-                            className={`flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${isDaylight ? "border-y border-black/[0.08] bg-[#fff4]" : "border-y border-white/[0.12] bg-[#0004]"} outline outline-1 outline-[rgba(35,35,35,0.3)] shadow-[0px_8px_16px_rgba(40,40,40,0.2)]  ${
+                            className={`flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 outline outline-1 outline-[rgba(35,35,35,0.3)] shadow-[0px_8px_16px_rgba(40,40,40,0.2)]  ${
                             action.active ? chrome.strongText : chrome.softText
                             }`}
                                             >
@@ -1096,13 +1096,6 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                             backgroundColor: isDaylight
                                                 ? "rgba(255,255,255,0.4)"
                                                 : "rgba(0,0,0,0.4)",
-                                            borderTop: isDaylight
-                                                ? "1px solid #fff6"
-                                                : "1px solid #fff5",
-                                            borderBottom: isDaylight
-                                                ? "1px solid #fff6"
-                                                : "1px solid #fff5",
-                                            
                                             outline: "1px solid rgba(35,35,35,0.3)",
                                             color: 'var(--text-primary)',
                                             // theme-polaroid-card 自带 transition: all，会把逐帧改的尺寸也一起缓动，

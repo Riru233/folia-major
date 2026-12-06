@@ -171,12 +171,6 @@ export const LocalGrid3DView: React.FC<LocalGrid3DViewProps> = ({
                 <button
                     data-glass data-glass-light data-glass-jelly
                     style={{
-                        borderTop: isDaylight
-                            ? '1px solid rgba(0,0,0,0.08)'
-                            : '1px solid rgba(255,255,255,0.12)',
-                        borderBottom: isDaylight
-                            ? '1px solid rgba(0,0,0,0.08)'
-                            : '1px solid rgba(255,255,255,0.12)',
                         outline: '1px solid rgba(35,35,35,0.3)',
                         color: isDaylight ? '#111' : '#fffa',
                     }}

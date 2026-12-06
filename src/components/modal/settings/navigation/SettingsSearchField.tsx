@@ -47,8 +47,6 @@ export const SettingsSearchField: React.FC<SettingsSearchFieldProps> = ({
             data-glass-jelly
             className={`flex h-8 items-center gap-2 rounded-full border border-transparent bg-[var(--st-fill)] px-3 text-[color:var(--st-t3)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors focus-within:border-[var(--st-line2)] ${className}`}
             style={{
-                borderTop: '1px solid #fff6',
-                borderBottom: '1px solid #fff6',
                 outline: '1px solid rgba(35,35,35,0.3)',
                 boxShadow: '0px 8px 16px rgba(40,40,40,0.2)'
             }}

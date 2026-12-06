@@ -363,8 +363,6 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     // 与页头那颗玻璃同一套底色、描边与阴影。
     const glassStyle: React.CSSProperties = {
         backgroundColor: isDaylight ? 'rgba(215,215,215,0.42)' : 'rgba(40, 40, 40, 0.42)',
-        borderTop: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
-        borderBottom: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
         outline: '1px solid rgba(35,35,35,0.3)',
         boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
     };
@@ -372,8 +370,6 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     // 所以底色留得透一点让背面透上来，边框与投影自己给，和页头那几颗玻璃观感一致。
     const tooltipStyle: React.CSSProperties = {
         backgroundColor: isDaylight ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)',
-        borderTop: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
-        borderBottom: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
         outline: '1px solid rgba(35,35,35,0.3)',
         boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
         color: isDaylight ? '#111' : '#fff',
@@ -521,8 +517,6 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                             top: thumbBoxTop,
                             width: thumbBoxWidth,
                             height: thumbBoxHeight,
-                            borderTop: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
-                            borderBottom: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
                             pointerEvents: 'none',
                             // 不按就不画：display: none 让这四层渐进模糊 + 色散滤镜整块不参与合成，
                             // 空闲时一点 GPU 都不占（只写 opacity: 0 的话 backdrop-filter 仍然要算）。

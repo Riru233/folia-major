@@ -65,8 +65,6 @@ const PinnedCommandRow: React.FC<PinnedCommandRowProps> = ({
             style={{
               backgroundColor: "#0004",
               color: "#fffa",
-              borderTop: "1px solid #fff5",
-              borderBottom: "1px solid #fff5",
               outline: "1px solid rgba(148, 148, 148, 0.2)",
               boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
             }}

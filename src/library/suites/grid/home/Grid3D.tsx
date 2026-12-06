@@ -810,12 +810,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         backgroundColor: isDaylight
             ? 'rgba(215,215,215,0.42)'
             : 'rgba(40, 40, 40, 0.42)',
-        borderTop: isDaylight
-            ? '1px solid #fff6'
-            : '1px solid #fff5',
-        borderBottom: isDaylight
-            ? '1px solid #fff6'
-            : '1px solid #fff5',
         outline: '1px solid rgba(35,35,35,0.3)',
         boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
         color: isDaylight ? '#000' : '#fff',
@@ -886,12 +880,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                                         backgroundColor: isDaylight
                                                             ? 'rgba(215,215,215,0.42)'
                                                             : 'rgba(40, 40, 40, 0.42)',
-                                                        borderTop: isDaylight
-                                                            ? '1px solid #fff6'
-                                                            : '1px solid #fff5',
-                                                        borderBottom: isDaylight
-                                                            ? '1px solid #fff6'
-                                                            : '1px solid #fff5',
                                                         outline: '1px solid rgba(35,35,35,0.3)',
                                                         boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
                                                         color: isDaylight ? '#000' : '#fff',
@@ -945,8 +933,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                             className="absolute -inset-1 rounded-full"
                                             style={{
                                                 backgroundColor: isDaylight ? 'rgba(215,215,215,0.42)' : 'rgba(40, 40, 40, 0.42)',
-                                                borderTop: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
-                                                borderBottom: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
                                                 outline: '1px solid rgba(35,35,35,0.3)',
                                                 boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
                                                 ...headerFadeStyle,
@@ -1013,12 +999,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                                 top: thumbBoxTop,
                                                 width: thumbBoxWidth,
                                                 height: thumbBoxHeight,
-                                                borderTop: isDaylight
-                                                    ? '1px solid #fff6'
-                                                    : '1px solid #fff5',
-                                                borderBottom: isDaylight
-                                                    ? '1px solid #fff6'
-                                                    : '1px solid #fff5',
                                                 pointerEvents: 'none',
                                                 // 按住摇杆（拖动中）时去掉底色，只留摇杆自身的流体玻璃；底色与阴影的进出
                                                 // 由上面的 transition 补间，松手复原时不再瞬间跳变。

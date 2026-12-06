@@ -280,12 +280,6 @@ export const SlideActionButton: React.FC<SlideActionButtonProps> = ({
           backgroundColor: isDaylight
             ? "rgba(255,255,255,0.4)"
             : "rgba(0,0,0,0.4)",
-          borderTop: isDaylight
-            ? "1px solid #fff6"
-            : "1px solid #fff5",
-          borderBottom: isDaylight
-            ? "1px solid #fff6"
-            : "1px solid #fff5",
           outline: "1px solid rgba(35,35,35,0.3)",
         }}
         className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg transform absolute right-0 top-0 z-10 disabled:opacity-40 disabled:cursor-default ${isDaylight ? "bg-white/70 text-zinc-900" : "bg-black/40 text-white"}`}

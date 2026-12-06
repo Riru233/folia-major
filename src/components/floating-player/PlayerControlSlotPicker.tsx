@@ -100,12 +100,6 @@ const PlayerControlSlotPicker: React.FC<PlayerControlSlotPickerProps> = ({
             className={`fixed z-[140] rounded-3xl p-2 ${capsuleGlassClass(isDaylight)}`}
             // 和进度条胶囊同一层玻璃，边沿是播放页面板那条 1px 线。
             style={{ left, bottom, width, ...capsuleGlassStyle(isDaylight),
-                borderTop: isDaylight
-                ? "1px solid #fff6"
-                : "1px solid #fff5",
-                borderBottom: isDaylight
-                ? "1px solid #fff6"
-                : "1px solid #fff5",
                 outline: "1px solid rgba(35,35,35,0.3)",
                 boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
                 transformOrigin: "bottom right",

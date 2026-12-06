@@ -1885,12 +1885,6 @@ export const GridView: React.FC<GridViewProps> = ({
                                 backgroundColor: isDaylight
                                     ? "rgba(255,255,255,0.4)"
                                     : "rgba(0,0,0,0.4)",
-                                borderTop: isDaylight
-                                    ? "1px solid #fff6"
-                                    : "1px solid #fff5",
-                                borderBottom: isDaylight
-                                    ? "1px solid #fff6"
-                                    : "1px solid #fff5",
                                 outline: "1px solid rgba(35,35,35,0.3)",
                                 boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
                                 }}

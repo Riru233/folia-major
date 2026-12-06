@@ -61,8 +61,6 @@ const dreamcoreColors = (
     playButtonStyle: {
         background: 'linear-gradient(to bottom, #9cafd788, #316faf88, #47cbfa88)',
         color: '#fff',
-        borderTop: '#fffa 1px solid',
-        borderBottom: '#fffa 1px solid',
         outline: '#666 1px solid',
     },
     playIconStyle: { filter: 'drop-shadow(0 0 1px #000)' },
@@ -95,8 +93,6 @@ const monetColors = (isDaylight: boolean): DockedBarColors => ({
                 // 底部暖白、往上淡到全透明；边框、阴影、outline 与 Dreamcore 一致。
                 background: 'var(--text-accent)',
                 color: 'var(--text-on-accent)',
-                borderTop: '#fffa 1px solid',
-                borderBottom: '#fffa 1px solid',
                 outline: '#666 1px solid',
                 opacity: 1
             },

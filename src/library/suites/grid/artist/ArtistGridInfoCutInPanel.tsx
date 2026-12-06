@@ -49,8 +49,6 @@ export const ArtistGridInfoCutInPanel = ({
                     transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                     className="absolute left-6 top-24 z-[80] flex w-80 flex-col overflow-y-auto rounded-3xl border p-6 shadow-2xl pointer-events-auto theme-glass-panel"
                     style={{
-                        borderTop: "1px solid #fff6",
-                        borderBottom: "1px solid #fff6",
                         outline: "1px solid rgba(35,35,35,0.3)",
                         boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
                     }}
