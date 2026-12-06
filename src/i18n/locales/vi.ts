@@ -4763,6 +4763,32 @@ export default {
     "noDescription": "Chưa có mô tả",
   },
   "releaseNotes": {
+    "v27_0_1": {
+      "intro": "27.0.1, Cryogel Update - bản cập nhật lớn với sự giao thoa của kính lưu ly và tuyết mùa đông: hiệu ứng lời bài hát Lưu ly, viền kính chuyển sắc thật, cảnh Nebbia mưa/tuyết ngày/đêm phong phú hơn và thông báo chuyển sang bên phải.",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
+      },
+      "glazeText": {
+        "title": "Chữ Lưu ly",
+        "description": "Hiệu ứng thị giác Lưu ly mới, áp dụng cho cả kiểu lời bài hát Lưu ly và Chảy sáng."
+      },
+      "glassMaterial": {
+        "title": "Điều chỉnh chất liệu kính",
+        "description": "Viền kính giờ dùng chuyển sắc thật, tự nhiên hơn."
+      },
+      "nebbia": {
+        "title": "Nebbia tốt hơn",
+        "description": "Mưa, tuyết và ngày/đêm làm phong phú thêm cảnh vật."
+      },
+      "rightToast": {
+        "title": "Thông báo bên phải",
+        "description": "Thông báo từ đầu màn hình chuyển sang bên phải, có đồng hồ đếm ngược ẩn ở dưới để biết rõ hơn."
+      },
+      "otherUpdates": {
+        "title": "Cập nhật khác",
+        "description": "Làm mờ chuyển sắc ở đầu trang cài đặt, chỉnh cảm ứng và sửa lỗi."
+      }
+    },
     "v0_8_2": {
       "intro": "0.8.2 tập trung vào trải nghiệm mượt mà, ổn định hơn và mang bravais trở lại.",
       "fluidity": {

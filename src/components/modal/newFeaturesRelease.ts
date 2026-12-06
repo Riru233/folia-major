@@ -1,6 +1,7 @@
-import { Gauge, LayoutGrid } from 'lucide-react';
+import { CloudSnow, Layers, PanelRight, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HomeViewTab } from '../../types';
+import shinoBanner from '../../../assets/banners/folia-shino-27.0.1.jpg?url';
 
 // src/components/modal/newFeaturesRelease.ts
 // 当前版本的介绍：卡片 id 和文案 key 对不上会在 test/unit/newFeaturesRelease.test.ts 里报出来。
@@ -31,10 +32,15 @@ type NewFeaturesRelease = {
 
 
 export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
-    i18nKey: 'releaseNotes.v0_8_2',
+    i18nKey: 'releaseNotes.v27_0_1',
+    displayVersion: '27.0.1',
+    majorUpdate: { codename: 'Cryogel' },
+    banner: { imageUrl: shinoBanner, i18nKey: 'releaseNotes.v27_0_1.banner' },
     features: [
-        // 0.8.2 只讲这一版的流畅度、稳定性与 bravais 回归，不重复大版本的新特性。
-        { id: 'fluidity', icon: Gauge },
-        { id: 'bravaisReturn', icon: LayoutGrid },
+        { id: 'glazeText', icon: Sparkles },
+        { id: 'glassMaterial', icon: Layers },
+        { id: 'nebbia', icon: CloudSnow },
+        { id: 'rightToast', icon: PanelRight },
+        { id: 'otherUpdates', icon: SlidersHorizontal },
     ],
 };

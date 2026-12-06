@@ -4792,6 +4792,32 @@ export default {
     "noDescription": "No description available",
   },
   "releaseNotes": {
+    "v27_0_1": {
+      "intro": "27.0.1, Cryogel Update - a major update where glaze and winter snow intertwine: glaze visuals for lyrics, truly gradient glass borders, richer Nebbia rain/snow and day/night scenes, and notifications on the right.",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
+      },
+      "glazeText": {
+        "title": "Glaze text",
+        "description": "New glaze visual effects now cover both the Glaze and Flowing Light lyric styles."
+      },
+      "glassMaterial": {
+        "title": "Glass material tweaks",
+        "description": "Borders now use a true gradient for a more natural look."
+      },
+      "nebbia": {
+        "title": "Better Nebbia",
+        "description": "Rain, snow and day/night make the scenes richer."
+      },
+      "rightToast": {
+        "title": "Toasts on the right",
+        "description": "Top notifications moved to the right, with a discreet countdown at the bottom for more detail."
+      },
+      "otherUpdates": {
+        "title": "Other updates",
+        "description": "Gradient blur in the settings header, touch adjustments, and fixes."
+      }
+    },
     "v0_8_2": {
       "intro": "0.8.2 focuses on a smoother, more stable experience, and brings bravais back.",
       "fluidity": {

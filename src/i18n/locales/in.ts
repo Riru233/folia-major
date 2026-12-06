@@ -4791,6 +4791,32 @@ export default {
     "noDescription": "Tidak ada deskripsi tersedia"
   },
   "releaseNotes": {
+    "v27_0_1": {
+      "intro": "27.0.1, Cryogel Update - pembaruan besar perpaduan kaca glaze dan salju musim dingin: efek lirik Glaze, tepi kaca dengan gradasi asli, adegan Nebbia hujan/salju siang/malam yang lebih kaya, dan notifikasi di kanan.",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
+      },
+      "glazeText": {
+        "title": "Teks Glaze",
+        "description": "Efek visual Glaze baru kini mencakup gaya lirik Glaze dan Cahaya Mengalir."
+      },
+      "glassMaterial": {
+        "title": "Penyesuaian material kaca",
+        "description": "Tepi kaca kini memakai gradasi asli agar tampak lebih alami."
+      },
+      "nebbia": {
+        "title": "Nebbia lebih baik",
+        "description": "Hujan, salju, dan siang/malam membuat adegan lebih beragam."
+      },
+      "rightToast": {
+        "title": "Toast di kanan",
+        "description": "Notifikasi dari atas dipindah ke kanan, dengan hitung mundur tersembunyi di bawah agar lebih informatif."
+      },
+      "otherUpdates": {
+        "title": "Pembaruan lain",
+        "description": "Blur gradasi di header pengaturan, penyesuaian sentuh, dan perbaikan masalah."
+      }
+    },
     "v0_8_2": {
       "intro": "0.8.2 berfokus pada pengalaman yang lebih mulus dan stabil, serta mengembalikan bravais.",
       "fluidity": {

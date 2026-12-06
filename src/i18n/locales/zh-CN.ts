@@ -4791,6 +4791,32 @@ export default {
     "noDescription": "暂无详细介绍",
   },
   "releaseNotes": {
+    "v27_0_1": {
+      "intro": "27.0.1「Cryogel Update」：重大更新。琉璃和冬雪交织——歌词新增琉璃视觉效果，玻璃边框改为真正渐变，雾笺带来雨天、雪地与昼夜场景，通知移到右侧。",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
+      },
+      "glazeText": {
+        "title": "琉璃文字",
+        "description": "本次更新新增琉璃视觉效果，覆盖琉璃、流光歌词。"
+      },
+      "glassMaterial": {
+        "title": "玻璃材质微调",
+        "description": "引入真正渐变的边框，更加自然。"
+      },
+      "nebbia": {
+        "title": "更好的雾笺",
+        "description": "雨天、雪地、昼夜，场景更加丰富。"
+      },
+      "rightToast": {
+        "title": "右侧吐司",
+        "description": "顶部通知移动到了右侧，底部还有隐藏倒计时显示，信息更详细。"
+      },
+      "otherUpdates": {
+        "title": "其他更新",
+        "description": "设置顶部渐变模糊、触控调整，以及问题修复。"
+      }
+    },
     "v0_8_2": {
       "intro": "0.8.2 本次更新主题：优化软件流畅度，提高软件稳定性；bravais 功能回归。",
       "fluidity": {
