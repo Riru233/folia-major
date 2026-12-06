@@ -258,7 +258,8 @@ const buildGlassEdgeUrl = (w: number, h: number, radius: number) => {
     `<svg xmlns="${SVGNS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
     '<defs><linearGradient id="e" x1="0" y1="0" x2="1" y2="0">' +
     '<stop offset="0" stop-color="#fff2"/>' +
-    '<stop offset="0.5" stop-color="#fff6"/>' +
+    '<stop offset="0.1" stop-color="#fff9"/>' +
+    '<stop offset="0.9" stop-color="#fff9"/>' +
     '<stop offset="1" stop-color="#fff2"/>' +
     '</linearGradient></defs>' +
     `<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="${r}" ry="${r}" ` +
