@@ -296,7 +296,7 @@ const SheetFrame: React.FC<SheetFrameProps> = ({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={kitTransition('move', reduced)}
-                className="pointer-events-none absolute inset-0 bg-[var(--sheet-scrim)]"
+                className="pointer-events-none absolute inset-0 bg-[var(--sheet-scrim)] backdrop-blur-[2px]"
             />
             <motion.div
                 ref={panelRef}
