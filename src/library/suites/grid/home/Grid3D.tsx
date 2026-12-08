@@ -504,7 +504,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     const headerPillActiveKey = headerPillTabs.find(tab => tab.active)?.id
         ?? (headerPillTabs.length > 0 ? headerPillTabs[0].id : '');
 
-    // 白色摇杆：脱离 button 的独立元素，可拖动、拖动时放大、按所在页签激活；点击页签时自动吸附。
+    // 白色摇杆：脱离 button 的独立元素，可拖动、拖动时宽高各放大 10px、按所在页签激活；点击页签时自动吸附。
     const pillTrackRef = useRef<HTMLDivElement>(null);
     const {
         thumbDragging,
@@ -527,7 +527,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         });
 
     // 摇杆里的霜面层（渐进模糊 + 色散）在按住拖动时淡出、松手淡回：
-    // 拖动中摇杆会放大一倍并跟手，那圈贴着圆角的磨砂边留着一圈就显脏，按下时让它退掉更干净。
+    // 拖动中摇杆会放大（宽高各 +10px）并跟手，那圈贴着圆角的磨砂边留着一圈就显脏，按下时让它退掉更干净。
     // 必须逐个元素写 opacity，不能套一层动 opacity 的父级——Chromium 在祖先做 opacity 动画时会把后代
     // 整段 backdrop-filter 丢掉（见本文件开头那条注释）；元素自己的 opacity 不影响它自己的 backdrop-filter。
     // 摇杆自身的流体玻璃（第一个 data-glass 子层）不在其中：那是拖动时唯一还在的质感。
@@ -1016,9 +1016,9 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                                 data-glass-len="0.95"
                                                 data-glass-strength="10"
                                                 data-glass-blur="0"
-                                                data-glass-bend="5"
-                                                data-glass-gamma="20"
-                                                data-glass-sat="5"
+                                                data-glass-bend="8"
+                                                data-glass-gamma="10"
+                                                data-glass-sat="1.5"
                                                 className="rounded-full relative top-0 left-0"
                                                 style={{
                                                     width: '100%',
