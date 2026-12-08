@@ -1,0 +1,80 @@
+name: Build Deluxe macOS DMG
+
+# The dmg target needs hdiutil, so it can only be made on macOS: electron-builder refuses to
+# package macOS from a Windows or Linux host ("Build for macOS is supported only on macOS").
+# This workflow is the macOS half of the local dx release flow (skills/prepare-dx-release):
+# it packages the same tree with the same commands and leaves the artifacts here as a
+# workflow artifact — publishing them to a release stays a separate, manual step.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dx-macos-dmg
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Deluxe macOS DMG (${{ matrix.arch }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x64]
+
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v6
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The analysis models' runtime is built from the pinned MNN source in build/beforePack.cjs
+      # (build/buildMnnRuntime.mjs; cmake and the platform's C++ compiler are on every hosted image).
+      # Cached per architecture: build/mnn holds one dylib per arch, so the two matrix jobs must
+      # not share a key and overwrite each other's runtime.
+      - name: Cache MNN runtime build
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/.mnn-src
+            build/mnn/darwin-${{ matrix.arch }}
+          key: mnn-macos-${{ matrix.arch }}-${{ hashFiles('build/buildMnnRuntime.mjs', 'native/folia-mnn/**') }}
+
+      - name: Build web app for Electron
+        env:
+          ELECTRON: 'true'
+        run: npm run build
+
+      # Folium 2.0: the built-in source mods, sources/<id>/ built into dist-mods/ (dev/sources/build.mjs), which
+      # build/bundledSources.mjs (build.extends) ships them as resources/builtin-mods. FOLIA_BUNDLED_SOURCES unset: every source in sources/.
+      - name: Build built-in source mods
+        run: npm run sources:build
+
+      # The app is not signed or notarized here (no Apple Developer ID in CI); docs/desktop/macos-app-damaged.md
+      # tells users how to clear the quarantine flag on the downloaded app.
+      - name: Package Electron app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: npx electron-builder --mac --${{ matrix.arch }} --publish never
+
+      - name: Upload packaged artifacts
+        uses: actions/upload-artifact@v6
+        with:
+          name: dx-macos-${{ matrix.arch }}
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.yml
+            !release/builder-debug.yml
+          if-no-files-found: error
+          retention-days: 14
