@@ -1153,6 +1153,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                         data-glass
                                         data-glass-jelly
                                         data-glass-light
+                                        data-glass-bend="5"
                                         data-testid="home-video-provider-switch"
                                         onClick={() => setIsVideoProviderDialogOpen(true)}
                                         title={t('home.videoSwitchPlatform')}
@@ -1178,6 +1179,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                         data-glass
                                         data-glass-jelly
                                         data-glass-light
+                                        data-glass-bend="5"
                                         className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full"
                                         style={{ ...headerGlassStyle, ...headerFadeStyle }}
                                     >

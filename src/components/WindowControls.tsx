@@ -399,10 +399,10 @@ export default function WindowControls({
   const pinControl = (
     <button
       data-glass
-      data-glass-light
-      data-glass-strength="8"
-      data-glass-blur="1"
-      data-glass-bend="120"
+      data-glass-strength="5"
+      data-glass-blur="2.5"
+      data-glass-bend="5"
+      data-glass-gamma="10"
       data-control="pin"
       className={`relative ${pinBtnClass}`}
       tabIndex={standardControlsVisible ? 0 : -1}
@@ -429,9 +429,10 @@ export default function WindowControls({
   const remoteControl = (
     <button
       data-glass
-      data-glass-strength="8"
-      data-glass-blur="1"
-      data-glass-bend="120"
+      data-glass-strength="5"
+      data-glass-blur="2.5"
+      data-glass-bend="5"
+      data-glass-gamma="10"
       data-control="remote"
       className={`relative ${remoteBtnClass}`}
       title={t("ui.remoteControl")}
@@ -446,9 +447,10 @@ export default function WindowControls({
   const fullscreenControl = hideFullscreenButton ? null : (
     <button
       data-glass
-      data-glass-strength="8"
-      data-glass-blur="1"
-      data-glass-bend="120"
+      data-glass-strength="5"
+      data-glass-blur="2.5"
+      data-glass-bend="5"
+      data-glass-gamma="10"
       data-control="fullscreen"
       className={`relative ${remoteBtnClass}`}
       tabIndex={standardControlsVisible ? 0 : -1}
@@ -476,9 +478,10 @@ export default function WindowControls({
   const minimizeControl = (
     <button
       data-glass
-      data-glass-strength="8"
-      data-glass-blur="1"
-      data-glass-bend="120"
+      data-glass-strength="5"
+      data-glass-blur="2.5"
+      data-glass-bend="5"
+      data-glass-gamma="10"
       data-control="minimize"
       className={`relative ${btnClass}`}
       tabIndex={standardControlsVisible ? 0 : -1}
@@ -494,9 +497,10 @@ export default function WindowControls({
   const maximizeControl = isFullscreen ? null : (
     <button
       data-glass
-      data-glass-strength="8"
-      data-glass-blur="1"
-      data-glass-bend="120"
+      data-glass-strength="5"
+      data-glass-blur="2.5"
+      data-glass-bend="5"
+      data-glass-gamma="10"
       data-control="maximize"
       className={`relative ${btnClass}`}
       tabIndex={standardControlsVisible ? 0 : -1}
