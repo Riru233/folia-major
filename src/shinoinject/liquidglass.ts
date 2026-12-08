@@ -6,9 +6,15 @@ import { applyLiquidGlassParams as applyTextGlassParams } from "./liquidglasstex
 let uid = 0;
 const SVGNS = "http://www.w3.org/2000/svg";
 // 默认参数：出厂值就是这里，设置面板（useLiquidGlassSettingsStore）的兜底也读它。
-// bend = 最大弯曲距离：边缘受折射的区域从边缘向中心延伸多少 px，平面（不受折射）区在中心，bend 越大平面越小。
-// gamma = 边缘衰减曲线指数：边缘系数 E 在折射带内随到边框的距离线性从 1 降到 0，
-//         位移强度按 pow(E, gamma) 衰减，越小折射带越宽、边缘过渡越平缓，越大折射越集中在边框。
+// bend = 折射面距离（px）：边缘往内这么宽的一条带是折射带，带内边界之外是平面（不受折射），
+//        bend 越大平面越小；它同时决定折射带里显示多宽的一段内容（见下）。
+// 折射带里显示的不是边框附近那几像素，而是「从带内边界一直取到半个短边」这段内容压扁后的样子：
+// 取样深度缺省 = 半个短边，可用 data-glass-depth 单独改；实际取样距离还会被 0.5×弧心距离封顶
+// （圆的曲率半径就是压扁深度的物理上限，越过弧心取样会在顶点打卷）。
+// 取样距离 = 边框处最远、到带内边界收回到 0，沿元素法线方向取（直边纯垂直、圆角顶点斜向），
+// 单调往里收，不会翻转成镜像。
+// gamma = 衰减曲线指数：边缘系数 m 在折射带内随到边框的距离从 1 降到 0，
+//         压扁的分布按 pow(m, gamma) 走，越小压得越均匀，越大越集中贴在边框。
 // ★ 配置位置①：默认弯曲距离（px）。测试直接改下行的 bend 数字，或给元素加 data-glass-bend="80" 单元素覆盖。
 const global = { strength: 2.5, blur: 2.5, sat: 180, bend: 15, gamma: 2 };
 export type LiquidGlassParams = typeof global;
@@ -59,8 +65,8 @@ export type LiquidGlassPreset = {
 };
 export const LIQUID_GLASS_PRESETS: readonly LiquidGlassPreset[] = [
   { id: "frosted", strength: 0, blur: 12, bend: 0, needsDistortion: false },
-  { id: "clear", strength: 2.5, blur: 1, bend: 15, needsDistortion: true },
-  { id: "hazy", strength: 2.5, blur: 6, bend: 15, needsDistortion: true },
+  { id: "clear", strength: 2.5, blur: 1, bend: 10, needsDistortion: true },
+  { id: "hazy", strength: 2.5, blur: 6, bend: 10, needsDistortion: true },
   { id: "eco", strength: 0, blur: 0, bend: 0, needsDistortion: false },
 ];
 const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
@@ -120,6 +126,34 @@ const roundedRectSDF = (
     r
   );
 };
+// 折射方向的过渡宽度（px）：圆角弧区与直边区、以及弧内侧两条等距边的 45° 线上，
+// 用 sigmoid 权重把两个方向的法线调和开，避免方向硬切换在元素上留下一条明显的缝。
+const EDGE_NORMAL_SOFT = 1.5;
+// 取样距离相对「到弧心的距离」的封顶比例：取样越过弧心会翻到另一侧、两侧取样线对折，
+// 顶点上出现一圈打卷的「眼睛」。0.9 仍留折线（实测相邻像素取样点跳变），0.5 全程连续。
+const REFRACT_FOCUS_RATIO = 0.5;
+// 圆角矩形的外向单位法线（屏幕坐标，y 向下）：折射沿它的反方向往元素内部取内容。
+// 直边区（含弧内侧远离圆角处）只沿最近的那条边 → 位移是纯水平 / 纯垂直的垂直折射；
+// 圆角弧区沿「点到弧心」的方向 → 顶点上是斜向折射（45° 附近正好是 45° 斜向）。
+// 不用「指向元素中心」的向量：那个向量在直边靠近顶点时会带上切向分量，把直边也扭成斜的。
+// 第三个返回值是「到弧心的距离」：弧区的取样线都收敛到这一点，取值深度必须在它之前（见 buildDisplacementMap）。
+const roundedRectNormal = (x: number, y: number, hw: number, hh: number, r: number) => {
+  const qx = Math.abs(x) - hw + r,
+    qy = Math.abs(y) - hh + r;
+  const sx = x < 0 ? -1 : 1,
+    sy = y < 0 ? -1 : 1;
+  const ax = Math.max(qx, 0),
+    ay = Math.max(qy, 0);
+  const h = Math.hypot(ax, ay);
+  // 弧内侧（ax = ay = 0）才取「最近的那条边」；到了弧区 ax / ay 有值，它自身就是斜向法线。
+  const innerW = 1 / (1 + Math.exp(Math.max(qx, qy) / EDGE_NORMAL_SOFT));
+  // 弧内侧两条边等距的 45° 线上，两轴权重各一半，方向随位置平滑转过 90°。
+  const edgeW = 1 / (1 + Math.exp(-(qx - qy) / EDGE_NORMAL_SOFT));
+  const gx = sx * (edgeW * innerW + (h > 0 ? ax / h : 0));
+  const gy = sy * ((1 - edgeW) * innerW + (h > 0 ? ay / h : 0));
+  const g = Math.hypot(gx, gy) || 1;
+  return [gx / g, gy / g, h] as const;
+};
 // 玻璃滤镜统一挂在一个 <defs> 里。优先用 useGlass.tsx 渲染的 <defs id="filter-defs">（App 根常驻、
 // 全应用一份，别的代码也往这一处注入）；它不在时回落到本模块自持的 <defs>，自持的只建一次且始终在文档内。
 // 两者都靠 url(#lg-N) 按 id 解析，滤镜只要没被摘掉就能解析，所以回落不影响已有玻璃。
@@ -172,6 +206,9 @@ type Glass = {
   satOverride: number | null;
   bendOverride: number | null;
   gammaOverride: number | null;
+  // 折射面距离里的取样深度（data-glass-depth，px）：边框处往内取到多深的内容，
+  // 缺省是半个短边（< 0 时同样按半个短边），上限也被半个短边封顶。
+  depthOverride: number | null;
   // 放大镜（data-glass-len）：透镜缩放系数，1 或未设置为不变，>1 放大、0<len<1 缩小。
   lenOverride: number | null;
   builtW: number; // 上次成图时的元素尺寸（尺寸变化节流的比对基准）
@@ -192,9 +229,10 @@ const buildDisplacementMap = (
   bw: number, // 位移图实际分辨率（长边封顶，≤ 元素尺寸）
   bh: number,
   radius: number,
-  bezel: number,
+  bezel: number, // 折射面距离（px）：边框往内这么宽是折射带，带内边界之外是平面
+  depth: number, // 取样深度（px）：边框处取到这么深的内部内容（默认短边一半），到带内边界回到 bezel
   gamma: number,
-  strength: number,
+  intensity: number, // 折射强度 0~1：1 = 边框处正好取到 depth，越小取越浅
   zoom: number,
   lens: number, // 放大镜系数：1 = 不放大也不缩小（循环里另有一个 len 表示半径，这里不能重名）
 ) => {
@@ -209,7 +247,7 @@ const buildDisplacementMap = (
   let maxD = 0.0001;
   const hw = w / 2,
     hh = h / 2;
-  const k = strength * global.strength; // 边缘折射位移上限（px）由 bezel 决定
+  const amp = clamp(intensity, 0, 1); // 折射强度钳到 0~1：取样点始终落在元素内
   // 放大镜：位移图存的是「取样点相对自身的偏移」，要放大 k 倍就得往中心方向取样，
   // 取样点 = 中心 + (1/len)·到中心的距离，于是偏移 = 到中心的距离 × (1/len − 1)。
   // len > 1 时这个量为负（往中心取 → 放大），len < 1 时为正（往外取 → 缩小），len = 1 时恒为 0。
@@ -222,15 +260,24 @@ const buildDisplacementMap = (
       const cx = (x + 0.5) * stepX - hw,
         cy = (y + 0.5) * stepY - hh;
       const d = roundedRectSDF(cx, cy, hw, hh, radius);
-      // 线性 E（同 liquidtool.html）：边框处为 1，向中心到 -bezel 处线性降到 0，再按 gamma 取指数。
-      const e = clamp(1 + d / bezel, 0, 1);
-      const m = Math.pow(e, gamma); // gamma 越大折射越贴近边框，越小折射带越宽
-      const len = Math.hypot(cx, cy) || 1;
-      // 边缘折射（幅度与元素大小无关）+ 整体放大（data-zoom）+ 放大镜（data-glass-len）
-      // 注意 lensK 的符号：feDisplacementMap 里 raw 是「取样点偏移量」，结果(cx) = 输入(cx + raw)；
-      // 要放大 len 倍就得取样 cx/len，于是 raw = cx(1/len − 1)，len>1 时是负的（往中心取样）。
-      const dx = -(cx / len) * m * k * bezel - cx * zoom + cx * lensK;
-      const dy = -(cy / len) * m * k * bezel - cy * zoom + cy * lensK;
+      // t = 到边框的距离（px），m：边框处 1、折射带内边界处 0，gamma 越大压扁越集中在边框。
+      const t = clamp(-d, 0, bezel);
+      const m = Math.pow(1 - t / bezel, gamma);
+      // 取样点距离 = bezel + (s0 − bezel)·m：边框处取到 s0（更深的内容），到带内边界平滑回到 bezel 本身
+      // —— 折射带里显示的就是 [bezel, s0] 这段内容压扁后的样子。
+      // 方向取圆角矩形法线的反面：直边纯垂直、顶点斜向；放大镜与 data-zoom 仍是整体的径向位移。
+      const [nx, ny, focus] = roundedRectNormal(cx, cy, hw, hh, radius);
+      // 深度上限：圆角弧区里所有取样线都收敛到弧心（距弧心 focus），取样越过它就翻到另一侧，
+      // 两侧取样线互相对折，顶点上会出现一圈打卷的「眼睛」。圆的曲率半径就是折射深度的物理上限，
+      // focus 在直边上恒等于圆角半径，所以这个上限处处连续；想压得更深，只能先把元素的圆角做大。
+      // 封的是「取样距离」而不是「位移」：位移封顶后 s = t + disp 会先增后减，反而折出一道弧。
+      // 下限压在 bezel：圆角比折射带还小时（小圆角），取样点不会跑到边框外面去。
+      const s0 = Math.max(bezel, Math.min(depth, REFRACT_FOCUS_RATIO * Math.max(focus, bezel)));
+      // s0 与 m 都随 t 单调变小，所以 s 也单调变小 —— 带内是纯压扁，不会翻转。
+      const s = bezel + (s0 - bezel) * m;
+      const disp = (s - t) * amp;
+      const dx = -nx * disp - cx * zoom + cx * lensK;
+      const dy = -ny * disp - cy * zoom + cy * lensK;
       const i = (y * bw + x) * 2;
       raw[i] = dx;
       raw[i + 1] = dy;
@@ -290,6 +337,15 @@ const parseGlassLen = (raw: string | undefined) => {
   const parsed = parseFloat(raw);
   if (!Number.isFinite(parsed) || parsed <= 0) return null;
   return clamp(parsed, GLASS_LEN_MIN, GLASS_LEN_MAX);
+};
+
+// data-glass-depth：折射面里的取样深度（px）。缺省 / 非法 / ≤0 一律当 null（回落半个短边），
+// 只要求是正数，实际上限由 rebuild 按半个短边封顶。
+const parseGlassDepth = (raw: string | undefined) => {
+  if (raw === undefined) return null;
+  const parsed = parseFloat(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  return parsed;
 };
 
 // 给元素挂流体玻璃滤镜（幂等）：同一元素只建一次，滤镜同步进文档，
@@ -358,6 +414,7 @@ export const makeGlass = (el: HTMLElement) => {
     bendOverride: parseGlassOverride(el.dataset.glassBend, "bend"),
     gammaOverride: parseGlassOverride(el.dataset.glassGamma, "gamma"),
     lenOverride: parseGlassLen(el.dataset.glassLen),
+    depthOverride: parseGlassDepth(el.dataset.glassDepth),
     builtW: 0,
     builtH: 0,
     builtKey: "",
@@ -369,9 +426,9 @@ export const makeGlass = (el: HTMLElement) => {
         h = Math.round(el.offsetHeight);
       if (!w || !h) return;
       const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp, feEdge: curEdge } = this;
-      // 每元素覆盖 data-glass-strength 优先于全局；它参与位移图（k = strength·全局），故进指纹。
+      // 每元素覆盖 data-glass-strength 优先于全局；折射强度 = 两者相乘（1 = 边框处取到完整深度），故进指纹。
       const effGlobalStrength = this.strengthOverride ?? global.strength;
-      // 最大弯曲距离：每元素覆盖 data-glass-bend 优先于全局，两者都进指纹（改设置要重建成图）。
+      // 折射面距离（折射带宽度）：每元素覆盖 data-glass-bend 优先于全局，两者都进指纹（改设置要重建成图）。
       const effBend = this.bendOverride ?? global.bend;
       // 衰减曲线指数：每元素覆盖 data-glass-gamma 优先于全局，同样参与位移图并进指纹。
       const effGamma = this.gammaOverride ?? global.gamma;
@@ -397,10 +454,15 @@ export const makeGlass = (el: HTMLElement) => {
         // 折射关着（强度或弯曲距离为 0）就不成图：位移图恒为零，省掉 O(w·h) 那一步。
         // 放大镜开着时例外——它自己就要一张位移图，哪怕边缘折射是关的。
         if (lensOn || (this.strength > 0 && effGlobalStrength > 0 && effBend > 0)) {
-          // ★ 配置位置②：弯曲距离 → 折射带宽度算法在这里。
-          // 折射带宽度 = 最大弯曲距离（px，不随容器缩放），封顶为半个短边，平面区永远留在中心。
-          // 想让带更宽/更窄改上面的 effBend，或在这里改封顶方式（例如留最小平面区：Math.min(effBend, Math.min(w, h) / 2 - 8)）。
-          const bezel = Math.min(effBend, Math.min(w, h) / 2);
+          // ★ 配置位置②：折射面距离 / 取样深度 → 位移图的算法在这里。
+          // 折射面距离（折射带宽度）= 最大弯曲距离（px，不随容器缩放），封顶为半个短边，平面区永远留在中心。
+          // 取样深度 = 半个短边：带里显示的是「从带内边界一直取到短边一半」这段内容压扁后的样子；
+          // data-glass-depth（px）可以单独改它，同样被半个短边封顶，保证取样点始终留在元素内。
+          // 实际取样距离还会被 0.5×弧心距离封顶（见 buildDisplacementMap）：圆的曲率半径就是压扁深度的上限，
+          // 越过弧心取样会在顶点对折打卷。所以小圆角元素上压得浅，大圆角才能压得深。
+          const halfShort = Math.min(w, h) / 2;
+          const bezel = Math.min(effBend, halfShort);
+          const depth = clamp(this.depthOverride ?? halfShort, bezel, halfShort);
           // 大元素按长边封顶降采样成图，feImage 再拉伸回元素尺寸。
           const k = Math.min(1, MAX_DISPLACE_DIM / Math.max(w, h));
           const { url, scale } = buildDisplacementMap(
@@ -410,8 +472,11 @@ export const makeGlass = (el: HTMLElement) => {
             Math.max(1, Math.round(h * k)),
             radius,
             bezel,
+            depth,
             effGamma,
-            this.strength,
+            // 折射强度 = 每元素 strength × 全局 strength（1 = 边框处正好取到 depth），
+            // 由 buildDisplacementMap 钳到 0~1，取样点不会越出元素。
+            this.strength * effGlobalStrength,
             this.zoom * effGlobalStrength,
             effLens,
           );
@@ -424,7 +489,7 @@ export const makeGlass = (el: HTMLElement) => {
       }
       this.builtW = w;
       this.builtH = h;
-      this.builtKey = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${effBend}|${effGamma}|${effLens}`;
+      this.builtKey = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${effBend}|${effGamma}|${effLens}|${this.depthOverride ?? ""}`;
       this.builtAt = performance.now();
     },
     // 长宽变化的节流入口：窗口内只排一次尾补（窗口到期才成图），窗口已过则同步成图。
@@ -481,7 +546,7 @@ export const makeGlass = (el: HTMLElement) => {
       // lib.dom 没有 webkitBackdropFilter，用 setProperty 写 -webkit 别名，保持原来的双写行为。
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
       if (!curFilter || !curFeImage || !curFeDisp || !curEdge) return;
-      const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${effBend}|${effGamma}|${effLens}`;
+      const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${effBend}|${effGamma}|${effLens}|${this.depthOverride ?? ""}`;
       if (key === this.builtKey) return; // 尺寸与建图参数都没变，无事可做
       // 折射关着也要走一次 rebuild：边框图在里面生成。贵的那步（逐像素成图 + PNG 编码）
       // 由 rebuild 自己按折射开关跳过，这里不再拦。
