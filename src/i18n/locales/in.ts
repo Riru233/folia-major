@@ -4807,6 +4807,10 @@ export default {
         "title": "Penyesuaian material kaca",
         "description": "Tepi kaca kini memakai gradasi asli agar tampak lebih alami."
       },
+      "glassRefraction": {
+        "title": "Perbaikan refraksi kaca cair",
+        "description": "Tepi lurus kini membiaskan tegak lurus dan sudut bulat secara diagonal, dan pita refraksi menampilkan isi yang dipipihkan; pusaran di sudut dan garis lipatan di tepi pita sudah hilang."
+      },
       "nebbia": {
         "title": "Nebbia lebih baik",
         "description": "Hujan, salju, dan siang/malam membuat adegan lebih beragam."

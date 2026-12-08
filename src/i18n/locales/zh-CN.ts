@@ -4807,6 +4807,10 @@ export default {
         "title": "玻璃材质微调",
         "description": "引入真正渐变的边框，更加自然。"
       },
+      "glassRefraction": {
+        "title": "液态玻璃折射修复",
+        "description": "直边改为垂直折射、圆角斜向折射，折射带里显示的是被压扁的内容；修掉了圆角处打卷和折射带边缘折线的问题。"
+      },
       "nebbia": {
         "title": "更好的雾笺",
         "description": "雨天、雪地、昼夜，场景更加丰富。"

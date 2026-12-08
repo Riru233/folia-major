@@ -4808,6 +4808,10 @@ export default {
         "title": "Glass material tweaks",
         "description": "Borders now use a true gradient for a more natural look."
       },
+      "glassRefraction": {
+        "title": "Liquid glass refraction fix",
+        "description": "Straight edges now refract perpendicular and rounded corners diagonally, and the refraction band shows squeezed content; the corner swirl and the crease along the band are gone."
+      },
       "nebbia": {
         "title": "Better Nebbia",
         "description": "Rain, snow and day/night make the scenes richer."

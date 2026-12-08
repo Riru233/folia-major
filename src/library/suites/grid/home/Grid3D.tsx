@@ -1013,12 +1013,12 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                 
                                             <div 
                                                 data-glass
-                                                data-glass-len="1"
+                                                data-glass-len="0.95"
                                                 data-glass-strength="5"
                                                 data-glass-blur="0"
                                                 data-glass-bend="5"
-                                                data-glass-gamma="15"
-                                                data-glass-sat="3"
+                                                data-glass-gamma="20"
+                                                data-glass-sat="5"
                                                 className="rounded-full relative top-0 left-0"
                                                 style={{
                                                     width: '100%',

@@ -4779,6 +4779,10 @@ export default {
         "title": "Điều chỉnh chất liệu kính",
         "description": "Viền kính giờ dùng chuyển sắc thật, tự nhiên hơn."
       },
+      "glassRefraction": {
+        "title": "Sửa khúc xạ kính lỏng",
+        "description": "Cạnh thẳng giờ khúc xạ vuông góc và góc bo khúc xạ chéo, dải khúc xạ hiển thị nội dung bị nén dẹt; đã hết xoáy ở góc và vệt gấp dọc mép dải."
+      },
       "nebbia": {
         "title": "Nebbia tốt hơn",
         "description": "Mưa, tuyết và ngày/đêm làm phong phú thêm cảnh vật."

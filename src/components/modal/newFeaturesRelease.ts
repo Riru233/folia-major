@@ -1,4 +1,4 @@
-import { CloudSnow, Layers, PanelRight, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { CloudSnow, Droplets, Layers, PanelRight, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HomeViewTab } from '../../types';
 import shinoBanner from '../../../assets/banners/folia-shino-27.0.1.jpg?url';
@@ -39,6 +39,7 @@ export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
     features: [
         { id: 'glazeText', icon: Sparkles },
         { id: 'glassMaterial', icon: Layers },
+        { id: 'glassRefraction', icon: Droplets },
         { id: 'nebbia', icon: CloudSnow },
         { id: 'rightToast', icon: PanelRight },
         { id: 'otherUpdates', icon: SlidersHorizontal },
