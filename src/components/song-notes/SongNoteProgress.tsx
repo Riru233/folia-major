@@ -12,6 +12,7 @@ import { useThemeSettingsStore } from '../../stores/useThemeSettingsStore';
 import { capsuleGlassClass, capsuleGlassStyle } from '../floating-player/capsuleGlass';
 import { closeSongNotePin, useSongNotePinStore } from './songNotePin';
 import './songNotes.css';
+import { useGlass } from '@/shinoinject/useGlass';
 
 // src/components/song-notes/SongNoteProgress.tsx
 // 播放条上的歌曲评论（计划 plan/music-notes-integration-plan.md「播放条」）：
@@ -35,6 +36,7 @@ type SongNoteMarksProps = {
 };
 
 export const SongNoteMarks: React.FC<SongNoteMarksProps> = memo(({ duration, onSeek, disabled = false }) => {
+    useGlass();
     const { t } = useTranslation();
     const playing = usePlayingSong();
     const { comments } = useSongNote(playing?.key ?? null);
@@ -91,6 +93,9 @@ SongNoteMarks.displayName = 'SongNoteMarks';
 
 /** 「记下这个时刻」的小框：挂在 body 上（胶囊会裁掉溢出的东西），钉在点下的那个按钮上方。 */
 export const SongNotePinHost: React.FC = () => {
+    // 弹框是 portal 到 body 的新节点，挂出来的这一次 commit 里就得扫到它；
+    // 只靠别处碰巧调到的 useGlass 扫（胶囊刷新、歌词过渡）会让玻璃晚一拍才出现。
+    useGlass();
     const { t } = useTranslation();
     const pending = useSongNotePinStore(state => state.pending);
     const isDaylight = useThemeSettingsStore(state => state.isDaylight);
@@ -139,10 +144,10 @@ export const SongNotePinHost: React.FC = () => {
             finish('mark');
         }
     };
-
     const label = t('songNotes.pinNow');
     return createPortal(
         <div
+            data-glass data-glass-light
             className={`song-note-pin-popover ${capsuleGlassClass(isDaylight)}`}
             role="dialog"
             aria-label={label}
@@ -150,6 +155,8 @@ export const SongNotePinHost: React.FC = () => {
                 ...capsuleGlassStyle(isDaylight),
                 left: Math.max(12, Math.min(window.innerWidth - 292, pending.anchor.left + pending.anchor.width / 2 - 140)),
                 bottom: Math.max(12, window.innerHeight - pending.anchor.top + 10),
+                outline: '1px solid rgba(35,35,35,0.3)',
+                boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
             }}
             onPointerDown={event => event.stopPropagation()}
             // 点框里别处（时刻、标题、内边距）不抢输入框的焦点：失焦就是取消，不能让点自己的框也算「点空白处」。

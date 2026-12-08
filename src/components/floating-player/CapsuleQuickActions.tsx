@@ -80,15 +80,21 @@ const CapsuleQuickActions: React.FC<CapsuleQuickActionsProps> = ({
             className={inline ? 'pointer-events-auto w-full' : 'pointer-events-auto pb-3'}
             data-testid="capsule-quick-actions"
             // 紧凑档的这一行由外面那层的 compact-reveal 淡入，这里不再叠一层。
-            initial={inline ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={inline ? undefined : { opacity: 0, y: 6 }}
+            // 这一层只做位移（y），不做透明度：祖先带了 opacity < 1 就成了 backdrop root，
+            // 里面的 backdrop-filter 只能取样到「这一小组自己」，背景一片空，玻璃在淡入的那 0.16s 里
+            // 等于不存在，等 opacity 落到 1 才突然出现。淡入淡出因此全部放在里面那层玻璃自己身上
+            // （元素自身的 opacity 不会切断它自己的取景，见下方注释）。
+            initial={inline ? false : { y: 6 }}
+            animate={{ y: 0 }}
+            exit={inline ? undefined : { y: 6 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
             onClick={event => event.stopPropagation()}
         >
             <motion.div
                 // 玻璃层和动画层必须是同一个元素：淡入淡出写在这一层，元素自身的 opacity 不参与
                 // 取样根判定（同 CommandPalette 的面板），所以第一帧就能取到背景、玻璃立刻可见。
+                // 反过来说，淡入淡出绝不能挪到外面那层：祖先 opacity < 1 会把它变成 backdrop root，
+                // 里面所有 backdrop-filter 都只能取样到这一小组（空背景），玻璃要等动画结束才出现。
                 // 紧凑档（inline）这一行已经长在展开的胶囊里，胶囊自己有玻璃：这里既不挂玻璃也不画底色，
                 // 只是贴在胶囊内壁上的一排图标，宽度回到桌面档时再把背景和玻璃一起挂回来。
                 data-glass={inline ? undefined : ''}
@@ -104,11 +110,11 @@ const CapsuleQuickActions: React.FC<CapsuleQuickActionsProps> = ({
                     ? 'flex w-full items-center gap-0.5'
                     : `flex items-center gap-0.5 rounded-full p-1`}
                 style={inline ? undefined : {
-                  backgroundColor: isDaylight
-                    ? "rgba(215,215,215,0.42)"
-                    : "rgba(40, 40, 40, 0.42)",
-                  outline: "1px solid rgba(35,35,35,0.3)",
-                  boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
+                    backgroundColor: isDaylight
+                        ? 'rgba(215,215,215,0.42)'
+                        : 'rgba(40, 40, 40, 0.42)',
+                    outline: '1px solid rgba(35,35,35,0.3)',
+                    boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
                 }}
             >
                 {/* 紧凑档的这一行把命令在整行里匀开，不挤在左边；命令面板那一格连同分隔线留在最右，和最下一行的挂件位上下对齐。 */}

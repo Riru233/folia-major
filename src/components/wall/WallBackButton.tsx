@@ -64,6 +64,7 @@ export default function WallBackButton({
     <button
       data-glass data-glass-light
       data-glass-jelly
+      data-glass-bend="5"
       type="button"
       className={className}
       onClick={onBack}

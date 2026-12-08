@@ -163,6 +163,7 @@ export const ExploreSurface: React.FC<ExploreSurfaceProps> = ({ providerId, acco
                     <div className="mx-auto flex w-full max-w-7xl justify-end px-4 md:px-8">
                         <button
                             type="button"
+                            data-glass-bend="5"
                             data-explore-refresh
                             data-glass
                             data-glass-light

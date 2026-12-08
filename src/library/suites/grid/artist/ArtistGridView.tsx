@@ -1326,6 +1326,7 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
                     // 返回按钮表示看完了（onDone）：宿主清掉浏览会话、让每套 suite 忘掉布局记录，再返回
                     // （Escape 与浏览器后退保留）。P4.5 起这条语义在宿主，不在这里清。
                     onClick={onDone}
+                    data-glass-bend="5"
                     className="w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-lg hover:scale-105 active:scale-95"
                     data-glass data-glass-jelly data-glass-light
                     style={{ ...gridGlassCircleStyle(isDaylight), color: 'var(--text-primary)' }}

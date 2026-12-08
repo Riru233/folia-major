@@ -428,6 +428,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                         data-glass-jelly
                         data-glass-light
                         data-grid3d-settings
+                        data-glass-bend="5"
                         onClick={onOpenSettings}
                         title={t('ui.options')}
                         aria-label={t('ui.options')}
@@ -678,6 +679,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                         data-glass-jelly
                         data-glass-light
                         data-testid="home-lattice-pill"
+                        data-glass-bend="5"
                         onClick={onOpenLattice}
                         title={t('home.lattice')}
                         aria-label={t('home.lattice')}

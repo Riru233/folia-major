@@ -650,6 +650,10 @@ export const makeGlass = (el: HTMLElement) => {
     },
   };
   new ResizeObserver(() => g.update()).observe(el);
+  // 建完立刻写一次 backdrop-filter：ResizeObserver 的首次回调虽然也在首帧绘制前，但它替不在场
+  // 尺寸（display:none 刚转出来、入场动画里刚插入的弹层）会晚一帧，那一帧里元素是「没有玻璃」的。
+  // 这次同步写让「挂上即生效」，observer 之后的回调因指纹相同直接返回。
+  g.update();
   glasses.set(el, g);
   return g;
 };

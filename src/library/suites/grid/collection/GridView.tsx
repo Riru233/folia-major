@@ -1680,6 +1680,7 @@ export const GridView: React.FC<GridViewProps> = ({
                     data-glass
                     data-glass-jelly
                     data-glass-light
+                    data-glass-bend="5"
                     className="w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-lg hover:scale-105 active:scale-95"
                     style={gridGlassCircleStyle(isDaylight)}
                 >

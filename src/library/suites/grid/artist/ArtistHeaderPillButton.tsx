@@ -67,6 +67,7 @@ export const ArtistHeaderPillButton: React.FC<ArtistHeaderPillButtonProps> = ({
         data-glass
         data-glass-jelly
         data-glass-light
+        data-glass-bend="5"
         type="button"
         onClick={() => setIsOpen(current => !current)}
         data-grid-action="artist-more"

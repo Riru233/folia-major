@@ -64,6 +64,16 @@
     -webkit-line-clamp: 4;
 }
 
+/* 从按钮上方浮出来：起点略低、略小、透明，落到位即停。
+   只动 transform / opacity —— 位移图的尺寸与圆角不变，玻璃滤镜在动画第一帧就已经生效。
+   transform-origin 贴底边，缩放看起来是从按钮那一侧长出来的。 */
+@keyframes song-note-pin-rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.96);
+    }
+}
+
 /* 「记下这个时刻」小框：挂在 body 上，钉在点下的按钮上方。和换按钮的浮层同一层玻璃、同一档圆角，字跟歌曲主题色。 */
 .song-note-pin-popover {
     position: fixed;
@@ -75,6 +85,13 @@
     gap: 8px;
     padding: 10px 12px;
     border-radius: 20px;
+    transform-origin: 50% 100%;
+    /* backwards：动画开始前就按 from 那帧占位，不会先闪一下到位的样子。 */
+    animation: song-note-pin-rise 170ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .song-note-pin-popover { animation: none; }
 }
 
 .song-note-pin-popover-head { display: flex; align-items: center; gap: 8px; }

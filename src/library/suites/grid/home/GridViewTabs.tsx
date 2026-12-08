@@ -59,6 +59,7 @@ export const GridViewTabs: React.FC<GridViewTabsProps> = ({ tabs, isDaylight, on
             {onOpenMap && (
                 <button
                     type="button"
+                    data-glass-bend="5"
                     onClick={(event) => {
                         event.currentTarget.blur();
                         onOpenMap();

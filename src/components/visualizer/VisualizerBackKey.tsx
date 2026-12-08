@@ -65,6 +65,7 @@ const VisualizerBackKey: React.FC<VisualizerBackKeyProps> = ({ onBack, isDayligh
     return (
         <motion.button
             data-glass data-glass-light
+            data-glass-bend="5"
             type="button"
             aria-label={t('ui.backToHome')}
             initial={false}

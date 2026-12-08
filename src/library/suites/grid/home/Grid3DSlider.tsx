@@ -977,6 +977,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                         {actions.map(action => (
                                             <button
                                                 data-glass
+                                                data-glass-bend="5"
                                                 key={action.id}
                                                 onClick={action.onClick}
                                                 disabled={action.disabled}
