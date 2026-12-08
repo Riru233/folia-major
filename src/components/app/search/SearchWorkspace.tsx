@@ -170,7 +170,7 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                         它压在内容下面、不接收指针，所以内容怎么淡都牵动不到它的滤镜。 */}
                     <motion.div
                         aria-hidden="true"
-                        data-glass data-glass-light data-glass-strength="1" data-glass-bend="80" data-glass-blur="3"
+                        data-glass data-glass-light data-glass-strength="3" data-glass-bend="20" data-glass-blur="3"
                         initial={{ opacity: 1, backgroundColor: paperClear }}
                         animate={{ opacity: 1, backgroundColor: paperColor }}
                         exit={{ opacity: 0, backgroundColor: paperClear }}
