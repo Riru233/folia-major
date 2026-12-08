@@ -7,6 +7,7 @@ import { SettingsKitThemeContext, settingsTokens } from '../modal/settings/kit/k
 import { kitMotionTokens, kitTransition, useKitReducedMotion } from '../modal/settings/kit/motion';
 import { tabStops } from './Sheet';
 import { tabTarget } from './sheetKeys';
+import { useGlass } from '@/shinoinject/useGlass';
 
 // src/components/shared/StudioWindow.tsx
 // The frame of a work window that shows what it edits: a header (back, title, a slot, actions), a
@@ -156,7 +157,7 @@ export const StudioWindow: React.FC<StudioWindowProps> = ({
             (target === null ? panel : stops[target]).focus();
         }
     };
-
+    useGlass();
     return (
         <div
             className="fixed inset-0 z-[140] flex items-center justify-center p-3 sm:p-5"
@@ -178,6 +179,7 @@ export const StudioWindow: React.FC<StudioWindowProps> = ({
                 className={`pointer-events-none absolute inset-0 backdrop-blur-[2px] ${isDaylight ? 'bg-[rgba(24,18,12,0.36)]' : 'bg-[rgba(0,0,0,0.52)]'}`}
             />
             <motion.div
+                data-glass
                 ref={panelRef}
                 role="dialog"
                 aria-modal="true"
@@ -205,7 +207,7 @@ export const StudioWindow: React.FC<StudioWindowProps> = ({
                                 <ChevronLeft size={18} />
                             </button>
                         </Tooltip>
-                        <h2 id={titleId} className="ml-1 mr-2 shrink-0 whitespace-nowrap text-xl font-semibold leading-8">{title}</h2>
+                        <h2 id={titleId} className="ml-1 mr-2 shrink-0 whitespace-nowrap text-xl font-light leading-8">{title}</h2>
                         <div className="flex min-w-0 flex-1 items-center gap-2">{slot}</div>
                         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
                     </header>

@@ -361,6 +361,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     const [, setAuthorClickCount] = useState(0);
     const [meowEasterEgg, setMeowEasterEgg] = useState<{ id: number; } | null>(null);
     const shouldCloseModalOnSubviewBack = initialSubview !== null;
+    // 从播放面板「更多设置」直达的工作窗口（歌词样式 / 场景 / 主题公园 / 模组）：这一趟用户要的
+    // 只是那一个窗口。SettingsModal 是它的宿主，但全局设置的外壳不该一起冒出来垫在底下 ——
+    // 从设置窗口内部点开工作窗口时 initialSubview 为空，外壳照旧留着，回退也还是回到设置页。
+    const isDirectWorkWindow = initialSubview === 'visualizer'
+        || initialSubview === 'themePark'
+        || initialSubview === 'scene'
+        || initialSubview === 'modsWindow';
 
     useEffect(() => {
         setActiveTab(initialTab);
@@ -1231,7 +1238,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             <motion.div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0"
-                style={{ backgroundColor: overlayBackground }}
+                style={{ backgroundColor: overlayBackground, display: isDirectWorkWindow ? 'none' : undefined }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -1243,7 +1250,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             <motion.div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0"
-                style={{ backdropFilter: 'blur(1px)', WebkitBackdropFilter: 'blur(1px)' }}
+                style={{ backdropFilter: 'blur(1px)', WebkitBackdropFilter: 'blur(1px)', display: isDirectWorkWindow ? 'none' : undefined }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -1286,6 +1293,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         ...settingsTokens(isDaylight, theme),
                         ...kitMotionTokens(reducedKitMotion),
                         outline: '1px solid rgba(35,35,35,0.28)',
+                        display: isDirectWorkWindow ? 'none' : undefined,
                     }}
                     onClick={(event) => event.stopPropagation()}
                 >
