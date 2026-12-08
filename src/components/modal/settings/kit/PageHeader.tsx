@@ -25,15 +25,22 @@ type PageHeaderProps = {
      * 默认画，宽屏照旧。
      */
     showClose?: boolean;
+    isDaylight?: boolean;
 };
 
 const UNDER_ROW_PADDING = 'px-4 pt-1 md:px-8 md:pt-2';
 
-export const PageHeader: React.FC<PageHeaderProps> = ({ title, contents, activeId, onSelect, summary, closeLabel, onClose, showClose = true }) => {
+export const PageHeader: React.FC<PageHeaderProps> = ({ title, contents, activeId, onSelect, summary, closeLabel, onClose, showClose = true,isDaylight }) => {
     const hasTabs = summary === undefined && contents.length > 1;
 
     return (
-        <header className="st-page-head relative isolate z-30 shrink-0">
+        <header className="st-page-head relative isolate z-30 shrink-0"
+            style={{
+                backgroundColor: isDaylight
+                ? 'rgba(255,255,255,0.42)'
+                : 'rgba(40, 40, 40, 0.42)',
+            }}
+        >
             {/* 顶栏自己那层渐进模糊：铺满整个 header 作为它的背景，文字压在它上面。
                 它必须在 header 里、跟着 header 一起浮在正文上层，blur 的才是从下面穿过的正文。 */}
             <SettingsPageEdgeBlur />

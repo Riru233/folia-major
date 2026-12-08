@@ -5,19 +5,49 @@ import { applyLiquidGlassParams as applyTextGlassParams } from "./liquidglasstex
   */
 let uid = 0;
 const SVGNS = "http://www.w3.org/2000/svg";
+// 长度参数的单位：px 就是元素里的像素，% 是「元素短边」的百分比（50% = 短边一半）。
+// 用短边当基准，是因为折射带只在短边方向上有意义：像素值在宽元素上会显得很窄，
+// 百分比则跟着元素一起缩放，同一套设置在大面板和小按钮上观感一致。
+export type LiquidGlassLengthUnit = "px" | "%";
+// 带单位的长度参数：值 + 单位（滑杆旁边的 px / % 切换）。
+export type LiquidGlassLength = { value: number; unit: LiquidGlassLengthUnit };
 // 默认参数：出厂值就是这里，设置面板（useLiquidGlassSettingsStore）的兜底也读它。
-// bend = 折射面距离（px）：边缘往内这么宽的一条带是折射带，带内边界之外是平面（不受折射），
-//        bend 越大平面越小；它同时决定折射带里显示多宽的一段内容（见下）。
-// 折射带里显示的不是边框附近那几像素，而是「从带内边界一直取到半个短边」这段内容压扁后的样子：
-// 取样深度缺省 = 半个短边，可用 data-glass-depth 单独改；实际取样距离还会被 0.5×弧心距离封顶
-// （圆的曲率半径就是压扁深度的物理上限，越过弧心取样会在顶点打卷）。
+// bend = 折射面距离：边缘往内这么宽的一条带是折射带，带内边界之外是平面（不受折射），
+//        bend 越大平面越小。可用 px 或 %（元素短边的百分比）。
+// thickness = 玻璃厚度：折射带里显示的不是边框附近那几像素，而是从折射面往里「bend × thickness」
+//        这么远的一段内容压扁后的样子 —— 厚度是折射面距离的倍数，所以折射带变宽时取的深度跟着变，
+//        观感上就是「同一块玻璃」而不是「玻璃变厚了但只取表面」。
+//        取样距离还要被两个上限压住：半个短边（不越出元素）和 0.5×弧心距离
+//        （圆的曲率半径就是压扁深度的物理上限，越过弧心取样会在顶点打卷）。
 // 取样距离 = 边框处最远、到带内边界收回到 0，沿元素法线方向取（直边纯垂直、圆角顶点斜向），
 // 单调往里收，不会翻转成镜像。
+// 单元素也可以用 data-glass-bend="80" / data-glass-bend="12%"、data-glass-thickness="8" 覆盖。
 // gamma = 衰减曲线指数：边缘系数 m 在折射带内随到边框的距离从 1 降到 0，
 //         压扁的分布按 pow(m, gamma) 走，越小压得越均匀，越大越集中贴在边框。
-// ★ 配置位置①：默认弯曲距离（px）。测试直接改下行的 bend 数字，或给元素加 data-glass-bend="80" 单元素覆盖。
-const global = { strength: 2.5, blur: 2.5, sat: 180, bend: 15, gamma: 2 };
-export type LiquidGlassParams = typeof global;
+// ★ 配置位置①：默认折射面距离与玻璃厚度。测试直接改下行的数字，或给元素加 data-glass-bend。
+const global: LiquidGlassParams = {
+  strength: 2.5,
+  blur: 2.5,
+  sat: 180,
+  bend: 15,
+  bendUnit: "px",
+  thickness: 5,
+  gamma: 2,
+};
+/** 数值参数（滑杆直接调的那几个）；bend 的单位单独作为 bendUnit，见 LiquidGlassLengthUnit。 */
+export type LiquidGlassNumberParams = {
+  strength: number;
+  blur: number;
+  sat: number;
+  /** 折射面距离：折射带从边框往内延伸多远（单位见 bendUnit）。 */
+  bend: number;
+  /** 玻璃厚度：取样深度 = 折射面距离 × 这个倍数（倍数，不带单位）。 */
+  thickness: number;
+  gamma: number;
+};
+export type LiquidGlassParams = LiquidGlassNumberParams & {
+  bendUnit: LiquidGlassLengthUnit;
+};
 export const LIQUID_GLASS_DEFAULTS: LiquidGlassParams = { ...global };
 // 边缘扭曲（位移滤镜）与饱和度需要 backdrop-filter 能引用 SVG 位移图：Chromium 内核画得了，
 // WebKit（macOS 的 Safari、iOS 上的所有浏览器）画不了。Windows 一律按支持处理；
@@ -37,18 +67,27 @@ export const LIQUID_GLASS_STORAGE_KEYS = {
   blur: "liquidglass_blur",
   sat: "liquidglass_sat",
   bend: "liquidglass_bend",
+  bendUnit: "liquidglass_bend_unit",
+  thickness: "liquidglass_thickness",
   gamma: "liquidglass_gamma",
 } as const;
 // 每个参数的量程：设置面板的滑杆和钳制共用同一份，UI 不会调出存不下的值。
-export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassParams, { min: number; max: number }> = {
+export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassNumberParams, { min: number; max: number }> = {
   strength: { min: 0, max: 6 },
   blur: { min: 0, max: 40 },
   sat: { min: 100, max: 300 },
-  // ★ 配置位置③：设置面板滑杆量程（弯曲距离最终还会被容器半个短边封顶，见 rebuild）。
+  // ★ 配置位置③：设置面板滑杆量程（像素值最终还会被容器半个短边封顶，见 rebuild）。
   bend: { min: 0, max: 300 },
+  // 玻璃厚度的量程（折射面距离的倍数）：1 以下比折射带还浅，20 已经厚到取样点必然被两个上限压住。
+  thickness: { min: 0, max: 20 },
   // 设置面板滑杆量程；小于 1 让折射带更宽，大于 1 更集中在边缘。
   // 只限制设置面板（以及全局值），data-glass-gamma 单元素覆盖不受上限约束，可传更大的值。
   gamma: { min: 1, max: 3 },
+};
+// 折射面距离按单位给的量程与步长：px 直接是像素，% 是元素短边的百分比（50% = 延伸到中心）。
+export const LIQUID_GLASS_LENGTH_BOUNDS: Record<LiquidGlassLengthUnit, { min: number; max: number; step: number }> = {
+  px: { min: 0, max: 300, step: 2 },
+  "%": { min: 0, max: 100, step: 1 },
 };
 // 预设：一组强度/模糊/弯曲距离（不碰饱和度），一键切到常见观感。通透流体与朦胧流体靠扭曲滤镜，
 // 只有画得了位移图的渲染器才有（见 LIQUID_GLASS_DISTORTION_SUPPORTED），其它平台不列出
@@ -70,31 +109,58 @@ export const LIQUID_GLASS_PRESETS: readonly LiquidGlassPreset[] = [
   { id: "eco", strength: 0, blur: 0, bend: 0, needsDistortion: false },
 ];
 const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
+// 带单位的折射面距离 → 像素：% 以元素短边为基准（50% = 短边一半 = 延伸到中心）。
+const lengthToPx = (length: LiquidGlassLength, shortSide: number) =>
+  length.unit === "%" ? (length.value / 100) * shortSide : length.value;
+// 单位只认 px / %，别的值（旧配置、手改过的 localStorage）回落默认单位。
+export const clampLiquidGlassUnit = (value: unknown, fallback: LiquidGlassLengthUnit): LiquidGlassLengthUnit =>
+  value === "px" || value === "%" ? value : fallback;
 // 每个参数各自钳到自己的量程；非有限值（含缺失键）回落到默认值。
 // 画不了位移图的平台（Safari、iOS 上的浏览器）边缘扭曲与饱和度不存在可调空间：读回、设置面板、
 // 外观导入三条路径都走这里，统一钉回固定值，state / localStorage / 实际渲染不会各说各话。
-export const clampLiquidGlassParam = <K extends keyof LiquidGlassParams>(key: K, value: number) => {
+// bend 的像素量程跟单位走（见 LIQUID_GLASS_LENGTH_BOUNDS），所以要多收一个 unit。
+export const clampLiquidGlassParam = <K extends keyof LiquidGlassNumberParams>(
+  key: K,
+  value: number,
+  unit: LiquidGlassLengthUnit = "px",
+) => {
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "strength") return LIQUID_GLASS_DEFAULTS.strength;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "sat") return 1;
-  // bend / gamma 只作用于位移图，画不了位移图的平台上钉回默认值，state / localStorage 保持一致。
+  // bend / thickness / gamma 只作用于位移图，画不了位移图的平台上钉回默认值，state / localStorage 保持一致。
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "bend") return LIQUID_GLASS_DEFAULTS.bend;
+  if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "thickness") return LIQUID_GLASS_DEFAULTS.thickness;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "gamma") return LIQUID_GLASS_DEFAULTS.gamma;
+  if (key === "bend") {
+    const { min, max } = LIQUID_GLASS_LENGTH_BOUNDS[unit];
+    return Number.isFinite(value) ? clamp(value, min, max) : LIQUID_GLASS_DEFAULTS[key];
+  }
   const { min, max } = LIQUID_GLASS_PARAM_BOUNDS[key];
   return Number.isFinite(value) ? clamp(value, min, max) : LIQUID_GLASS_DEFAULTS[key];
 };
-const readStoredParam = (key: keyof LiquidGlassParams) => {
+const readStoredParam = (key: keyof LiquidGlassNumberParams, unit?: LiquidGlassLengthUnit) => {
   if (typeof window === "undefined") return LIQUID_GLASS_DEFAULTS[key];
   const saved = localStorage.getItem(LIQUID_GLASS_STORAGE_KEYS[key]);
-  return saved === null ? LIQUID_GLASS_DEFAULTS[key] : clampLiquidGlassParam(key, parseFloat(saved));
+  return saved === null ? LIQUID_GLASS_DEFAULTS[key] : clampLiquidGlassParam(key, parseFloat(saved), unit);
+};
+const readStoredUnit = (key: "bendUnit") => {
+  if (typeof window === "undefined") return LIQUID_GLASS_DEFAULTS[key];
+  const saved = localStorage.getItem(LIQUID_GLASS_STORAGE_KEYS[key]);
+  return saved === null ? LIQUID_GLASS_DEFAULTS[key] : clampLiquidGlassUnit(saved, LIQUID_GLASS_DEFAULTS[key]);
 };
 // 读回持久化值；store 的初始状态也走这里，两边永远一致。
-export const readStoredLiquidGlassParams = (): LiquidGlassParams => ({
-  strength: readStoredParam("strength"),
-  blur: readStoredParam("blur"),
-  sat: readStoredParam("sat"),
-  bend: readStoredParam("bend"),
-  gamma: readStoredParam("gamma"),
-});
+export const readStoredLiquidGlassParams = (): LiquidGlassParams => {
+  // 单位先读：bend 的量程跟单位走，读值时要先知道自己按哪个单位存下的。
+  const bendUnit = readStoredUnit("bendUnit");
+  return {
+    strength: readStoredParam("strength"),
+    blur: readStoredParam("blur"),
+    sat: readStoredParam("sat"),
+    bend: readStoredParam("bend", bendUnit),
+    bendUnit,
+    thickness: readStoredParam("thickness"),
+    gamma: readStoredParam("gamma"),
+  };
+};
 // 光效（data-glass-light）与果冻效果（data-glass-jelly）是两个开关（不是数值参数），单独一组键。
 // 默认都开；本模块启动时读回，store 的初始状态也走这里，两边永远一致。
 export const LIQUID_GLASS_EFFECT_KEYS = {
@@ -129,14 +195,14 @@ const roundedRectSDF = (
 // 折射方向的过渡宽度（px）：圆角弧区与直边区、以及弧内侧两条等距边的 45° 线上，
 // 用 sigmoid 权重把两个方向的法线调和开，避免方向硬切换在元素上留下一条明显的缝。
 const EDGE_NORMAL_SOFT = 1.5;
-// 取样距离相对「到弧心的距离」的封顶比例：取样越过弧心会翻到另一侧、两侧取样线对折，
+// 取样距离相对「到最近弧心的距离」的封顶比例：取样越过弧心会翻到另一侧、两侧取样线对折，
 // 顶点上出现一圈打卷的「眼睛」。0.9 仍留折线（实测相邻像素取样点跳变），0.5 全程连续。
 const REFRACT_FOCUS_RATIO = 0.5;
 // 圆角矩形的外向单位法线（屏幕坐标，y 向下）：折射沿它的反方向往元素内部取内容。
 // 直边区（含弧内侧远离圆角处）只沿最近的那条边 → 位移是纯水平 / 纯垂直的垂直折射；
 // 圆角弧区沿「点到弧心」的方向 → 顶点上是斜向折射（45° 附近正好是 45° 斜向）。
 // 不用「指向元素中心」的向量：那个向量在直边靠近顶点时会带上切向分量，把直边也扭成斜的。
-// 第三个返回值是「到弧心的距离」：弧区的取样线都收敛到这一点，取值深度必须在它之前（见 buildDisplacementMap）。
+// 取样深度的上限另有算（要「到弧心的距离」，不是这里的 h），见 buildDisplacementMap。
 const roundedRectNormal = (x: number, y: number, hw: number, hh: number, r: number) => {
   const qx = Math.abs(x) - hw + r,
     qy = Math.abs(y) - hh + r;
@@ -152,7 +218,7 @@ const roundedRectNormal = (x: number, y: number, hw: number, hh: number, r: numb
   const gx = sx * (edgeW * innerW + (h > 0 ? ax / h : 0));
   const gy = sy * ((1 - edgeW) * innerW + (h > 0 ? ay / h : 0));
   const g = Math.hypot(gx, gy) || 1;
-  return [gx / g, gy / g, h] as const;
+  return [gx / g, gy / g] as const;
 };
 // 玻璃滤镜统一挂在一个 <defs> 里。优先用 useGlass.tsx 渲染的 <defs id="filter-defs">（App 根常驻、
 // 全应用一份，别的代码也往这一处注入）；它不在时回落到本模块自持的 <defs>，自持的只建一次且始终在文档内。
@@ -204,11 +270,11 @@ type Glass = {
   blurOverride: number | null;
   strengthOverride: number | null;
   satOverride: number | null;
-  bendOverride: number | null;
+  // 折射面距离（data-glass-bend，可带 %）：值和单位一起覆盖。
+  bendOverride: LiquidGlassLength | null;
   gammaOverride: number | null;
-  // 折射面距离里的取样深度（data-glass-depth，px）：边框处往内取到多深的内容，
-  // 缺省是半个短边（< 0 时同样按半个短边），上限也被半个短边封顶。
-  depthOverride: number | null;
+  // 玻璃厚度（data-glass-thickness / 旧名 data-glass-depth，倍数）：取样深度 = 折射面距离 × 它。
+  thicknessOverride: number | null;
   // 放大镜（data-glass-len）：透镜缩放系数，1 或未设置为不变，>1 放大、0<len<1 缩小。
   lenOverride: number | null;
   builtW: number; // 上次成图时的元素尺寸（尺寸变化节流的比对基准）
@@ -230,7 +296,7 @@ const buildDisplacementMap = (
   bh: number,
   radius: number,
   bezel: number, // 折射面距离（px）：边框往内这么宽是折射带，带内边界之外是平面
-  depth: number, // 取样深度（px）：边框处取到这么深的内部内容（默认短边一半），到带内边界回到 bezel
+  depth: number, // 取样深度（px）= 折射面距离 × 玻璃厚度：边框处取到这么深的内部内容，到带内边界回到 bezel
   gamma: number,
   intensity: number, // 折射强度 0~1：1 = 边框处正好取到 depth，越小取越浅
   zoom: number,
@@ -266,13 +332,20 @@ const buildDisplacementMap = (
       // 取样点距离 = bezel + (s0 − bezel)·m：边框处取到 s0（更深的内容），到带内边界平滑回到 bezel 本身
       // —— 折射带里显示的就是 [bezel, s0] 这段内容压扁后的样子。
       // 方向取圆角矩形法线的反面：直边纯垂直、顶点斜向；放大镜与 data-zoom 仍是整体的径向位移。
-      const [nx, ny, focus] = roundedRectNormal(cx, cy, hw, hh, radius);
-      // 深度上限：圆角弧区里所有取样线都收敛到弧心（距弧心 focus），取样越过它就翻到另一侧，
-      // 两侧取样线互相对折，顶点上会出现一圈打卷的「眼睛」。圆的曲率半径就是折射深度的物理上限，
-      // focus 在直边上恒等于圆角半径，所以这个上限处处连续；想压得更深，只能先把元素的圆角做大。
+      const [nx, ny] = roundedRectNormal(cx, cy, hw, hh, radius);
+      // 取样深度的上限：取样线在圆角处收敛到弧心，越过它就翻到另一侧、两侧取样线对折，
+      // 顶点上会出现一圈打卷的「眼睛」。所以按「到最近弧心的距离」的一半封顶 —— 直边上离弧心远
+      // （cap 很大，厚度说了算），进圆角后 cap 迅速收到 0.5×圆角半径，正好是圆的曲率半径给出的
+      // 物理上限。这个量处处连续，所以 cap 不会在弧区边界上突然断层。
+      // 之前用的是「到内缩矩形的距离」（h）：它在直边靠近边框处恒等于圆角半径，cap 只有 0.5×半径，
+      // 于是小元素上取样深度永远被压回带内边界本身，玻璃厚度整条滑杆都没有反应。
       // 封的是「取样距离」而不是「位移」：位移封顶后 s = t + disp 会先增后减，反而折出一道弧。
       // 下限压在 bezel：圆角比折射带还小时（小圆角），取样点不会跑到边框外面去。
-      const s0 = Math.max(bezel, Math.min(depth, REFRACT_FOCUS_RATIO * Math.max(focus, bezel)));
+      const centerX = (cx < 0 ? -1 : 1) * (hw - radius),
+        centerY = (cy < 0 ? -1 : 1) * (hh - radius);
+      const toCenter = Math.hypot(cx - centerX, cy - centerY);
+      const cap = Math.min(Math.min(w, h) / 2, REFRACT_FOCUS_RATIO * Math.max(toCenter, bezel));
+      const s0 = Math.max(bezel, Math.min(depth, cap));
       // s0 与 m 都随 t 单调变小，所以 s 也单调变小 —— 带内是纯压扁，不会翻转。
       const s = bezel + (s0 - bezel) * m;
       const disp = (s - t) * amp;
@@ -315,10 +388,10 @@ const buildGlassEdgeUrl = (w: number, h: number, radius: number) => {
 };
 
 // 解析每元素参数覆盖：属性缺失或非有限数时返回 null（回落全局），否则钳到该参数量程。
-// 画不了位移图的平台上 strength / sat / bend / gamma 本就不可调，clampLiquidGlassParam 会把它钉回固定值，覆盖随之失效。
+// 画不了位移图的平台上 strength / sat / bend / thickness / gamma 本就不可调，clampLiquidGlassParam 会把它钉回固定值，覆盖随之失效。
 // gamma 例外：设置面板只到 3，但 data-glass-gamma 用于单元素微调，不设上限（仅要求为正数），
 // 这样 10、80 这类值能真正产生区别。
-const parseGlassOverride = (raw: string | undefined, key: keyof LiquidGlassParams) => {
+const parseGlassOverride = (raw: string | undefined, key: keyof LiquidGlassNumberParams) => {
   if (raw === undefined) return null;
   const parsed = parseFloat(raw);
   if (!Number.isFinite(parsed)) return null;
@@ -327,6 +400,19 @@ const parseGlassOverride = (raw: string | undefined, key: keyof LiquidGlassParam
     return parsed > 0 ? parsed : null;
   }
   return clampLiquidGlassParam(key, parsed);
+};
+
+// data-glass-bend：折射面距离。px 是默认单位，带 % 后缀按元素短边的百分比算（data-glass-bend="12%"）。
+// 缺省 / 非法 → null（回落全局）；量程按单位取，和设置面板同一份。
+const parseGlassBend = (raw: string | undefined): LiquidGlassLength | null => {
+  if (raw === undefined) return null;
+  const text = raw.trim();
+  const unit: LiquidGlassLengthUnit = text.endsWith("%") ? "%" : "px";
+  const parsed = parseFloat(text);
+  if (!Number.isFinite(parsed)) return null;
+  if (!LIQUID_GLASS_DISTORTION_SUPPORTED) return null;
+  const { min, max } = LIQUID_GLASS_LENGTH_BOUNDS[unit];
+  return { value: clamp(parsed, min, max), unit };
 };
 
 // data-glass-len：放大镜系数。缺省 / 非法 / ≤0 一律当 1（不变），其余钳进量程。
@@ -339,13 +425,13 @@ const parseGlassLen = (raw: string | undefined) => {
   return clamp(parsed, GLASS_LEN_MIN, GLASS_LEN_MAX);
 };
 
-// data-glass-depth：折射面里的取样深度（px）。缺省 / 非法 / ≤0 一律当 null（回落半个短边），
-// 只要求是正数，实际上限由 rebuild 按半个短边封顶。
-const parseGlassDepth = (raw: string | undefined) => {
+// data-glass-thickness（旧名 data-glass-depth 仍然认）：玻璃厚度，即取样深度相对折射面距离的倍数。
+// 缺省 / 非法 → null（回落全局）；倍数不能为负，上限跟设置面板同一份。
+const parseGlassThickness = (raw: string | undefined) => {
   if (raw === undefined) return null;
   const parsed = parseFloat(raw);
-  if (!Number.isFinite(parsed) || parsed <= 0) return null;
-  return parsed;
+  if (!Number.isFinite(parsed)) return null;
+  return clampLiquidGlassParam("thickness", parsed);
 };
 
 // 给元素挂流体玻璃滤镜（幂等）：同一元素只建一次，滤镜同步进文档，
@@ -411,10 +497,11 @@ export const makeGlass = (el: HTMLElement) => {
     blurOverride: parseGlassOverride(el.dataset.glassBlur, "blur"),
     strengthOverride: parseGlassOverride(el.dataset.glassStrength, "strength"),
     satOverride: parseGlassOverride(el.dataset.glassSat, "sat"),
-    bendOverride: parseGlassOverride(el.dataset.glassBend, "bend"),
+    bendOverride: parseGlassBend(el.dataset.glassBend),
     gammaOverride: parseGlassOverride(el.dataset.glassGamma, "gamma"),
     lenOverride: parseGlassLen(el.dataset.glassLen),
-    depthOverride: parseGlassDepth(el.dataset.glassDepth),
+    // data-glass-thickness 是新名字（倍数），data-glass-depth 是旧名，仍然认，含义一样。
+    thicknessOverride: parseGlassThickness(el.dataset.glassThickness ?? el.dataset.glassDepth),
     builtW: 0,
     builtH: 0,
     builtKey: "",
@@ -429,7 +516,13 @@ export const makeGlass = (el: HTMLElement) => {
       // 每元素覆盖 data-glass-strength 优先于全局；折射强度 = 两者相乘（1 = 边框处取到完整深度），故进指纹。
       const effGlobalStrength = this.strengthOverride ?? global.strength;
       // 折射面距离（折射带宽度）：每元素覆盖 data-glass-bend 优先于全局，两者都进指纹（改设置要重建成图）。
-      const effBend = this.bendOverride ?? global.bend;
+      // 带 % 时按元素短边换算成像素；短边是折射带唯一有意义的基准（见文件头）。
+      const shortSide = Math.min(w, h);
+      const halfShort = shortSide / 2;
+      const effBend = this.bendOverride ?? { value: global.bend, unit: global.bendUnit };
+      const bendPx = lengthToPx(effBend, shortSide);
+      // 玻璃厚度：取样深度 = 折射面距离 × 厚度倍数（每元素 data-glass-thickness 优先于全局）。
+      const effThickness = this.thicknessOverride ?? global.thickness;
       // 衰减曲线指数：每元素覆盖 data-glass-gamma 优先于全局，同样参与位移图并进指纹。
       const effGamma = this.gammaOverride ?? global.gamma;
       // 放大镜系数（data-glass-len）：未设置就是 1，位移图里那一项恒为 0，等于没有。
@@ -451,18 +544,17 @@ export const makeGlass = (el: HTMLElement) => {
         curEdge.setAttribute("y", "0");
         // 边框和位移图共用这一次重建：尺寸 / 圆角变了就换一张，不额外挂 observer。
         curEdge.setAttribute("href", buildGlassEdgeUrl(w, h, radius));
-        // 折射关着（强度或弯曲距离为 0）就不成图：位移图恒为零，省掉 O(w·h) 那一步。
+        // 折射关着（强度或折射面距离为 0）就不成图：位移图恒为零，省掉 O(w·h) 那一步。
         // 放大镜开着时例外——它自己就要一张位移图，哪怕边缘折射是关的。
-        if (lensOn || (this.strength > 0 && effGlobalStrength > 0 && effBend > 0)) {
-          // ★ 配置位置②：折射面距离 / 取样深度 → 位移图的算法在这里。
-          // 折射面距离（折射带宽度）= 最大弯曲距离（px，不随容器缩放），封顶为半个短边，平面区永远留在中心。
-          // 取样深度 = 半个短边：带里显示的是「从带内边界一直取到短边一半」这段内容压扁后的样子；
-          // data-glass-depth（px）可以单独改它，同样被半个短边封顶，保证取样点始终留在元素内。
+        if (lensOn || (this.strength > 0 && effGlobalStrength > 0 && bendPx > 0)) {
+          // ★ 配置位置②：折射面距离 / 玻璃厚度 → 位移图的算法在这里。
+          // 折射面距离（折射带宽度）按上面的单位换算成像素，再封顶为半个短边，平面区永远留在中心。
+          // 玻璃厚度（倍数）定取样深度 = 折射面距离 × 厚度：带里显示的是「从带内边界一直取到
+          // bezel × thickness」这段内容压扁后的样子，同样被半个短边封顶，保证取样点始终留在元素内。
           // 实际取样距离还会被 0.5×弧心距离封顶（见 buildDisplacementMap）：圆的曲率半径就是压扁深度的上限，
           // 越过弧心取样会在顶点对折打卷。所以小圆角元素上压得浅，大圆角才能压得深。
-          const halfShort = Math.min(w, h) / 2;
-          const bezel = Math.min(effBend, halfShort);
-          const depth = clamp(this.depthOverride ?? halfShort, bezel, halfShort);
+          const bezel = clamp(bendPx, 0, halfShort);
+          const depth = clamp(bezel * effThickness, bezel, halfShort);
           // 大元素按长边封顶降采样成图，feImage 再拉伸回元素尺寸。
           const k = Math.min(1, MAX_DISPLACE_DIM / Math.max(w, h));
           const { url, scale } = buildDisplacementMap(
@@ -489,7 +581,7 @@ export const makeGlass = (el: HTMLElement) => {
       }
       this.builtW = w;
       this.builtH = h;
-      this.builtKey = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${effBend}|${effGamma}|${effLens}|${this.depthOverride ?? ""}`;
+      this.builtKey = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}`;
       this.builtAt = performance.now();
     },
     // 长宽变化的节流入口：窗口内只排一次尾补（窗口到期才成图），窗口已过则同步成图。
@@ -526,11 +618,13 @@ export const makeGlass = (el: HTMLElement) => {
         curEdge.setAttribute("y", "0");
       }
       // 画不了位移图的平台没有扭曲滤镜：只剩纯 blur 的 backdrop（顺带保证 blur/sat 拖滑杆即时生效）。
-      // 每元素覆盖（data-glass-blur / -sat / -strength / -bend / -gamma）优先于全局，未设置时回落 global。
+      // 每元素覆盖（data-glass-blur / -sat / -strength / -bend / -thickness / -gamma）优先于全局，未设置时回落 global。
       const blur = this.blurOverride ?? global.blur;
       const sat = this.satOverride ?? global.sat;
       const effGlobalStrength = this.strengthOverride ?? global.strength;
-      const effBend = this.bendOverride ?? global.bend;
+      const effBend = this.bendOverride ?? { value: global.bend, unit: global.bendUnit };
+      const bendPx = lengthToPx(effBend, Math.min(w, h));
+      const effThickness = this.thicknessOverride ?? global.thickness;
       const effGamma = this.gammaOverride ?? global.gamma;
       // 模糊为 0 → 不挂 blur。没有扭曲滤镜的平台 curFilter 为空，只按 blur 决定。
       // 放大镜（data-glass-len）自己也走这张位移图，所以它开着时同样要挂 url(#id)。
@@ -546,7 +640,7 @@ export const makeGlass = (el: HTMLElement) => {
       // lib.dom 没有 webkitBackdropFilter，用 setProperty 写 -webkit 别名，保持原来的双写行为。
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
       if (!curFilter || !curFeImage || !curFeDisp || !curEdge) return;
-      const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${effBend}|${effGamma}|${effLens}|${this.depthOverride ?? ""}`;
+      const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}`;
       if (key === this.builtKey) return; // 尺寸与建图参数都没变，无事可做
       // 折射关着也要走一次 rebuild：边框图在里面生成。贵的那步（逐像素成图 + PNG 编码）
       // 由 rebuild 自己按折射开关跳过，这里不再拦。
@@ -582,9 +676,14 @@ export const applyLiquidGlassParams = (next: Partial<LiquidGlassParams>) => {
   if (next.strength !== undefined) global.strength = clampLiquidGlassParam("strength", next.strength);
   if (next.blur !== undefined) global.blur = clampLiquidGlassParam("blur", next.blur);
   if (next.sat !== undefined) global.sat = clampLiquidGlassParam("sat", next.sat);
-  if (next.bend !== undefined) global.bend = clampLiquidGlassParam("bend", next.bend);
+  // 单位先落地：bend 的量程跟单位走，切换单位时同一个数字要按新单位重新钳。
+  if (next.bendUnit !== undefined) global.bendUnit = clampLiquidGlassUnit(next.bendUnit, global.bendUnit);
+  if (next.bend !== undefined) global.bend = clampLiquidGlassParam("bend", next.bend, global.bendUnit);
+  if (next.thickness !== undefined) global.thickness = clampLiquidGlassParam("thickness", next.thickness);
   if (next.gamma !== undefined) global.gamma = clampLiquidGlassParam("gamma", next.gamma);
   refreshAllGlasses();
+  // 文字玻璃（[data-text-glass]）只认像素 / em：折射面距离切到 % 时，这里把数字原样按像素传过去
+  // （它的基准是笔画宽度，不是元素短边），厚度对笔画没有意义，不传。
   applyTextGlassParams(next);
 };
 

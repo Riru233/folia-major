@@ -13,10 +13,12 @@ import { useThemeSettingsStore } from "../../../../stores/useThemeSettingsStore"
 import { useVisualizerSettingsStore } from "../../../../stores/useVisualizerSettingsStore";
 import { useLiquidGlassSettingsStore } from "../../../../stores/useLiquidGlassSettingsStore";
 import {
+  LIQUID_GLASS_LENGTH_BOUNDS,
   LIQUID_GLASS_PARAM_BOUNDS,
   LIQUID_GLASS_PRESETS,
   LIQUID_GLASS_DISTORTION_SUPPORTED,
   LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE,
+  type LiquidGlassLengthUnit,
   type LiquidGlassPresetId,
 } from "../../../../shinoinject/liquidglass";
 import type { LyricAntialias } from "../../../../types";
@@ -148,6 +150,12 @@ const O = {
   glassBend: option(GLASS, "liquidGlassBend", "options.liquidGlassBend", {
     available: () => GLASS_DISTORTION,
   }),
+  glassThickness: option(
+    GLASS,
+    "liquidGlassThickness",
+    "options.liquidGlassThickness",
+    { available: () => GLASS_DISTORTION },
+  ),
   glassGamma: option(GLASS, "liquidGlassGamma", "options.liquidGlassGamma", {
     available: () => GLASS_DISTORTION,
   }),
@@ -266,6 +274,8 @@ const GraphicsPage: React.FC = () => {
             blur: state.blur,
             sat: state.sat,
             bend: state.bend,
+            bendUnit: state.bendUnit,
+            thickness: state.thickness,
             gamma: state.gamma,
             light: state.light,
             jelly: state.jelly,
@@ -273,12 +283,22 @@ const GraphicsPage: React.FC = () => {
             setBlur: state.handleSetLiquidGlassBlur,
             setSat: state.handleSetLiquidGlassSat,
             setBend: state.handleSetLiquidGlassBend,
+            setBendUnit: state.handleSetLiquidGlassBendUnit,
+            setThickness: state.handleSetLiquidGlassThickness,
             setGamma: state.handleSetLiquidGlassGamma,
             setLight: state.handleSetLiquidGlassLight,
             setJelly: state.handleSetLiquidGlassJelly,
             setParams: state.handleSetLiquidGlassParams,
         })),
     );
+    // 折射面距离的两种单位：px 直接是像素，% 是元素短边的百分比（50% 即延伸到中心）。
+    // 切换单位时保留同一个数字、按新单位重新钳制（100px ↔ 100%），不做尺寸换算 —— 各元素的尺寸
+    // 不一样，换算出来的数字对另一个元素反而不准。
+    const glassLengthUnits: ReadonlyArray<{ value: LiquidGlassLengthUnit; label: string }> = [
+        { value: 'px', label: t('options.liquidGlassBendUnitPx') },
+        { value: '%', label: t('options.liquidGlassBendUnitPercent') },
+    ];
+    const bendBounds = LIQUID_GLASS_LENGTH_BOUNDS[glass.bendUnit];
     // 预设：画不了位移图的平台不列出通透/朦胧流体；按当前值高亮（那边强度与弯曲距离被钉死，只按模糊匹配）。
     const presetOptions = LIQUID_GLASS_PRESETS.filter(
         (preset) => !preset.needsDistortion || GLASS_DISTORTION,
@@ -293,6 +313,8 @@ const GraphicsPage: React.FC = () => {
                 : GLASS_DISTORTION
                   ? glass.strength === preset.strength &&
                     glass.blur === preset.blur &&
+                    // 预设里的折射面距离都是像素值，用百分比时不算命中。
+                    glass.bendUnit === 'px' &&
                     glass.bend === preset.bend
                   : glass.blur === preset.blur,
         )?.id ?? "";
@@ -305,6 +327,8 @@ const GraphicsPage: React.FC = () => {
                 strength: preset.strength,
                 blur: preset.blur,
                 bend: preset.bend,
+                // 预设的折射面距离按像素定义，套用时把单位也切回 px，否则「10」会被当成 10%。
+                bendUnit: 'px',
             });
         }
     };
@@ -458,13 +482,39 @@ const GraphicsPage: React.FC = () => {
               disabled={GLASS_GPU_BLOCKED}
               hint={t("options.liquidGlassBendDesc")}
             >
+              <Segmented<LiquidGlassLengthUnit>
+                value={glass.bendUnit}
+                options={glassLengthUnits}
+                onChange={glass.setBendUnit}
+                disabled={GLASS_GPU_BLOCKED}
+              />
               <Slider
                 value={glass.bend}
-                min={LIQUID_GLASS_PARAM_BOUNDS.bend.min}
-                max={LIQUID_GLASS_PARAM_BOUNDS.bend.max}
-                step={2}
+                min={bendBounds.min}
+                max={bendBounds.max}
+                step={bendBounds.step}
                 onChange={glass.setBend}
-                format={(value) => `${Math.round(value)}px`}
+                format={(value) =>
+                  glass.bendUnit === "%"
+                    ? `${Math.round(value)}%`
+                    : `${Math.round(value)}px`
+                }
+              />
+            </Row>
+          )}
+          {GLASS_DISTORTION && (
+            <Row
+              option={O.glassThickness}
+              disabled={GLASS_GPU_BLOCKED}
+              hint={t("options.liquidGlassThicknessDesc")}
+            >
+              <Slider
+                value={glass.thickness}
+                min={LIQUID_GLASS_PARAM_BOUNDS.thickness.min}
+                max={LIQUID_GLASS_PARAM_BOUNDS.thickness.max}
+                step={0.5}
+                onChange={glass.setThickness}
+                format={(value) => `${value.toFixed(1)}×`}
               />
             </Row>
           )}

@@ -1345,6 +1345,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                     closeLabel={t('ui.close')}
                                     onClose={onClose}
                                     showClose={isWideSettingsLayout}
+                                    isDaylight={isDaylight}
                                 />
                             </div>
                         </div>

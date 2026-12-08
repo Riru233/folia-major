@@ -981,9 +981,14 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                                 onClick={action.onClick}
                                                 disabled={action.disabled}
                                                 title={action.title}
-                                                className={`flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 outline outline-1 outline-[rgba(35,35,35,0.3)] shadow-[0px_8px_16px_rgba(40,40,40,0.2)]  ${
+                                                className={`flex h-7 disabled:text-[var(--text-primary)]/30 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:saturate-[10%] disabled:opacity-80 outline outline-1 outline-[rgba(35,35,35,0.3)] shadow-[0px_8px_16px_rgba(40,40,40,0.2)]  ${
                                                 action.active ? chrome.strongText : chrome.softText
                                                 }`}
+                                                style={{
+                                                    backgroundColor: isDaylight
+                                                        ? 'rgba(215,215,215,0.42)'
+                                                        : 'rgba(40, 40, 40, 0.42)',
+                                                }}
                                             >
                                                 {action.icon}
                                                 <span className="whitespace-nowrap">{action.label}</span>
