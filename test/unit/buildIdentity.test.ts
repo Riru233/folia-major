@@ -62,14 +62,26 @@ describe('resolveBuildKind', () => {
         expect(resolveBuildKind(upstreamCi)).toEqual({ kind: 'official', host: null });
     });
 
-    it('also treats Riru233/folia-major deluxe-branch CI as official, but only with both fields matching', () => {
+    it('marks Riru233/folia-major deluxe-branch CI as deluxe, not as official', () => {
         const deluxeCi = { GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'Riru233/folia-major', GITHUB_REF: 'refs/heads/deluxe' };
-        expect(resolveBuildKind(deluxeCi)).toEqual({ kind: 'official', host: null });
+        expect(resolveBuildKind(deluxeCi)).toEqual({ kind: 'deluxe', host: null });
         expect(resolveBuildKind({ ...deluxeCi, GITHUB_REPOSITORY: 'Riru233/folia-major-fork' }).kind).toBe('unofficial');
         expect(resolveBuildKind({ ...deluxeCi, GITHUB_REF: 'refs/heads/main' }).kind).toBe('unofficial');
-        expect(resolveBuildKind({ ...deluxeCi, GITHUB_REF: 'refs/tags/dx-27.0.1' }).kind).toBe('unofficial');
+        expect(resolveBuildKind({ ...deluxeCi, GITHUB_REF: 'refs/tags/dx-27.0.1' }).kind).toBe('deluxe');
+        expect(resolveBuildKind({ ...deluxeCi, GITHUB_REF: 'refs/tags/v0.8.2' }).kind).toBe('unofficial');
         expect(resolveBuildKind({ ...deluxeCi, GITHUB_ACTIONS: 'false' }).kind).toBe('unofficial');
         expect(resolveBuildKind({ GITHUB_REPOSITORY: 'Riru233/folia-major', GITHUB_REF: 'refs/heads/deluxe' }).kind).toBe('unofficial');
+    });
+
+    it('marks local builds from the deluxe branch as deluxe', () => {
+        // dx 版本是本地构建出来的（发版流程在本机 build exe 再推 Release），本地没有 CI 环境变量，
+        // 只能靠 git origin 解析出的仓库与当前分支认出来。
+        expect(resolveBuildKind({}, { repo: 'Riru233/folia-major', branch: 'deluxe' })).toEqual({ kind: 'deluxe', host: null });
+        expect(resolveBuildKind({}, { repo: 'Riru233/folia-major', branch: 'origin/deluxe' })).toEqual({ kind: 'deluxe', host: null });
+        expect(resolveBuildKind({}, { repo: 'Riru233/folia-major', branch: 'main' }).kind).toBe('unofficial');
+        expect(resolveBuildKind({}, { repo: 'chthollyphile/folia-major', branch: 'deluxe' }).kind).toBe('unofficial');
+        expect(resolveBuildKind({}, { repo: 'someone/folia-fork', branch: 'deluxe' }).kind).toBe('unofficial');
+        expect(resolveBuildKind({}, { repo: 'Riru233/folia-major' }).kind).toBe('unofficial');
     });
 
     it('treats the documented deployments as self-hosted, including official Docker images', () => {
@@ -93,6 +105,7 @@ describe('resolveDevBuildKindOverride', () => {
         expect(resolveDevBuildKindOverride('serve', { FOLIA_DEV_BUILD_KIND: 'official' })).toEqual({ kind: 'official', host: null });
         expect(resolveDevBuildKindOverride('serve', { FOLIA_DEV_BUILD_KIND: ' Unofficial ' })).toEqual({ kind: 'unofficial', host: null });
         expect(resolveDevBuildKindOverride('serve', { FOLIA_DEV_BUILD_KIND: 'self-hosted' })).toEqual({ kind: 'self-hosted', host: null });
+        expect(resolveDevBuildKindOverride('serve', { FOLIA_DEV_BUILD_KIND: 'deluxe' })).toEqual({ kind: 'deluxe', host: null });
     });
 
     it('never applies to builds, and ignores unknown or missing values', () => {

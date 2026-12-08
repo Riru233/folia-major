@@ -186,9 +186,11 @@ export default async function viteConfig(_config: ConfigEnv): Promise<UserConfig
   // 请求 AMLL 官方 API 时 UA 里的构建身份，见 dev/build/buildIdentity.mjs
   const buildRepo = resolveBuildRepo(process.env, () => execSync('git remote get-url origin', { stdio: ['ignore', 'pipe', 'ignore'] }).toString());
   const buildCommit = normalizeBuildCommit(commitHash);
-  // 官方 / 自部署 / 非官方：设置里的版本号、扫码诊断报告和反馈入口都会读它
+  // 官方 / 自部署 / deluxe / 非官方：设置里的版本号、扫码诊断报告和反馈入口都会读它
   // 开发服务器可以用 FOLIA_DEV_BUILD_KIND 钉住（Playwright 用）；vite build 不认这个变量。
-  const buildKind = resolveDevBuildKindOverride(_config.command, process.env) ?? resolveBuildKind(process.env);
+  // 仓库与分支一起传进去：本地构建没有 GITHUB_* 环境变量，认 deluxe 分支只能靠 git origin 和当前分支。
+  const buildKind = resolveDevBuildKindOverride(_config.command, process.env)
+    ?? resolveBuildKind(process.env, { repo: buildRepo, branch: gitBranch });
 
   const appVersionLabel = process.env.APP_VERSION_LABEL?.trim() || 'Realeco';
   const appReleaseChannel = process.env.APP_RELEASE_CHANNEL?.trim().toLowerCase() || 'realeco';

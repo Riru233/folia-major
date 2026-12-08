@@ -277,6 +277,12 @@ describe('where a login diagnostics report goes', () => {
         expect(resolveLoginReportRoute({ build: 'self-hosted', web: false }, { failure: later, selfCheck: null })).toBe('github');
     });
 
+    it('sends deluxe-branch failures to GitHub like an official build', () => {
+        // deluxe 是有人维护的正式分支，不算「非官方」：反馈照常走 GitHub。
+        expect(resolveLoginReportRoute({ build: 'deluxe' as const, web: false }, { failure: later, selfCheck: null })).toBe('github');
+        expect(resolveLoginReportRoute({ build: 'deluxe' as const, web: true }, { failure: later, selfCheck: doneWith('network-ok') })).toBe('github');
+    });
+
     it('never sends unofficial builds to GitHub', () => {
         expect(resolveLoginReportRoute({ build: 'unofficial' as const, web: false }, { failure: later, selfCheck: null })).toBe('unofficial-build');
         expect(resolveLoginReportRoute({ build: 'unofficial' as const, web: true }, { failure: later, selfCheck: doneWith('network-ok') })).toBe('unofficial-build');

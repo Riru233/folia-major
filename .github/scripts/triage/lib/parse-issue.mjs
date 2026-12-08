@@ -39,8 +39,9 @@ export function parseQr(title, body) {
     // 正文和补充评论里可能有多份报告，取最后一份的字段。
     const line = key => [...text.matchAll(new RegExp(`^${key}:\\s*(.+)$`, 'gm'))].at(-1)?.[1].trim() ?? null;
     const appVersion = line('app');
-    // build 行：official / self-hosted <平台> / unofficial (owner/repo@commit)；0.7.17 及更早的报告没有这一行，为 null。
-    const build = /^(official|self-hosted|unofficial)\b/.exec(line('build') ?? '')?.[1] ?? null;
+    // build 行：official / deluxe / self-hosted <平台> / unofficial (owner/repo@commit)；0.7.17 及更早的报告没有这一行，为 null。
+    // deluxe 是 Riru233/folia-major 的 deluxe 分支构建：有人维护的正式分支，不能当「非官方」关掉。
+    const build = /^(official|deluxe|self-hosted|unofficial)\b/.exec(line('build') ?? '')?.[1] ?? null;
     return {
         provider: (line('provider')?.split(/\s/)[0] ?? titleMatch?.[1] ?? '').toLowerCase() || null,
         appVersion: appVersion && appVersion !== 'unknown' ? appVersion : null,

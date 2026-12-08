@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronRight, CircleHelp, ExternalLink, Lightbulb, MessageCircle, Sparkles, Users, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { openPonderNavigation } from '../../../../services/ponder/pagePonderTarget';
-import { BUILD_KIND_TAGS, getBuildKind } from '../../../../utils/buildProvenance';
+import { BUILD_KIND_TAGS, getBuildKind, getBuildNotice } from '../../../../utils/buildProvenance';
 import { PRIMARY_MODIFIER_LABEL } from '../../../../utils/platform';
 import { openDiscordInvite } from '../../../shared/discordCommunity';
 import { QQ_COMMUNITY_GROUP_NUMBER } from '../../../shared/qqCommunity';
@@ -28,10 +28,12 @@ const SHINO_REPOSITORY_NAME = 'Riru233/folia-major';
 const SONOLUS_GITHUB_URL = 'https://github.com/Sonolus';
 const SONOLUS_WEBSITE_URL = 'https://sonolus.com/';
 const BUILD_KIND = getBuildKind();
+/** 设置里要显示哪一条「这是什么构建」的说明：官方构建没有，deluxe 分支与自部署各一条，其余是非官方构建说明。 */
+const BUILD_NOTICE = getBuildNotice();
 const VERSION_INFO = (__DOCKER_STACK_VERSION__
     ? `${__APP_VERSION_LABEL__} v${__APP_VERSION__} · Stack ${__DOCKER_STACK_VERSION__} · ${__COMMIT_HASH__}`
     : `${__APP_VERSION_LABEL__} v${__APP_VERSION__} - ${__GIT_BRANCH__} - ${__COMMIT_HASH__}`)
-    // Self-hosted and unofficial builds always carry a tag, in English, so a line pasted into an
+    // Every build but the upstream official one carries a tag, in English, so a line pasted into an
     // issue says where the build came from.
     + (BUILD_KIND === 'official' ? '' : ` · ${BUILD_KIND_TAGS[BUILD_KIND]}`);
 
@@ -164,14 +166,14 @@ const HelpPage: React.FC<HelpPageProps> = ({ onOpenReleaseNotes, onOpenAiHelp, o
                         <CopyButton text={VERSION_INFO} />
                     </span>
                 </Row>
-                {BUILD_KIND !== 'official' && (
-                    <Row sub notice={BUILD_KIND === 'unofficial' ? (
+                {BUILD_NOTICE !== 'none' && (
+                    <Row sub notice={BUILD_NOTICE === 'unofficial' ? (
                         <>
                             {t('options.unofficialBuildNotice')}
                             {/* 尝鲜版的补充说明：比上面那条警告轻一档，作为同一块说明的第二行。 */}
                             {/* <span className="mt-1 block text-xs leading-[18px] text-[color:var(--st-t2)]">{t('options.previewBuildNotice')}</span> */}
                         </>
-                    ) : t('options.selfHostedBuildNotice')} />
+                    ) : BUILD_NOTICE === 'deluxe' ? t('options.deluxeBuildNotice') : t('options.selfHostedBuildNotice')} />
                 )}
                 <FoundUpdateRow sub />
                 <ChinaDrivesRow sub quiet />
