@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useIsPresent, type Transition } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { ScratchpadTab } from '../../../stores/useScratchpadStore';
 import ScratchpadBand, { ScratchpadSlim } from './ScratchpadBand';
 import ScratchpadGreeting from './ScratchpadGreeting';
@@ -87,8 +87,8 @@ const tiltSink = (tilt: number): number => Math.round((54 * Math.sin((tilt * Mat
 /** 卡片区与右边那一列在纸上的右边界（离纸右边多远）：右边那一列 124px 宽、与卡片区隔 26px。 */
 const SIDE_RIGHT = 184;
 const CARDS_RIGHT = SIDE_RIGHT + 124 + 26;
-/** 返回钮：在纸上的左边（纸左边多出来 160px，转过之后约在窗口左边 15–50px）、边长。 */
-const BACK_LEFT = 174;
+/** 返回钮：从纸的右缘往左让 174px（纸右边多出来 160px，转过之后约在窗口右边 15–50px）、边长。停靠右侧后镜像过来。 */
+const BACK_INSET = 174;
 const BACK_SIZE = 48;
 
 /**
@@ -372,7 +372,7 @@ const ScratchpadSheet: React.FC<ScratchpadSheetProps> = ({
                     title={collapseLabel}
                     aria-label={collapseLabel}
                     onClick={onCollapse}
-                    style={{ left: BACK_LEFT, width: BACK_SIZE, height: BACK_SIZE }}
+                    style={{ right: BACK_INSET, width: BACK_SIZE, height: BACK_SIZE }}
                     initial={{ opacity: 0, top: FULL_BAND_TOP + (FULL_BAND_HEIGHT - BACK_SIZE) / 2 }}
                     animate={{
                         opacity: 1,
@@ -383,7 +383,7 @@ const ScratchpadSheet: React.FC<ScratchpadSheetProps> = ({
                     }}
                     exit={{ opacity: 0, transition: { duration: 0.12 } }}
                 >
-                    <ChevronLeft aria-hidden="true" />
+                    <ChevronRight aria-hidden="true" />
                 </motion.button>
                 {/* 条下面的东西（这一页的卡片，或总览里的三行卡）：先退后进，等条挪得差不多了再浮上来。 */}
                 {/* 收回时卡片这一层一开始就淡掉：里面那层 AnimatePresence 不跟着整页退场（不传下去），不包这一层的话

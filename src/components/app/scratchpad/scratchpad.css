@@ -1481,8 +1481,8 @@
     transform: skewX(-14deg);
 }
 
-/* 标题区从 248px 起：左端让给返回钮（.scratchpad-sheet-back，174–222px），计数斜块斜出去的那一截不碰到它。 */
-.scratchpad-band.is-full .scratchpad-band-head { left: 248px; height: 100%; gap: 18px; }
+/* 标题区右端收到离纸右边 248px：那一截让给返回钮（.scratchpad-sheet-back，右缘往里 174–222px），计数斜块斜出去的那一截不碰到它。 */
+.scratchpad-band.is-full .scratchpad-band-head { left: 12px; right: 248px; height: 100%; gap: 18px; }
 .scratchpad-band.is-full .scratchpad-band-count { min-width: 96px; height: 80px; padding: 0 10px; }
 .scratchpad-band.is-full .scratchpad-band-count > span { font-size: 46px; }
 .scratchpad-band.is-full .scratchpad-band-heading { max-width: 460px; gap: 6px; }
@@ -1611,7 +1611,7 @@
     .scratchpad-f .scratchpad-overview-help { top: 138px; right: 14px; max-width: calc(100vw - 28px); }
 }
 
-/* 返回（收回左缘的面板）：墨色的大方钮压在顶上那条信息条的左端，纸色的「‹」；悬停换点缀色。跟着纸斜。 */
+/* 返回（收回右缘的面板）：墨色的大方钮压在顶上那条信息条的右端，纸色的「›」（停靠右侧后镜像，2026-11-21）；悬停换点缀色。跟着纸斜。 */
 .scratchpad-sheet-back {
     position: absolute;
     z-index: 5;
