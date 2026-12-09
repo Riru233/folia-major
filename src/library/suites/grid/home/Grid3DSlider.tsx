@@ -108,6 +108,16 @@ export const GRID3D_MAX_MOUNTED_CARDS = 10;
 // 视口左端再往回留几张：窗口总是从「视口左端 - 这个数」开始，保证可见的卡一定在窗口内。
 // 窗口共 10 张，视口一般盖 4–6 张，所以右边还剩 2–4 张缓冲，滚过去之前就已经挂好。
 export const GRID3D_LOAD_AHEAD_CARDS = 2;
+
+/**
+ * 分页触底加载期间是否冻结窗口推进。任何一张卡还在转圈（loadingIndices 非空）且不是程序化居中时，
+ * 就停在当前元素，等这批卡就绪再继续——往右、往左都一样。
+ */
+export const shouldFreezeGrid3DWindow = (
+    loadingCount: number,
+    isProgrammaticScroll: boolean,
+): boolean => loadingCount > 0 && !isProgrammaticScroll;
+
 // 刚滚出窗口的卡先留一会儿（只隐藏、不删 DOM），快速来回滚不会闪白；3 秒后真正卸载。
 export const GRID3D_RETAIN_MS = 3_000;
 // 新进入窗口且从未加载过的卡，先显示一下转圈再换成内容（180ms，跟原来的加载态时长一致）。
@@ -400,8 +410,6 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
     // 滚动拦截要读「此刻」的加载态，不能等 state 重渲染：markLoading 和定时器里同步这份 ref。
     const loadingIndicesRef = useRef<Set<number>>(new Set());
     const loadTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
-    // 上一帧的滚动位置：加载期间用来把这一帧的滚动增量回退掉，停在当前元素。
-    const lastScrollLeftRef = useRef<number | null>(null);
     const loadedUpToRef = useRef(0);
     // 刚滚出窗口的卡先留 3 秒（隐藏但不删 DOM），快速来回甩不会闪白；到期才真正卸载。
     const retentionRef = useRef<Map<number, number>>(new Map());
@@ -411,11 +419,12 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
 
     const markLoading = useCallback((indices: number[]) => {
         if (indices.length === 0) return;
-        // 触底一次跳进多张新卡时只在最靠左的那张上转圈：一屏里同时冒出好几个进度圈既吵又像卡住。
+        // 触底一次跳进多张新卡时只留一个圈：取前进方向最前沿那张（索引最大），
+        // 它才是「右侧正在加载」的那张；一屏冒出好几个圈既吵又像卡住。
         // 上一批还没到时的圈也一并收掉，任何时刻最多只有一个加载态。
         loadTimersRef.current.forEach(timer => clearTimeout(timer));
         loadTimersRef.current.clear();
-        const only = Math.min(...indices);
+        const only = Math.max(...indices);
         const next = new Set([only]);
         loadingIndicesRef.current = next;
         setLoadingIndices(next);
@@ -495,19 +504,12 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         const nextStart = resolveGrid3DMountedWindowStart({ viewportStart, itemCount: items.length });
         if (nextStart === windowStartRef.current) return;
 
-        // 分页触底加载还没完时，不再朝加载方向推进窗口：停在当前元素上，等转圈那批卡就绪。
-        // 用 ref 读即时加载态（state 要等重渲染才同步）。往右 = 加载卡在窗口右缘之外，往左同理。
-        const previousStart = windowStartRef.current;
-        const pending = loadingIndicesRef.current;
-        if (pending.size > 0) {
-            const previousEnd = Math.min(items.length, previousStart + GRID3D_MAX_MOUNTED_CARDS);
-            const movingRight = nextStart > previousStart;
-            const loadingAhead = Array.from(pending).some(index => (
-                movingRight ? index >= previousEnd : index < previousStart
-            ));
-            if (loadingAhead) return;
-        }
+        // 分页触底加载还没完时冻结窗口：停在当前元素上，等转圈那批卡就绪再继续推进。
+        // 用 ref 读即时加载态（state 要等重渲染才同步）。程序化居中不冻——那是用户点名的目标。
+        // 注意加载卡是在「本次」推进里 mark 的，所以冻结要在下一次推进时生效，正是加载持续的 180ms。
+        if (shouldFreezeGrid3DWindow(loadingIndicesRef.current.size, isProgrammaticScrollRef.current)) return;
 
+        const previousStart = windowStartRef.current;
         const previousEnd = Math.min(items.length, previousStart + GRID3D_MAX_MOUNTED_CARDS);
         const nextEnd = Math.min(items.length, nextStart + GRID3D_MAX_MOUNTED_CARDS);
         const now = Date.now();

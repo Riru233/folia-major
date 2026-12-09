@@ -13,6 +13,7 @@ import {
     GRID3D_WINDOW_RADIUS,
     resolveGrid3DLeapPlan,
     resolveGrid3DMountedWindowStart,
+    shouldFreezeGrid3DWindow,
     resolveGrid3DTransitionMode,
     resolveGrid3DWheelInput,
 } from '../../../src/library/suites/grid/home/Grid3DSlider';
@@ -326,5 +327,17 @@ describe('resolveGrid3DMountedWindowStart (10-card sliding window)', () => {
     it('shrinks the window for lists shorter than the cap', () => {
         expect(resolveGrid3DMountedWindowStart({ viewportStart: 5, itemCount: 4 })).toBe(0);
         expect(resolveGrid3DMountedWindowStart({ viewportStart: 5, itemCount: 0 })).toBe(0);
+    });
+});
+
+describe('shouldFreezeGrid3DWindow (触底加载时停在当前元素)', () => {
+    it('有卡正在加载时冻结窗口，往左往右都一样', () => {
+        expect(shouldFreezeGrid3DWindow(1, false)).toBe(true);
+        expect(shouldFreezeGrid3DWindow(3, false)).toBe(true);
+    });
+
+    it('加载完成或程序化居中时不冻结', () => {
+        expect(shouldFreezeGrid3DWindow(0, false)).toBe(false);
+        expect(shouldFreezeGrid3DWindow(2, true)).toBe(false);
     });
 });

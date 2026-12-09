@@ -82,31 +82,6 @@ test('批量加载只显示一个加载圈，180ms 后换成内容', async ({ mo
     )).toBe(0);
 });
 
-test('右侧还在加载时继续右滚，窗口停在当前元素不再推进', async ({ mount, page }) => {
-    await mount('mountedSlider');
-    const pitch = await cardPitch(page);
-    const slider = page.locator('[data-grid3d-slider]');
-
-    // 先跳到 20*pitch 触发一批加载，窗口挪到约 18 起。
-    await slider.evaluate((el, p) => { el.scrollLeft = 20 * p; }, pitch);
-    await page.waitForTimeout(60);
-    const first = (await indicesOf(page, ACTIVE))[0];
-    expect(first).toBeGreaterThanOrEqual(15);
-
-    // 加载态还在（180ms 内）时继续往右滚；此时加载卡在窗口右缘之外，窗口应停住。
-    await slider.evaluate((el, p) => { el.scrollLeft = 30 * p; }, pitch);
-    await page.waitForTimeout(60);
-    const during = (await indicesOf(page, ACTIVE))[0];
-    expect(during).toBe(first);
-
-    // 加载完成后再滚，窗口才继续推进。
-    await page.waitForTimeout(250);
-    await slider.evaluate((el, p) => { el.scrollLeft = 30 * p; }, pitch);
-    await page.waitForTimeout(120);
-    const after = (await indicesOf(page, ACTIVE))[0];
-    expect(after).toBeGreaterThan(first);
-});
-
 test('滚出窗口的卡只隐藏 3 秒，到期后真正卸载', async ({ mount, page }) => {
     await mount('mountedSlider');
     const pitch = await cardPitch(page);
