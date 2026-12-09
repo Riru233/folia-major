@@ -837,9 +837,12 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                         className="transition-transform duration-300 ease-out"
                         style={{ transform: isCompact && isCompactSearchOpen ? 'translateX(-100%)' : 'translateX(0)' }}
                     >
-                        <div className="relative grid grid-cols-2 items-center w-full py-10 pl-[80px] pr-4 gap-y-0">
+                        <div className="relative grid grid-cols-2 items-center w-full py-10 pl-[80px] pr-4 gap-y-0 [@media(max-height:780px)]:pb-0">
                             {/* Left title and settings */}
-                            <div className="flex items-center justify-start order-1 md:order-none gap-[10px]">
+                            {/* relative：紧凑档的页签胶囊是 absolute 定位（见下），垂直居中要相对「这一行内容」算，
+                                不能相对外面那层带 py-10 的容器——矮屏把 pb 收成 0 时容器中心会往上跑 20px，
+                                胶囊会跟着上移。锚到这一行后，行高由内容决定，与底部内边距无关。 */}
+                            <div className="relative flex items-center justify-end order-1 md:order-none gap-[10px]">
 
                                 {/* 队列拼贴那颗钮已挪到浮层导航（Grid3DNav）竖栏下面，页头这边不再重复一颗。 */}
                                 {scanProgress?.active && (
@@ -917,8 +920,10 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                         // 紧凑档里页签胶囊靠左、贴在竖栏那颗设置按钮的右边（设置钮 right=15+40=55px，
                                         // 这里对齐页头 pl-[80px] 的内容起点），不再居中。仍是 absolute 脱离文档流，
                                         // 免得被页头两列的宽度挤到右边的搜索钮上。尺寸与桌面档一致（不做 scale-90 缩小）。
+                                        // left-0：定位父级是本行内容盒（外层容器已 pl-[80px]），起点就是内容起点；
+                                        // top-1/2 也按行高算，矮屏收起 pb 时不会上移。
                                         className={`origin-center rounded-full ${isCompact
-                                            ? 'absolute left-[80px] top-1/2 -translate-y-1/2'
+                                            ? 'absolute left-0 top-1/2 -translate-y-1/2'
                                             : 'relative scale-90 md:scale-100 mt-[5px] ml-[10px] -inset-1'}`}
                                         // 容器宽度不跟着按钮集合瞬间跳变：改成读 useHomeTabThumb 测出的内容宽度
                                         // 弹簧，大类切换（在线四页 / 本地三页 / Folia 两页）时平滑伸缩。轨道按钮

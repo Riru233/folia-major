@@ -40,7 +40,7 @@ export const Group: React.FC<GroupProps> = ({ def, bare, action, preview, foot, 
             )}
             <div className={GROUP_CARD_CLASS}>
                 {preview && (
-                    <div aria-hidden className="relative m-3 h-[136px] overflow-hidden rounded-lg bg-[var(--st-pv)]">
+                    <div aria-hidden className="relative m-3 h-[136px] overflow-hidden rounded-lg bg-[var(--st-pv)] z-[8]">
                         {preview}
                     </div>
                 )}
