@@ -331,13 +331,21 @@ describe('resolveGrid3DMountedWindowStart (10-card sliding window)', () => {
 });
 
 describe('shouldFreezeGrid3DWindow (触底加载时停在当前元素)', () => {
-    it('有卡正在加载时冻结窗口，往左往右都一样', () => {
-        expect(shouldFreezeGrid3DWindow(1, false)).toBe(true);
-        expect(shouldFreezeGrid3DWindow(3, false)).toBe(true);
+    it('往右滚且右侧有卡正在加载时冻结', () => {
+        expect(shouldFreezeGrid3DWindow([20, 21], 18, true, false)).toBe(true);
     });
 
-    it('加载完成或程序化居中时不冻结', () => {
-        expect(shouldFreezeGrid3DWindow(0, false)).toBe(false);
-        expect(shouldFreezeGrid3DWindow(2, true)).toBe(false);
+    it('往左滚且左侧有卡正在加载时冻结', () => {
+        expect(shouldFreezeGrid3DWindow([8, 9], 12, false, false)).toBe(true);
+    });
+
+    it('反向滚开（远离加载区）不冻结', () => {
+        expect(shouldFreezeGrid3DWindow([20, 21], 25, true, false)).toBe(false);
+        expect(shouldFreezeGrid3DWindow([8, 9], 5, false, false)).toBe(false);
+    });
+
+    it('没有加载卡或程序化居中时不冻结', () => {
+        expect(shouldFreezeGrid3DWindow([], 18, true, false)).toBe(false);
+        expect(shouldFreezeGrid3DWindow([20, 21], 18, true, true)).toBe(false);
     });
 });

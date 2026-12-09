@@ -110,13 +110,19 @@ export const GRID3D_MAX_MOUNTED_CARDS = 10;
 export const GRID3D_LOAD_AHEAD_CARDS = 2;
 
 /**
- * 分页触底加载期间是否冻结窗口推进。任何一张卡还在转圈（loadingIndices 非空）且不是程序化居中时，
- * 就停在当前元素，等这批卡就绪再继续——往右、往左都一样。
+ * 分页触底加载期间是否冻结窗口推进：往右滚时右侧有卡在转圈、往左滚时左侧有卡在转圈，
+ * 就停在当前元素，等这批卡就绪再继续；反向滚开（远离加载区）不拦，程序化居中也不拦。
  */
 export const shouldFreezeGrid3DWindow = (
-    loadingCount: number,
+    loadingIndices: readonly number[],
+    centerIndex: number,
+    movingRight: boolean,
     isProgrammaticScroll: boolean,
-): boolean => loadingCount > 0 && !isProgrammaticScroll;
+): boolean => (
+    loadingIndices.length > 0
+    && !isProgrammaticScroll
+    && loadingIndices.some(index => (movingRight ? index >= centerIndex : index <= centerIndex))
+);
 
 // 刚滚出窗口的卡先留一会儿（只隐藏、不删 DOM），快速来回滚不会闪白；3 秒后真正卸载。
 export const GRID3D_RETAIN_MS = 3_000;
@@ -507,7 +513,15 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         // 分页触底加载还没完时冻结窗口：停在当前元素上，等转圈那批卡就绪再继续推进。
         // 用 ref 读即时加载态（state 要等重渲染才同步）。程序化居中不冻——那是用户点名的目标。
         // 注意加载卡是在「本次」推进里 mark 的，所以冻结要在下一次推进时生效，正是加载持续的 180ms。
-        if (shouldFreezeGrid3DWindow(loadingIndicesRef.current.size, isProgrammaticScrollRef.current)) return;
+        const pendingLoading = Array.from(loadingIndicesRef.current);
+        if (pendingLoading.length > 0 && scrollContainerRef.current) {
+            const container = scrollContainerRef.current;
+            const centerIndex = clampFocusedIndex(
+                Math.round((container.scrollLeft + container.clientWidth / 2 - edgePadding - coverSize / 2) / cardPitch),
+                items.length,
+            );
+            if (shouldFreezeGrid3DWindow(pendingLoading, centerIndex, nextStart > windowStartRef.current, isProgrammaticScrollRef.current)) return;
+        }
 
         const previousStart = windowStartRef.current;
         const previousEnd = Math.min(items.length, previousStart + GRID3D_MAX_MOUNTED_CARDS);
@@ -538,7 +552,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
 
         windowStartRef.current = nextStart;
         setWindowStart(nextStart);
-    }, [items.length, markLoading, scheduleRetentionEviction]);
+    }, [cardPitch, coverSize, edgePadding, items.length, markLoading, scheduleRetentionEviction]);
 
     const updateCardTransforms = useCallback(() => {
         const container = scrollContainerRef.current;
