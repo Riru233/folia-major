@@ -431,6 +431,7 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
                         {/* 中：播放 / 暂停——单独占一列，永远踩在中线上 */}
                         <button
                             data-glass data-glass-jelly
+                            data-glass-blur="1"
                             data-glass-bend="5"
                             type="button"
                             onClick={onTogglePlay}
