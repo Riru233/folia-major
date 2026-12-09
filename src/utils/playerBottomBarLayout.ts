@@ -89,7 +89,33 @@ export const COMPACT_SUBTITLE_CLEARANCE_PX = COMPACT_CAPSULE_HEIGHT_PX + 16;
 /** 挂在胶囊右端的按钮（面板按钮、墙工具按钮）缩到的直径，和胶囊里的其他按钮一样大。 */
 export const COMPACT_COMPANION_SIZE_PX = 40;
 
+/*
+ * 迷你档（progress-bar v4）：看窗口「高度」，与上面的宽档正交。窗口矮到 600 以下时，
+ * 浮动胶囊/浮起卡片这类竖向叠放的东西放不下，底部播放器强制换成贴底通栏的停靠栏。
+ * 退出线比进入线高 30：拖着窗口在 600 附近上下，不会来回跳档。
+ */
+/** 矮于它进迷你档。 */
+export const MINI_BOTTOM_LAYOUT_ENTER_BELOW_PX = 600;
+/** 高到它退出迷你档。 */
+export const MINI_BOTTOM_LAYOUT_EXIT_AT_PX = 630;
+
 export type BottomLayout = 'compact' | 'desktop';
+
+/**
+ * 按窗口高度定迷你档，带迟滞：600–629 之间沿用上一结果。prev 为 null（第一次判断）时按 600 一刀切。
+ * 返回 true 表示处于迷你档。
+ */
+export const resolveMiniLayout = (viewportHeightPx: number, prev: boolean | null): boolean => {
+    if (!Number.isFinite(viewportHeightPx) || viewportHeightPx <= 0) {
+        return prev ?? false;
+    }
+    if (prev === null) {
+        return viewportHeightPx < MINI_BOTTOM_LAYOUT_ENTER_BELOW_PX;
+    }
+    if (viewportHeightPx < MINI_BOTTOM_LAYOUT_ENTER_BELOW_PX) return true;
+    if (viewportHeightPx >= MINI_BOTTOM_LAYOUT_EXIT_AT_PX) return false;
+    return prev;
+};
 
 /**
  * 按窗口宽度定底部布局，带迟滞：944–975 之间沿用上一档。prev 为空（第一次判断）时按 960 一刀切。

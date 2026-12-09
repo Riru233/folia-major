@@ -3,7 +3,7 @@ import { AnimatePresence, motion, motionValue, useTransform, type MotionStyle } 
 import type { Theme } from '../../../types';
 import { usePlayerBottomBarBottomPx } from '../../../hooks/usePlayerBottomBarBottomPx';
 import { usePlayerOverlayObstacle } from '../../../hooks/usePlayerOverlayLayout';
-import { usePlayerChromeSettingsStore } from '../../../stores/usePlayerChromeSettingsStore';
+import { useEffectivePlayerBarStyle } from '../../../hooks/useEffectivePlayerBarStyle';
 import { DOCKED_PLAYER_BAR_HEIGHT_PX } from '../../docked-player/DockedPlayerBar';
 import { kitTransition, useKitReducedMotion } from '../../modal/settings/kit/motion';
 import { panelTokens } from './panelTheme';
@@ -41,7 +41,8 @@ const ABOVE_DOCKED_BAR_GAP_PX = 12;
  * 而栏「自动隐藏控制栏」时会滑出窗口——面板仍然停在这个固定高度，不跟着上下动。
  */
 const usePanelBottomPx = () => {
-    const playerBarStyle = usePlayerChromeSettingsStore(state => state.playerBarStyle);
+    // 迷你档里底部播放器被强制成停靠栏，面板也要站到那条栏上面——用「实际生效」的外观，不是设置里的。
+    const playerBarStyle = useEffectivePlayerBarStyle();
     const floatingBottomPx = usePlayerBottomBarBottomPx();
     const dockedBottomPx = useMemo(
         () => motionValue(DOCKED_PLAYER_BAR_HEIGHT_PX + ABOVE_DOCKED_BAR_GAP_PX),

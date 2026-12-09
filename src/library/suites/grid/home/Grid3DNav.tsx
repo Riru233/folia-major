@@ -20,7 +20,7 @@ import { isChromiumRenderer } from '../../../../utils/platform';
 import type { LibraryHomeTabKey } from '../../../core/home/homeModel.contract';
 import type { LibraryHomeExtraTab } from '../../../core/suite/suite.contract';
 import { useNavTabThumb } from './useNavTabThumb';
-import { usePlayerChromeSettingsStore } from '../../../../stores/usePlayerChromeSettingsStore';
+import { useEffectivePlayerBarStyle } from '../../../../hooks/useEffectivePlayerBarStyle';
 import { DOCKED_PLAYER_BAR_HEIGHT_PX } from '../../../../components/docked-player/DockedPlayerBar';
 
 // src/library/suites/grid/home/Grid3DNav.tsx
@@ -223,7 +223,8 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     useGlass();
 
     // 停靠样式下窗口底边被那条播放栏占掉 94px：设置按钮得整条让上去，否则会被压在栏下面。
-    const playerBarStyle = usePlayerChromeSettingsStore(state => state.playerBarStyle);
+    // 迷你档强制停靠，所以取实际生效的外观，而不是设置里存的那一项。
+    const playerBarStyle = useEffectivePlayerBarStyle();
     const columnBottomPx = COLUMN_BOTTOM_PX + (playerBarStyle === 'docked' ? DOCKED_PLAYER_BAR_HEIGHT_PX - 40 : 0);
 
     // 左侧栏一页一项太碎：歌单 / 推荐 / 探索 / 专辑折叠成一项「在线音乐」，占第一个在线页的位置。

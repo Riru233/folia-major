@@ -1228,7 +1228,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                祖先；这一层只做「在不在场」，进退场时长由子层的 exit 决定。 */
             data-folia-keyboard-window="true"
             data-ponder-page-scope={activeTab === 'help' ? 'help-page' : 'settings-page'}
-            className="fixed inset-0 z-[100] flex items-center justify-center px-4 py-8 sm:px-5 sm:py-12"
+            className="fixed inset-0 z-[100] flex items-center justify-center px-4 py-8 sm:px-5 sm:py-12 [@media(max-height:600px)]:hidden"
             onMouseDown={handleOverlayMouseDown}
             onClick={(event) => handleBackdropClose(event, onClose)}
         >

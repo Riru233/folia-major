@@ -127,7 +127,7 @@ const ScratchpadEdge: React.FC<ScratchpadEdgeProps> = ({ handleStyle, position, 
     return (
         <div
             ref={edgeRef}
-            className={`scratchpad-edge is-${handleStyle}${count > 0 ? ' has-entries' : ''}${pulsing ? ' is-pulsing' : ''}${dragging ? ' is-dragging' : ''}`}
+            className={`scratchpad-edge [@media(max-height:600px)]:hidden is-${handleStyle}${count > 0 ? ' has-entries' : ''}${pulsing ? ' is-pulsing' : ''}${dragging ? ' is-dragging' : ''}`}
             /* 拖动中行内写的是实时位置（拖动不经过 React，重渲染也不能把它抹回设置值）；
                平时写的才是设置值。 */
             style={{ '--scratchpad-edge-position': dragging ? dragPositionRef.current : position } as React.CSSProperties}

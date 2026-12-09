@@ -4,7 +4,7 @@ import { Command, List, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { openCommandFilter, openCommandPalette } from '../../stores/useAppViewStore';
 import { useInteractionSettingsStore } from '../../stores/useInteractionSettingsStore';
-import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
+import { useEffectivePlayerBarStyle } from '../../hooks/useEffectivePlayerBarStyle';
 import { usePlayerBottomBarBottomPx } from '../../hooks/usePlayerBottomBarBottomPx';
 import { SlideActionButton } from './SlideActionButton';
 
@@ -48,8 +48,8 @@ export const GridListSearchButton: React.FC<GridListSearchButtonProps> = ({
     const opensPalette = slideTarget === 'command-palette';
     const baseBottomPx = usePlayerBottomBarBottomPx();
     // 停靠样式下这条栏贴底通栏，按钮要整体抬到它上面；抬升量直接并进同一个 motion 值，
-    // 这样用户拖动浮动胶囊调整基线时，两种样式的手感仍是一致的。
-    const playerBarStyle = usePlayerChromeSettingsStore(state => state.playerBarStyle);
+    // 这样用户拖动浮动胶囊调整基线时，两种样式的手感仍是一致的。迷你档强制停靠，用实际生效的外观。
+    const playerBarStyle = useEffectivePlayerBarStyle();
     const bottomPx = useTransform(
         baseBottomPx,
         value => value + (playerBarStyle === 'docked' ? DOCKED_BAR_LIFT_PX : 0),

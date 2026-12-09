@@ -10,6 +10,7 @@ import { useThemeSettingsStore } from '../../../stores/useThemeSettingsStore';
 import { useAudioSettingsStore } from '../../../stores/useAudioSettingsStore';
 import { useVisualizerSettingsStore } from '../../../stores/useVisualizerSettingsStore';
 import { usePlayerChromeSettingsStore } from '../../../stores/usePlayerChromeSettingsStore';
+import { useEffectivePlayerBarStyle } from '../../../hooks/useEffectivePlayerBarStyle';
 import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
 import { selectDisplayCoverUrl, selectDisplayLyrics, selectDisplayPlayerState, usePlaybackStore } from '../../../stores/usePlaybackStore';
 import type { LocalSong, SongResult } from '../../../types';
@@ -64,7 +65,8 @@ export const usePlayerPanelModel = ({
     const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
     const transparentPlayerBackground = usePlayerChromeSettingsStore(state => state.transparentPlayerBackground);
     const showOpenPanelCloseButton = usePlayerChromeSettingsStore(state => state.showOpenPanelCloseButton);
-    const playerBarStyle = usePlayerChromeSettingsStore(state => state.playerBarStyle);
+    // 实际生效的外观：迷你档里浮动被强制换成停靠栏，齿轮的收放要按真正画出来的那条栏判断。
+    const playerBarStyle = useEffectivePlayerBarStyle();
     const isPlayerView = useAppViewStore(state => state.view === 'player');
     const hidePlayerProgressBar = usePlayerChromeSettingsStore(state => state.hidePlayerProgressBar);
     const currentSong = usePlaybackStore(state => state.currentSong);
