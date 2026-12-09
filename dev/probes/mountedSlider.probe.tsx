@@ -36,7 +36,7 @@ const MountedSliderProbe: React.FC = () => {
 const definition: ProbeDefinition = {
     id: 'mountedSlider',
     title: 'Grid3D 滑块 · 10 张滑动窗口',
-    description: '滚动不变，只挂 10 张卡；划到边缘增量加载，离开 10 秒后卸载。',
+    description: '滚动不变，只挂 10 张卡；划到边缘增量加载，离开 3 秒后卸载。',
     Component: MountedSliderProbe,
 };
 

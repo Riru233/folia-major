@@ -108,8 +108,8 @@ export const GRID3D_MAX_MOUNTED_CARDS = 10;
 // 视口左端再往回留几张：窗口总是从「视口左端 - 这个数」开始，保证可见的卡一定在窗口内。
 // 窗口共 10 张，视口一般盖 4–6 张，所以右边还剩 2–4 张缓冲，滚过去之前就已经挂好。
 export const GRID3D_LOAD_AHEAD_CARDS = 2;
-// 刚滚出窗口的卡先留一会儿（只隐藏、不删 DOM），快速来回滚不会闪白；到期才真正卸载。
-export const GRID3D_RETAIN_MS = 10_000;
+// 刚滚出窗口的卡先留一会儿（只隐藏、不删 DOM），快速来回滚不会闪白；3 秒后真正卸载。
+export const GRID3D_RETAIN_MS = 3_000;
 // 新进入窗口且从未加载过的卡，先显示一下转圈再换成内容（180ms，跟原来的加载态时长一致）。
 const GRID3D_LOAD_FEEDBACK_MS = 180;
 
@@ -397,9 +397,13 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
     const windowStartRef = useRef(0);
     // 新进入窗口的卡先转一下圈再换成内容。只对「往右挪、第一次到达」的卡生效，往回滚不重复转。
     const [loadingIndices, setLoadingIndices] = useState<Set<number>>(() => new Set());
+    // 滚动拦截要读「此刻」的加载态，不能等 state 重渲染：markLoading 和定时器里同步这份 ref。
+    const loadingIndicesRef = useRef<Set<number>>(new Set());
     const loadTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+    // 上一帧的滚动位置：加载期间用来把这一帧的滚动增量回退掉，停在当前元素。
+    const lastScrollLeftRef = useRef<number | null>(null);
     const loadedUpToRef = useRef(0);
-    // 刚滚出窗口的卡先留 10 秒（隐藏但不删 DOM），快速来回甩不会闪白；到期才真正卸载。
+    // 刚滚出窗口的卡先留 3 秒（隐藏但不删 DOM），快速来回甩不会闪白；到期才真正卸载。
     const retentionRef = useRef<Map<number, number>>(new Map());
     // 只取 setter：到期时 setState 触发一次重渲染，把保留表里过期的卡从 DOM 里摘掉。
     const [, setRetentionTick] = useState(0);
@@ -407,24 +411,20 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
 
     const markLoading = useCallback((indices: number[]) => {
         if (indices.length === 0) return;
-        setLoadingIndices(prev => {
-            const next = new Set(prev);
-            indices.forEach(index => next.add(index));
-            return next;
-        });
-        indices.forEach(index => {
-            const previous = loadTimersRef.current.get(index);
-            if (previous) clearTimeout(previous);
-            loadTimersRef.current.set(index, setTimeout(() => {
-                loadTimersRef.current.delete(index);
-                setLoadingIndices(prev => {
-                    if (!prev.has(index)) return prev;
-                    const next = new Set(prev);
-                    next.delete(index);
-                    return next;
-                });
-            }, GRID3D_LOAD_FEEDBACK_MS));
-        });
+        // 触底一次跳进多张新卡时只在最靠左的那张上转圈：一屏里同时冒出好几个进度圈既吵又像卡住。
+        // 上一批还没到时的圈也一并收掉，任何时刻最多只有一个加载态。
+        loadTimersRef.current.forEach(timer => clearTimeout(timer));
+        loadTimersRef.current.clear();
+        const only = Math.min(...indices);
+        const next = new Set([only]);
+        loadingIndicesRef.current = next;
+        setLoadingIndices(next);
+        loadTimersRef.current.set(only, setTimeout(() => {
+            loadTimersRef.current.delete(only);
+            const cleared = new Set<number>();
+            loadingIndicesRef.current = cleared;
+            setLoadingIndices(prev => (prev.has(only) ? cleared : prev));
+        }, GRID3D_LOAD_FEEDBACK_MS));
     }, []);
 
     const scheduleRetentionEviction = useCallback(() => {
@@ -456,12 +456,14 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         retentionRef.current.clear();
         loadTimersRef.current.forEach(timer => clearTimeout(timer));
         loadTimersRef.current.clear();
-        setLoadingIndices(new Set());
+        const cleared = new Set<number>();
+        loadingIndicesRef.current = cleared;
+        setLoadingIndices(cleared);
     }, [itemsSignature]);
 
     const windowEnd = Math.min(items.length, windowStart + GRID3D_MAX_MOUNTED_CARDS);
 
-    // 渲染的索引 = 当前 10 张窗口 ∪ 还在 10 秒保留期内的卡。保留卡只隐藏不画，回收完就从这里消失。
+    // 渲染的索引 = 当前 10 张窗口 ∪ 还在 3 秒保留期内的卡。保留卡只隐藏不画，回收完就从这里消失。
     // 只有 10 来个索引，重渲染时现算即可；保留表过期靠 setRetentionTick 触发重渲染。
     const renderIndices: number[] = [];
     const seenIndices = new Set<number>();
@@ -493,12 +495,24 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         const nextStart = resolveGrid3DMountedWindowStart({ viewportStart, itemCount: items.length });
         if (nextStart === windowStartRef.current) return;
 
+        // 分页触底加载还没完时，不再朝加载方向推进窗口：停在当前元素上，等转圈那批卡就绪。
+        // 用 ref 读即时加载态（state 要等重渲染才同步）。往右 = 加载卡在窗口右缘之外，往左同理。
         const previousStart = windowStartRef.current;
+        const pending = loadingIndicesRef.current;
+        if (pending.size > 0) {
+            const previousEnd = Math.min(items.length, previousStart + GRID3D_MAX_MOUNTED_CARDS);
+            const movingRight = nextStart > previousStart;
+            const loadingAhead = Array.from(pending).some(index => (
+                movingRight ? index >= previousEnd : index < previousStart
+            ));
+            if (loadingAhead) return;
+        }
+
         const previousEnd = Math.min(items.length, previousStart + GRID3D_MAX_MOUNTED_CARDS);
         const nextEnd = Math.min(items.length, nextStart + GRID3D_MAX_MOUNTED_CARDS);
         const now = Date.now();
 
-        // 离开窗口的卡进保留表（10 秒后才真删）；回到窗口的卡立刻从保留表拿出来。
+        // 离开窗口的卡进保留表（3 秒后才真删）；回到窗口的卡立刻从保留表拿出来。
         for (let index = previousStart; index < previousEnd; index += 1) {
             if (index < nextStart || index >= nextEnd) {
                 retentionRef.current.set(index, now + GRID3D_RETAIN_MS);

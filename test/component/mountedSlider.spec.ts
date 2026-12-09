@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 
 // test/component/mountedSlider.spec.ts
 // 覆盖 Grid3DSlider 改成 10 张滑动窗口后的实际浏览器行为：滚动方式不变、挂载数受控、
-// 边缘增量加载、新卡加载态、离开 10 秒后真卸载。
+// 边缘增量加载、新卡只显示一个加载圈、离开 3 秒后真卸载。
 
 const ACTIVE = '[data-grid3d-index]:not([data-grid3d-retained="true"])';
 const RETAINED = '[data-grid3d-index][data-grid3d-retained="true"]';
@@ -52,23 +52,62 @@ test('滚动到窗口边缘才往后增量加载，活动卡始终是 10 张', a
     expect(rolledBack).toBeLessThanOrEqual(2);
 });
 
-test('新进入窗口的卡先显示加载态，180ms 后换成内容', async ({ mount, page }) => {
+test('批量加载只显示一个加载圈，180ms 后换成内容', async ({ mount, page }) => {
     await mount('mountedSlider');
     const pitch = await cardPitch(page);
     const slider = page.locator('[data-grid3d-slider]');
 
-    await slider.evaluate((el, p) => { el.scrollLeft = 20 * p; }, pitch);
-    // 不等动画：转圈卡没有缩放内容层，用它判断加载态。
+    // 转圈只有 180ms，在页面内用 rAF 高频采样，避免 Playwright poll 的间隔错过它。
+    await slider.evaluate((el, p) => {
+        const container = el as HTMLElement;
+        const seen: number[] = [];
+        const sample = () => {
+            const noBox = Array.from(container.querySelectorAll('[data-grid3d-index]'))
+                .filter(card => !card.querySelector('[data-grid3d-scaled-box]')).length;
+            seen.push(noBox);
+            requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+        (window as unknown as { __sliderLoadingSeen: number[] }).__sliderLoadingSeen = seen;
+        container.scrollLeft = 20 * p;
+    }, pitch);
+    // 一次跳进多张新卡，任一帧都只准有一个转圈，且确实出现过。
+    await page.waitForFunction(() => (window as unknown as { __sliderLoadingSeen: number[] }).__sliderLoadingSeen.length > 12);
+    const seen = await page.evaluate(() => (window as unknown as { __sliderLoadingSeen: number[] }).__sliderLoadingSeen);
+    expect(Math.max(...seen)).toBe(1);
+    expect(seen.some(count => count > 0)).toBe(true);
+    // 加载完成后所有卡都有内容层。
     await expect.poll(async () => page.locator(ACTIVE).evaluateAll(
         els => els.filter(el => !el.querySelector('[data-grid3d-scaled-box]')).length,
-    )).toBeGreaterThan(0);
-
-    await expect.poll(async () => page.locator(ACTIVE).evaluateAll(
-        els => els.filter(el => !el.querySelector('[data-grid3d-scaled-box]')).length,
-    ), { timeout: 2000 }).toBe(0);
+    )).toBe(0);
 });
 
-test('滚出窗口的卡只隐藏 10 秒，到期后真正卸载', async ({ mount, page }) => {
+test('右侧还在加载时继续右滚，窗口停在当前元素不再推进', async ({ mount, page }) => {
+    await mount('mountedSlider');
+    const pitch = await cardPitch(page);
+    const slider = page.locator('[data-grid3d-slider]');
+
+    // 先跳到 20*pitch 触发一批加载，窗口挪到约 18 起。
+    await slider.evaluate((el, p) => { el.scrollLeft = 20 * p; }, pitch);
+    await page.waitForTimeout(60);
+    const first = (await indicesOf(page, ACTIVE))[0];
+    expect(first).toBeGreaterThanOrEqual(15);
+
+    // 加载态还在（180ms 内）时继续往右滚；此时加载卡在窗口右缘之外，窗口应停住。
+    await slider.evaluate((el, p) => { el.scrollLeft = 30 * p; }, pitch);
+    await page.waitForTimeout(60);
+    const during = (await indicesOf(page, ACTIVE))[0];
+    expect(during).toBe(first);
+
+    // 加载完成后再滚，窗口才继续推进。
+    await page.waitForTimeout(250);
+    await slider.evaluate((el, p) => { el.scrollLeft = 30 * p; }, pitch);
+    await page.waitForTimeout(120);
+    const after = (await indicesOf(page, ACTIVE))[0];
+    expect(after).toBeGreaterThan(first);
+});
+
+test('滚出窗口的卡只隐藏 3 秒，到期后真正卸载', async ({ mount, page }) => {
     await mount('mountedSlider');
     const pitch = await cardPitch(page);
     const slider = page.locator('[data-grid3d-slider]');
@@ -81,6 +120,6 @@ test('滚出窗口的卡只隐藏 10 秒，到期后真正卸载', async ({ moun
     const hidden = await page.locator(RETAINED).first().evaluate(el => getComputedStyle(el).contentVisibility);
     expect(hidden).toBe('hidden');
 
-    await expect(page.locator(RETAINED)).toHaveCount(0, { timeout: 13_000 });
+    await expect(page.locator(RETAINED)).toHaveCount(0, { timeout: 6_000 });
     expect(await indicesOf(page, ACTIVE)).toHaveLength(10);
 });
