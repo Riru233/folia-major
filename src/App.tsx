@@ -2787,7 +2787,7 @@ export default function App() {
             <WallToolsDockHost host={wallToolsHost}>
             {/* Home Mount Point */}
             <div
-                className="absolute inset-0 z-10 [@media(max-height: 600px)]:hidden"
+                className="absolute inset-0 z-10"
                 data-wall-handoff-layer="home"
                 style={{
                     pointerEvents: shouldShowHomeSurface && !wallHandoff.active ? 'auto' : 'none',
@@ -2799,7 +2799,7 @@ export default function App() {
                 }}
             >
                 <motion.div
-                    className="absolute inset-0"
+                    className="absolute inset-0 [@media(max-height:600px)]:hidden"
                     initial={false}
                     animate={{ opacity: isHomeSurfaceRevealed ? 1 : 0 }}
                     // 交接期间不跑整层淡入淡出：进 Lattice 时首页墙保持完全显示，回来时下面的墙要立刻是实的。

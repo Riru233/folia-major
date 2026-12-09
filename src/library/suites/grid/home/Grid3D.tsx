@@ -818,7 +818,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         <div
             ref={gridRootRef}
             data-ponder-page-scope="grid-page"
-            className={`relative w-full h-full flex flex-col font-sans overflow-hidden ${mainBg} pointer-events-auto ${bottomPadding}`}
+            className={`relative w-full h-full flex flex-col font-sans overflow-hidden ${mainBg} pointer-events-auto ${bottomPadding} [@media(max-height:600px)]:hidden`}
         >
 
             {/* Main Header Container (fades out piece by piece while GridMap is open; see headerFadeStyle) */}
