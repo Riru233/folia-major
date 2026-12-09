@@ -2787,7 +2787,7 @@ export default function App() {
             <WallToolsDockHost host={wallToolsHost}>
             {/* Home Mount Point */}
             <div
-                className="absolute inset-0 z-10"
+                className="absolute inset-0 z-10 [@media(max-height: 600px)]:hidden"
                 data-wall-handoff-layer="home"
                 style={{
                     pointerEvents: shouldShowHomeSurface && !wallHandoff.active ? 'auto' : 'none',
