@@ -2105,6 +2105,7 @@ export default {
     "guestMode": "Chế độ khách",
     "loginOnHome": "Đăng nhập tại Trang chủ",
     "audioQuality": "Chất lượng mặc định",
+    "videoQuality": "Chất lượng video mặc định",
     "qualityStandard": "Tiêu chuẩn",
     "qualityExhigh": "Rất cao",
     "qualityUltra": "Siêu cao",

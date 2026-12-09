@@ -2107,6 +2107,7 @@ export default {
     "guestMode": "Guest Mode",
     "loginOnHome": "Login on Home",
     "audioQuality": "Default Quality",
+    "videoQuality": "Default Video Quality",
     "qualityStandard": "Standard",
     "qualityExhigh": "Very High",
     "qualityUltra": "Ultra High",

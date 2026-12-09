@@ -145,7 +145,7 @@ const AccountTab: React.FC<AccountTabProps> = ({
 
             {/* 同一个位置按播放类型切换：音频是音质、视频是画质。都走 Segments 的分段布局，
                 选中块在同一组里滑动；画质档和在线视频播放器共用同一份偏好。 */}
-            <PanelRow label={isVideoPlaying ? t('home.videoQuality') : t('account.audioQuality')}>
+            <PanelRow label={isVideoPlaying ? t('account.videoQuality') : t('account.audioQuality')}>
                 {isVideoPlaying ? (
                     <Segments
                         kind="video"

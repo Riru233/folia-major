@@ -2106,6 +2106,7 @@ export default {
     "guestMode": "Mode Tamu",
     "loginOnHome": "Login di Beranda",
     "audioQuality": "Kualitas Default",
+    "videoQuality": "Kualitas video bawaan",
     "qualityStandard": "Standar",
     "qualityExhigh": "Sangat Tinggi",
     "qualityUltra": "Ultra Tinggi",

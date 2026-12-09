@@ -2106,6 +2106,7 @@ export default {
     "guestMode": "游客模式",
     "loginOnHome": "去主页登录",
     "audioQuality": "默认音质",
+    "videoQuality": "默认画质",
     "qualityStandard": "标准",
     "qualityExhigh": "极高",
     "qualityUltra": "超高",
