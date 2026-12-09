@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMotionValueEvent } from 'framer-motion';
 import { ChevronRight, Disc, Pause, Play, Settings2, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -18,9 +18,12 @@ import { useAppChromeStore } from '../../stores/useAppChromeStore';
 import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
 import { getProviderSongMetadata, getSongArtistLabel } from '../../services/onlineMusic/songMetadata';
 import { openSettings } from '../../stores/useSettingsModalStore';
+import { useIsBottomLayoutCompact } from '../../stores/useBottomDockStore';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import type { MotionValue } from 'framer-motion';
 import { useGlass } from '@/shinoinject/useGlass';
 import { resolveDockedBarColors } from './dockedBarTheme';
+import DockedVolumePopover from './DockedVolumePopover';
 
 // src/components/docked-player/DockedPlayerBar.tsx
 // 贴底的「停靠」样式底部播放条，可在外观设置里与浮动胶囊（FloatingPlayerControls）互斥切换。
@@ -173,6 +176,84 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
             setSliderVolume(volume);
         }
     }, [volume]);
+
+    // 紧凑档里还要再分宽度：中宽度紧凑档（691–943px）照样显示音量条，只有特紧凑（≤690px）
+    // 右侧按钮真的挤不下了才折叠。桌面档和非折叠的紧凑档，下面的 JSX 与原来逐字一致，行为完全不动。
+    const isCompact = useIsBottomLayoutCompact();
+    const isExtraCompact = useMediaQuery('(max-width: 690px)');
+    const collapseVolume = isCompact && isExtraCompact;
+    const [volumeAnchor, setVolumeAnchor] = useState<DOMRect | null>(null);
+    const volumePointerTypeRef = useRef<string>('mouse');
+    const lastVolumeTapRef = useRef(0);
+    const volumeTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const volumeHoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const openVolumePopover = useCallback((button: HTMLElement) => {
+        setVolumeAnchor(button.getBoundingClientRect());
+    }, []);
+    const closeVolumePopover = useCallback(() => setVolumeAnchor(null), []);
+    const cancelVolumeHoverClose = useCallback(() => {
+        if (volumeHoverTimerRef.current) {
+            clearTimeout(volumeHoverTimerRef.current);
+            volumeHoverTimerRef.current = null;
+        }
+    }, []);
+
+    useEffect(() => () => {
+        if (volumeTapTimerRef.current) clearTimeout(volumeTapTimerRef.current);
+        if (volumeHoverTimerRef.current) clearTimeout(volumeHoverTimerRef.current);
+    }, []);
+
+    const handleVolumePointerEnter = (event: React.PointerEvent<HTMLButtonElement>) => {
+        if (!collapseVolume || event.pointerType === 'touch' || controlsDisabled) return;
+        cancelVolumeHoverClose();
+        openVolumePopover(event.currentTarget);
+    };
+
+    const handleVolumePointerLeave = (event: React.PointerEvent<HTMLButtonElement>) => {
+        if (!collapseVolume || event.pointerType === 'touch') return;
+        cancelVolumeHoverClose();
+        // 鼠标从按钮移到浮层的那一小段空隙不算离开，浮层自己 onPointerEnter 会取消这个定时器。
+        volumeHoverTimerRef.current = setTimeout(() => {
+            volumeHoverTimerRef.current = null;
+            setVolumeAnchor(null);
+        }, 160);
+    };
+
+    const handleVolumePointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+        volumePointerTypeRef.current = event.pointerType;
+    };
+
+    const handleVolumeClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+        if (!collapseVolume) {
+            toggleMute();
+            return;
+        }
+        if (controlsDisabled) return;
+        if (volumePointerTypeRef.current !== 'touch') {
+            // 鼠标 / 触控笔：hover 出浮层，单击就是静音开关，和原来那颗图标按钮一致。
+            toggleMute();
+            return;
+        }
+        // 触控没有 hover：短点一下出浮层，320ms 内点两下改为切换静音，浮层不弹。
+        const button = event.currentTarget;
+        const now = Date.now();
+        if (now - lastVolumeTapRef.current < 320) {
+            if (volumeTapTimerRef.current) {
+                clearTimeout(volumeTapTimerRef.current);
+                volumeTapTimerRef.current = null;
+            }
+            lastVolumeTapRef.current = 0;
+            setVolumeAnchor(null);
+            toggleMute();
+            return;
+        }
+        lastVolumeTapRef.current = now;
+        volumeTapTimerRef.current = setTimeout(() => {
+            volumeTapTimerRef.current = null;
+            openVolumePopover(button);
+        }, 320);
+    };
 
     const songName = displaySong?.name || noTrackText;
     const artistName = displaySong ? getSongArtistLabel(displaySong) : '';
@@ -350,6 +431,7 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
                         {/* 中：播放 / 暂停——单独占一列，永远踩在中线上 */}
                         <button
                             data-glass data-glass-jelly
+                            data-glass-bend="5"
                             type="button"
                             onClick={onTogglePlay}
                             disabled={!canTogglePlay || controlsDisabled}
@@ -378,37 +460,55 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
                                 <SkipForward size={18} fill={colors.iconFill} style={colors.iconStyle} />
                             </button>
 
-                            {/* 音量：图标是静音开关，右边一条细滑杆。拖动时先只改本地值，松手才落盘。 */}
-                            <div className="ml-2 flex shrink-0 items-center gap-1.5">
+                            {/* 桌面档、中宽度紧凑档：图标 + 细滑杆，原样不动。 */}
+                            {!collapseVolume ? (
+                                <div className="ml-2 flex shrink-0 items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        onClick={toggleMute}
+                                        aria-label={muteLabel}
+                                        title={muteLabel}
+                                        aria-pressed={isMuted}
+                                        className={iconButtonClass}
+                                    >
+                                        <VolumeIcon style={colors.iconStyle} fill={colors.iconFill} size={18} />
+                                    </button>
+                                    <input
+                                        type="range"
+                                        min={0}
+                                        max={1}
+                                        step={0.01}
+                                        value={shownVolume}
+                                        disabled={isMuted}
+                                        aria-label={t('ui.volume')}
+                                        onPointerDown={() => { isDraggingVolumeRef.current = true; }}
+                                        onPointerUp={() => { isDraggingVolumeRef.current = false; }}
+                                        onChange={event => {
+                                            const next = Number(event.currentTarget.value);
+                                            setSliderVolume(next);
+                                            setVolume(next);
+                                        }}
+                                        className="w-20 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                                        style={{ accentColor: colors.accent }}
+                                    />
+                                </div>
+                            ) : (
+                                /* 特紧凑档：只留按钮，位置让给右侧按钮；音量杆搬进液态玻璃浮层。 */
                                 <button
                                     type="button"
-                                    onClick={toggleMute}
+                                    data-testid="docked-volume-button"
+                                    onClick={handleVolumeClick}
+                                    onPointerDown={handleVolumePointerDown}
+                                    onPointerEnter={handleVolumePointerEnter}
+                                    onPointerLeave={handleVolumePointerLeave}
                                     aria-label={muteLabel}
                                     title={muteLabel}
                                     aria-pressed={isMuted}
-                                    className={iconButtonClass}
+                                    className={`${iconButtonClass} ml-2 shrink-0`}
                                 >
                                     <VolumeIcon style={colors.iconStyle} fill={colors.iconFill} size={18} />
                                 </button>
-                                <input
-                                    type="range"
-                                    min={0}
-                                    max={1}
-                                    step={0.01}
-                                    value={shownVolume}
-                                    disabled={isMuted}
-                                    aria-label={t('ui.volume')}
-                                    onPointerDown={() => { isDraggingVolumeRef.current = true; }}
-                                    onPointerUp={() => { isDraggingVolumeRef.current = false; }}
-                                    onChange={event => {
-                                        const next = Number(event.currentTarget.value);
-                                        setSliderVolume(next);
-                                        setVolume(next);
-                                    }}
-                                    className="w-20 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
-                                    style={{ accentColor: colors.accent }}
-                                />
-                            </div>
+                            )}
 
                             {/* 右：悬浮样式右侧那两个可自定义槽位（没有「固定」按钮） */}
                             <div className="ml-auto flex items-center gap-1 pl-2" data-ponder-slots>
@@ -432,7 +532,7 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
                                 窄屏是网格布局、按钮各自落位，插一条线会打乱落点，所以从 sm 起才画。 */}
                             <div
                                 aria-hidden="true"
-                                className={`mx-1 hidden h-5 w-px shrink-0 sm:block ${isDaylight ? 'bg-black/10' : 'bg-white/20'}`}
+                                className={`mx-1 h-5 w-px shrink-0 ${isCompact ? '' : 'hidden sm:block'} ${isDaylight ? 'bg-black/10' : 'bg-white/20'}`}
                             />
                                 {/* 回歌词画报：和浮动胶囊右侧那颗箭头同一个去处，播放页上不画。 */}
                                 {showReturnToPlayer && onReturnToPlayer && (
@@ -499,6 +599,21 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
                     }}
                     onClose={slotCustomization.closeSlotPicker}
                     isDaylight={isDaylight}
+                />
+            )}
+
+            {/* 特紧凑档的音量浮层：只有一条和非紧凑档同款的音量杆，玻璃滤镜在浮层自己身上。 */}
+            {collapseVolume && volumeAnchor && (
+                <DockedVolumePopover
+                    anchorRect={volumeAnchor}
+                    volume={volume}
+                    isMuted={isMuted}
+                    onVolumeChange={setVolume}
+                    onClose={closeVolumePopover}
+                    isDaylight={isDaylight}
+                    accentColor={colors.accent}
+                    onEnter={cancelVolumeHoverClose}
+                    onLeave={closeVolumePopover}
                 />
             )}
 

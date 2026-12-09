@@ -2,11 +2,18 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 // test/component/dockedVolume.spec.ts
-// 停靠栏音量按钮两套交互：鼠标/笔 hover 出液态玻璃弹窗、单击静音；触控非紧凑档点一下弹窗，
-// 紧凑档没有音量条、双击才切静音。
+// 只有「特紧凑」（紧凑档 + 窗口 ≤690px）才折叠音量条改用玻璃浮层；
+// 桌面档与中宽度紧凑档（691–943px）原样保留内联音量杆。
 
-const BUTTON = '[data-testid="docked-volume-button"]';
+const COMPACT_BUTTON = '[data-testid="docked-volume-button"]';
 const POPOVER = '[data-testid="docked-volume-popover"]';
+const INLINE_SLIDER = '[data-player-bar-style="docked"] input[type="range"][aria-label="Volume"]';
+
+async function setCompact(page: Page, width: number): Promise<void> {
+    await page.setViewportSize({ width, height: 800 });
+    await page.getByTestId('set-compact').click();
+    await expect(page.getByTestId('probe-layout')).toHaveText('compact');
+}
 
 async function tapAsTouch(page: Page, times: number): Promise<void> {
     for (let i = 0; i < times; i += 1) {
@@ -19,25 +26,61 @@ async function tapAsTouch(page: Page, times: number): Promise<void> {
                 pointerType: 'touch', bubbles: true, clientX: x, clientY: y,
             }));
             button.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
-        }, BUTTON);
+        }, COMPACT_BUTTON);
     }
 }
 
-test('hover 弹出液态玻璃音量弹窗，单击按钮切静音', async ({ mount, page }) => {
+test('桌面档完全保留：内联音量杆可用，hover 不弹窗，点图标静音', async ({ mount, page }) => {
     await mount('dockedVolume');
-    const button = page.locator(BUTTON);
-    await expect(button).toBeVisible();
+    await expect(page.getByTestId('probe-layout')).toHaveText('desktop');
+    const inlineSlider = page.locator(INLINE_SLIDER);
+    await expect(inlineSlider).toBeVisible();
+    await expect(page.locator(POPOVER)).toHaveCount(0);
 
+    const iconButton = inlineSlider.locator('..').locator('button');
+    const before = await iconButton.getAttribute('aria-pressed');
+    await iconButton.hover();
+    await expect(page.locator(POPOVER)).toHaveCount(0);
+    await iconButton.click();
+    await expect(iconButton).toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true');
+});
+
+test('中宽度紧凑档（800px）仍有内联音量杆、分隔符可见，hover 不弹窗', async ({ mount, page }) => {
+    await mount('dockedVolume');
+    await setCompact(page, 800);
+    const inlineSlider = page.locator(INLINE_SLIDER);
+    await expect(inlineSlider).toBeVisible();
+    await expect(page.locator(COMPACT_BUTTON)).toHaveCount(0);
+    await expect(page.locator('[data-ponder-slots] > div[aria-hidden="true"]')).toBeVisible();
+    await inlineSlider.locator('..').locator('button').hover();
+    await expect(page.locator(POPOVER)).toHaveCount(0);
+});
+
+test('690px 边界：691 仍显示音量条，690 折叠', async ({ mount, page }) => {
+    await mount('dockedVolume');
+    await setCompact(page, 691);
+    await expect(page.locator(INLINE_SLIDER)).toBeVisible();
+    await page.setViewportSize({ width: 690, height: 800 });
+    await expect(page.locator(INLINE_SLIDER)).toHaveCount(0);
+    await expect(page.locator(COMPACT_BUTTON)).toBeVisible();
+});
+
+test('特紧凑档（600px）：没有内联音量杆，分隔符可见；hover 出玻璃浮层、单击静音', async ({ mount, page }) => {
+    await mount('dockedVolume');
+    await setCompact(page, 600);
+    await expect(page.locator(INLINE_SLIDER)).toHaveCount(0);
+    await expect(page.locator('[data-ponder-slots] > div[aria-hidden="true"]')).toBeVisible();
+
+    const button = page.locator(COMPACT_BUTTON);
     await button.hover();
     const popover = page.locator(POPOVER);
     await expect(popover).toBeVisible();
-    await expect(popover).toHaveAttribute('data-glass', '');
-
-    // 玻璃滤镜真的挂上了（不是只有 data-glass 标签）。
+    await expect(popover).toHaveAttribute('data-glass', 'true');
+    // 玻璃滤镜真的挂上了，不是只有 data-glass 标签。
     const filter = await popover.evaluate(el => getComputedStyle(el).backdropFilter);
     expect(filter).toContain('url(');
     await expect(popover.locator('input[type="range"]')).toBeVisible();
-    // 浮层里原封不动只有那条音量杆：没有标题、图标、静音钮或百分比读数。
+    // 浮层里原封不动只有那条音量杆：没有标题、图标、静音钮或读数。
     expect(await popover.locator('button').count()).toBe(0);
     expect(await popover.locator('svg').count()).toBe(0);
     expect((await popover.innerText()).trim()).toBe('');
@@ -45,36 +88,36 @@ test('hover 弹出液态玻璃音量弹窗，单击按钮切静音', async ({ mo
     const before = await button.getAttribute('aria-pressed');
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true');
-    // 单击静音后弹窗仍在（它归 hover 管）。
     await expect(popover).toBeVisible();
 });
 
-test('触控非紧凑档：点一下出弹窗，不切静音', async ({ mount, page }) => {
+test('特紧凑档触控：短点弹窗、双击切静音', async ({ mount, page }) => {
     await mount('dockedVolume');
-    await page.getByTestId('set-desktop').click();
-    const button = page.locator(BUTTON);
+    await setCompact(page, 600);
+    const button = page.locator(COMPACT_BUTTON);
     await page.mouse.move(0, 0);
     const before = await button.getAttribute('aria-pressed');
 
     await tapAsTouch(page, 1);
     await expect(page.locator(POPOVER)).toBeVisible();
     await expect(button).toHaveAttribute('aria-pressed', before ?? 'false');
+
+    await tapAsTouch(page, 2);
+    await expect(button).toHaveAttribute('aria-pressed', before === 'true' ? 'false' : 'true');
+    await expect(page.locator(POPOVER)).toHaveCount(0);
 });
 
-test('触控紧凑档：单击不切静音也不弹窗，双击才切静音', async ({ mount, page }) => {
+test('玻璃浮层拖动音量时实时改变音量', async ({ mount, page }) => {
     await mount('dockedVolume');
-    await page.getByTestId('set-compact').click();
-    const button = page.locator(BUTTON);
-    await page.mouse.move(0, 0);
-    const before = await button.getAttribute('aria-pressed');
-    const toggled = before === 'true' ? 'false' : 'true';
-
-    await tapAsTouch(page, 1);
-    await expect(button).toHaveAttribute('aria-pressed', before ?? 'false');
-    await expect(page.locator(POPOVER)).toHaveCount(0);
-
-    // 两次点按落在 320ms 的双击窗口内。
-    await tapAsTouch(page, 2);
-    await expect(button).toHaveAttribute('aria-pressed', toggled);
-    await expect(page.locator(POPOVER)).toHaveCount(0);
+    await setCompact(page, 600);
+    await page.locator(COMPACT_BUTTON).hover();
+    const slider = page.locator(POPOVER).locator('input[type="range"]');
+    await expect(slider).toBeVisible();
+    await slider.focus();
+    const before = Number(await page.getByTestId('probe-volume').innerText());
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    const after = Number(await page.getByTestId('probe-volume').innerText());
+    expect(after).toBeLessThan(before);
 });
