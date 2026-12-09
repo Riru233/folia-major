@@ -842,7 +842,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                             {/* relative：紧凑档的页签胶囊是 absolute 定位（见下），垂直居中要相对「这一行内容」算，
                                 不能相对外面那层带 py-10 的容器——矮屏把 pb 收成 0 时容器中心会往上跑 20px，
                                 胶囊会跟着上移。锚到这一行后，行高由内容决定，与底部内边距无关。 */}
-                            <div className="relative flex items-center justify-end order-1 md:order-none gap-[10px]">
+                            <div className="relative flex items-center justify-start order-1 md:order-none gap-[10px]">
 
                                 {/* 队列拼贴那颗钮已挪到浮层导航（Grid3DNav）竖栏下面，页头这边不再重复一颗。 */}
                                 {scanProgress?.active && (
