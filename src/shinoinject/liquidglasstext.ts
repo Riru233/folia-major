@@ -17,7 +17,7 @@ import { isApplePlatform, isChromiumRenderer, isWindowsPlatform } from "@/utils/
 let uid = 0;
 const SVGNS = "http://www.w3.org/2000/svg";
 // 默认参数与 liquidglass.ts 保持一致；设置面板改动时由 applyLiquidGlassParams 同步进来。
-const global = { strength: 2.5, blur: 2.5, sat: 180, bend: 15, gamma: 2 };
+const global = { strength: 2.5, blur: 2.5, sat: 180, bend: 10, gamma: 2 };
 export type LiquidGlassParams = typeof global;
 export const LIQUID_GLASS_DEFAULTS: LiquidGlassParams = { ...global };
 // 与 liquidglass.ts 同样的平台判断：位移图只有 Chromium（Windows 全量 / Apple 上的 Chromium）画得了。

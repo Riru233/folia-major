@@ -16,6 +16,7 @@ export type DockedBarColors = {
     surfaceStyle: CSSProperties;
     textPrimary: string;
     textSecondary: string;
+    textShadow: string;
     /** 歌手名比歌名淡一档；莫奈把淡调在颜色里，不再叠一层 opacity。 */
     artistFadeClass: string;
     /** 时长同理，原来比歌手名再淡一点。 */
@@ -51,6 +52,7 @@ const dreamcoreColors = (
     surfaceStyle: {},
     textPrimary: primaryColor,
     textSecondary: secondaryColor,
+    textShadow: "0 0 4px #000,0 0 4px #000",
     artistFadeClass: 'opacity-50',
     timeFadeClass: 'opacity-60',
     titleTextShadow: '0 0px 4px #000, 0 0px 4px #000',
@@ -59,9 +61,10 @@ const dreamcoreColors = (
     iconButtonHoverClass: 'hover:bg-white/10',
     panelToggleActiveColor: isDaylight ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.14)',
     playButtonStyle: {
-        background: 'linear-gradient(to bottom, #9cafd788, #316faf88, #47cbfa88)',
+        background: 'linear-gradient(to bottom, #9cafd788 10%, #316faf88, #47cbfa44 70%)',
         color: '#fff',
         outline: '#666 1px solid',
+        boxShadow: 'inset 0 -2px 2px #47cbfaaa,inset 0 1px 3px #677fb1'
     },
     playIconStyle: { filter: 'drop-shadow(0 0 1px #000)' },
     coverStyle: {
@@ -81,6 +84,7 @@ const monetColors = (isDaylight: boolean): DockedBarColors => ({
             },
             textPrimary: 'var(--text-primary)',
             textSecondary: 'var(--text-secondary)',
+            textShadow: '',
             artistFadeClass: '',
             timeFadeClass: '',
             titleTextShadow: 'none',
@@ -91,8 +95,8 @@ const monetColors = (isDaylight: boolean): DockedBarColors => ({
             playButtonStyle: {
                 // 播放键仍是液态玻璃（标记和 useGlass 都在），底色是一条竖向渐变：
                 // 底部暖白、往上淡到全透明；边框、阴影、outline 与 Dreamcore 一致。
-                background: 'var(--text-accent)',
-                color: 'var(--text-on-accent)',
+                background: 'var(--text-secondary)',
+                color: '#fffd',
                 outline: '#666 1px solid',
                 opacity: 1
             },
@@ -101,7 +105,7 @@ const monetColors = (isDaylight: boolean): DockedBarColors => ({
                 backgroundColor: 'rgba(255,255,255,0.4)',
                 boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.55)',
             },
-            progressFill: 'var(--text-accent)',
+            progressFill: 'var(--text-secondary)',
             progressTrack: 'var(--scrollbar-track)',
             accent: 'var(--text-primary)',
         }

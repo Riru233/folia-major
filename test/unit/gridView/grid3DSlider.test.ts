@@ -9,8 +9,10 @@ import {
     getGrid3DSliderSecondaryText,
     getGrid3DSliderSummaryText,
     GRID3D_LEAP_CARDS,
+    GRID3D_MAX_MOUNTED_CARDS,
     GRID3D_WINDOW_RADIUS,
     resolveGrid3DLeapPlan,
+    resolveGrid3DMountedWindowStart,
     resolveGrid3DTransitionMode,
     resolveGrid3DWheelInput,
 } from '../../../src/library/suites/grid/home/Grid3DSlider';
@@ -299,5 +301,30 @@ describe('resolveGrid3DLeapPlan', () => {
         });
 
         expect(plan.stagingIndex).toBe(24);
+    });
+});
+
+describe('resolveGrid3DMountedWindowStart (10-card sliding window)', () => {
+    it('starts at zero and never precedes the list', () => {
+        expect(resolveGrid3DMountedWindowStart({ viewportStart: 0, itemCount: 100 })).toBe(0);
+        expect(resolveGrid3DMountedWindowStart({ viewportStart: 1, itemCount: 100 })).toBe(0);
+    });
+
+    it('only advances once the viewport reaches the edge of the mounted window', () => {
+        // 视口左端 0..2 时窗口仍在 0..9；到 3 时窗口才挪到 1..10（新卡 10 才增量加载）。
+        expect(resolveGrid3DMountedWindowStart({ viewportStart: 2, itemCount: 100 })).toBe(0);
+        expect(resolveGrid3DMountedWindowStart({ viewportStart: 3, itemCount: 100 })).toBe(1);
+        expect(resolveGrid3DMountedWindowStart({ viewportStart: 12, itemCount: 100 })).toBe(10);
+    });
+
+    it('clamps at the tail so the window always holds maxMounted cards', () => {
+        const start = resolveGrid3DMountedWindowStart({ viewportStart: 200, itemCount: 100 });
+        expect(start).toBe(100 - GRID3D_MAX_MOUNTED_CARDS);
+        expect(start + GRID3D_MAX_MOUNTED_CARDS).toBe(100);
+    });
+
+    it('shrinks the window for lists shorter than the cap', () => {
+        expect(resolveGrid3DMountedWindowStart({ viewportStart: 5, itemCount: 4 })).toBe(0);
+        expect(resolveGrid3DMountedWindowStart({ viewportStart: 5, itemCount: 0 })).toBe(0);
     });
 });

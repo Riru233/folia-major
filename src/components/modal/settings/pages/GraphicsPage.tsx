@@ -315,7 +315,8 @@ const GraphicsPage: React.FC = () => {
                     glass.blur === preset.blur &&
                     // 预设里的折射面距离都是像素值，用百分比时不算命中。
                     glass.bendUnit === 'px' &&
-                    glass.bend === preset.bend
+                    glass.bend === preset.bend &&
+                    glass.thickness === preset.thickness
                   : glass.blur === preset.blur,
         )?.id ?? "";
     const applyPreset = (id: string) => {
@@ -329,6 +330,7 @@ const GraphicsPage: React.FC = () => {
                 bend: preset.bend,
                 // 预设的折射面距离按像素定义，套用时把单位也切回 px，否则「10」会被当成 10%。
                 bendUnit: 'px',
+                thickness: preset.thickness,
             });
         }
     };

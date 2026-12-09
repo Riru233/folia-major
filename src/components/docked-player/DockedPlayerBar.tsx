@@ -296,7 +296,8 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
                                             onClick={onOpenLattice}
                                             aria-label={openLatticeLabel}
                                             title={openLatticeLabel}
-                                            className="min-w-0 truncate text-left text-sm font-medium leading-tight hover:underline [text-shadow:0_0_2px_#000,0_0_4px_#000]"
+                                            className="min-w-0 truncate text-left text-sm font-medium leading-tight hover:underline"
+                                            style={{textShadow: colors.textShadow }}
                                         >
                                             {songName}
                                         </button>
@@ -314,7 +315,8 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
                                                             onClick={() => onOpenArtist(artist)}
                                                             aria-label={t('libraryBravaisAlbum.openArtist', { name: artist.name })}
                                                             title={t('libraryBravaisAlbum.openArtist', { name: artist.name })}
-                                                            className="hover:underline [text-shadow:0_0_2px_#000,0_0_4px_#000]"
+                                                            className="hover:underline"
+                                                            style={{textShadow: colors.textShadow }}
                                                         >
                                                             {artist.name}
                                                         </button>
@@ -323,13 +325,13 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
                                             ))}
                                         </span>
                                     ) : artistName && (
-                                        <span className={`shrink-0 truncate text-xs leading-tight ${colors.artistFadeClass}`} style={{ color: colors.textSecondary }}>
+                                        <span className={`shrink-0 truncate text-xs leading-tight ${colors.artistFadeClass}`} style={{ color: colors.textSecondary,textShadow: colors.textShadow }}>
                                             {artistName}
                                         </span>
                                     )}
                                 </div>
                                 {/* 第二行：进度时间 */}
-                                <div className={`text-[11px] leading-tight ${colors.timeFadeClass}`} style={{ color: colors.textSecondary }}>
+                                <div className={`text-[11px] leading-tight ${colors.timeFadeClass}`} style={{ color: colors.textSecondary,textShadow: colors.textShadow }}>
                                     <DockedTimeReadout currentTime={currentTime} duration={duration} />
                                 </div>
                             </div>

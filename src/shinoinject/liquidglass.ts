@@ -89,7 +89,7 @@ export const LIQUID_GLASS_LENGTH_BOUNDS: Record<LiquidGlassLengthUnit, { min: nu
   px: { min: 0, max: 300, step: 2 },
   "%": { min: 0, max: 100, step: 1 },
 };
-// 预设：一组强度/模糊/弯曲距离（不碰饱和度），一键切到常见观感。通透流体与朦胧流体靠扭曲滤镜，
+// 预设：一组强度/模糊/弯曲距离/玻璃厚度（不碰饱和度），一键切到常见观感。通透流体与朦胧流体靠扭曲滤镜，
 // 只有画得了位移图的渲染器才有（见 LIQUID_GLASS_DISTORTION_SUPPORTED），其它平台不列出
 // （毛玻璃只调模糊、节能在哪都能用）。
 // ★ 配置预设：改这里的数值即可；设置面板按 id 匹配当前值高亮，效果图见 public/glass-presets/<id>.png。
@@ -99,14 +99,18 @@ export type LiquidGlassPreset = {
   strength: number;
   blur: number;
   bend: number;
+  /** 玻璃厚度：取样深度 = bend × 这个倍数。朦胧流体取更深，压扁出来的内容更糊。 */
+  thickness: number;
   /** 需要扭曲滤镜才有意义，画不了位移图的平台不列出。 */
   needsDistortion: boolean;
 };
 export const LIQUID_GLASS_PRESETS: readonly LiquidGlassPreset[] = [
-  { id: "frosted", strength: 0, blur: 12, bend: 0, needsDistortion: false },
-  { id: "clear", strength: 2.5, blur: 1, bend: 10, needsDistortion: true },
-  { id: "hazy", strength: 2.5, blur: 6, bend: 10, needsDistortion: true },
-  { id: "eco", strength: 0, blur: 0, bend: 0, needsDistortion: false },
+  // 毛玻璃与节能没有折射带，厚度保持出厂值（设了也不生效），避免应用预设后和默认值对不上。
+  { id: "frosted", strength: 0, blur: 12, bend: 0, thickness: 5, needsDistortion: false },
+  { id: "clear", strength: 2.5, blur: 1, bend: 10, thickness: 5, needsDistortion: true },
+  // 朦胧流体：同样的折射面距离，往里多取一截内容，压扁得更厉害。
+  { id: "hazy", strength: 2.5, blur: 6, bend: 10, thickness: 8, needsDistortion: true },
+  { id: "eco", strength: 0, blur: 0, bend: 0, thickness: 5, needsDistortion: false },
 ];
 const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
 // 带单位的折射面距离 → 像素：% 以元素短边为基准（50% = 短边一半 = 延伸到中心）。
