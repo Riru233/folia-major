@@ -225,6 +225,7 @@ export const SlideActionButton: React.FC<SlideActionButtonProps> = ({
       <button
         data-glass
         data-glass-jelly data-glass-light
+        data-glass-bend="5"
         ref={buttonRef}
         type="button"
         disabled={disabled}
