@@ -58,8 +58,8 @@ export default function WallBackButton({
   useGlass();
   const revealed = useCornerReveal(concealed);
   const className = concealed
-    ? `lattice-back is-concealed ${revealed ? " is-revealed" : ""}`
-    : "lattice-back";
+    ? `lattice-back is-concealed mt-8 ${revealed ? " is-revealed" : ""}`
+    : "lattice-back mt-8";
   return (
     <button
       data-glass data-glass-light

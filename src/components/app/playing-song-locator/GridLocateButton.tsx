@@ -54,8 +54,8 @@ export const GridLocateButton: React.FC<GridLocateButtonProps> = ({
         boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
         transformOrigin: "bottom right",
       }}
-      // It moves with the action button below it: half out of the way on a narrow window, whole on a wide one.
-      className={`relative flex h-12 w-12 translate-x-1/2 items-center justify-center rounded-full opacity-60 shadow-lg backdrop-blur-md transition-all duration-300 active:scale-90 group-hover:translate-x-0 group-hover:opacity-100 md:translate-x-0 md:opacity-100 md:hover:scale-105`}
+      // It keeps the same right edge as the action button below it: neither of them shifts on a narrow window.
+      className={`relative flex h-12 w-12 items-center justify-center rounded-full opacity-60 shadow-lg backdrop-blur-md transition-all duration-300 active:scale-90 group-hover:opacity-100 md:opacity-100 md:hover:scale-105`}
     >
       {isSeeking ? (
         <span

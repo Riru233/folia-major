@@ -74,7 +74,7 @@ export const GridListSearchButton: React.FC<GridListSearchButtonProps> = ({
             transition={{ duration: 0.24, ease: 'easeOut' }}
             data-testid="grid-list-search-button"
             style={{ bottom: bottomPx }}
-            className="pointer-events-auto fixed right-0 z-[60] pr-4 md:pr-8 group w-20 flex flex-col items-end gap-3"
+            className="pointer-events-auto fixed right-0 z-[60] pr-4 group w-20 flex flex-col items-end gap-3"
         >
             {above}
             <SlideActionButton

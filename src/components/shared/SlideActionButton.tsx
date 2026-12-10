@@ -58,22 +58,17 @@ export const SlideActionButton: React.FC<SlideActionButtonProps> = ({
     const trackFillRef = useRef<HTMLDivElement>(null);
     const supportsHover = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     /**
-     * 收起那一档的淡出要落在按钮本身，不能落在这层容器上：容器一带 opacity 就成了 backdrop root，
-     * 玻璃只在这层里取样、等于没有背景可折射——窄到特紧凑档（md 以下）那颗按钮的液态玻璃会整块变平。
-     * 状态与原来一致：挂着（docked）、滑轨露出来的时候不淡；宽屏常亮；窄屏悬停时也常亮。
+     * 右边距在任何宽度上都是同一个（非紧凑档的那一个）：常态和滑轨露出来时都不横移。
+     * 原来 md 以下会把容器往右推半个身位（`translate-x-1/2` = 24），把设计里的右边距整个吃掉——
+     * 767 / 690 / 600 三个宽度上网格那颗探出窗口 8px、墙面那颗贴到窗口边，宽屏却各是 16 / 24，
+     * 一改窗口宽度右边就跳一下。现在只留缩放，原点都放在右边，右边缘不动：挂到胶囊上（docked）
+     * 缩成 40，宽屏悬停浮起 1.05。
      */
-    const idleOpacityClass = docked || showGuideLine || isDragging
-        ? ''
-        : supportsHover
-            ? '[&>button]:opacity-60 group-hover:[&>button]:opacity-100 md:[&>button]:opacity-100'
-            : '[&>button]:opacity-60';
     const motionClass = docked
-        ? 'translate-x-0 scale-[0.8333] origin-right'
-        : showGuideLine || isDragging
-            ? 'translate-x-0'
-            : supportsHover
-                ? `translate-x-1/2 group-hover:translate-x-0 md:translate-x-0 md:hover:scale-105 ${idleOpacityClass}`
-                : `translate-x-1/2 ${idleOpacityClass}`;
+        ? 'scale-[0.8333] origin-right'
+        : supportsHover
+            ? 'md:hover:scale-105 origin-right'
+            : '';
 
   const setDestinationFeedback = (progress: number) => {
     const icon = trackEndIconRef.current;

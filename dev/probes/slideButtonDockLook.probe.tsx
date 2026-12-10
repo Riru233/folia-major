@@ -2,6 +2,7 @@ import React from 'react';
 import { motionValue } from 'framer-motion';
 import DockedPlayerBar from '../../src/components/docked-player/DockedPlayerBar';
 import { GridListSearchButton } from '../../src/components/shared/GridListSearchButton';
+import { GridLocateButton } from '../../src/components/app/playing-song-locator/GridLocateButton';
 import { WallToolsSurface } from '../../src/components/wall/WallToolsButton';
 import { PlayerState } from '../../src/types';
 import { usePlaybackStore } from '../../src/stores/usePlaybackStore';
@@ -59,6 +60,7 @@ const SlideButtonDockLookProbe: React.FC = () => {
                 listTitle="打开列表"
                 searchTitle="搜索"
                 onOpenList={() => { }}
+                above={<GridLocateButton isDaylight={false} accentColor="#7dd3fc" isHere isSeeking={false} title="定位正在播放的歌曲" onLocate={() => { }} />}
             />
 
             <DockedPlayerBar
