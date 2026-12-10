@@ -1,9 +1,11 @@
 // dev/dedicatus/storageKeys.mjs
-// D507 的登记表：仓库里所有持久化的键（web: 渲染进程 localStorage 等，provider: 平台会话，main: 主进程 electron-store）。
+// D507 的登记表：主进程 electron-store 的键（main:）和平台会话的键（provider:）。
+// 渲染进程的键（web:，localStorage 等）登记在 src/services/settingsTransfer/settingDestinations.ts，在那里同时写明去向
+// （进全部设置文件、进外观配置码，或留在本机）；D507 的检查把两处合起来读。
 // 已经发布的键不改名、不删：改名不会让任何东西失败，只是用户的设置或登录静默丢了（AGENTS.md“存下来的数据”；#1041）。
 // 新加的键追加进来；确实要废弃一个键（并做了迁移），从这里删掉并在提交里写明迁移。
 // 读法在 dev/dedicatus/storageKeys/scanStorageKeys.mjs，检查在 test/unit/dedicatus/contracts/storageKeys.test.ts。
-// 初始名单是 2026-11-08 的现状（297 个），同日补上渲染进程经 saveSettings 写进主进程的 12 个（扫描原先认不出）。src/stores 和 tuning 经 helper 拼出来的键由 D501（storeContract 快照）管，不在这里。
+// 初始名单是 2026-11-08 的现状（297 个），同日补上渲染进程经 saveSettings 写进主进程的 12 个（扫描原先认不出）。
 
 export const STORAGE_KEYS = [
     'main:AI_PROVIDER',
@@ -41,7 +43,10 @@ export const STORAGE_KEYS = [
     'main:OPENAI_API_TEMPERATURE',
     'main:OPENAI_API_URL',
     'main:PREVENT_DISPLAY_SLEEP_DURING_PLAYBACK',
+    // 汽水的两个键：内置汽水音源已移除（2026-12），宿主只剩 electron/qishuiRetiredNotice.cjs 查它在不在、用户没选存档版时删掉；
+    // 模组市场里官方签名的存档版接管后经 api.legacy.store 照旧读写（受信表 builtinSources.cjs 的 retired 行）。
     'main:QISHUI_DEVICE_ID',
+    'main:QISHUI_RETIRED_NOTICE_SHOWN',
     'main:QISHUI_SESSION_V1',
     'main:QQ_API_AUTH_SESSION_V1',
     'main:REMOTE_CONTROL_ALWAYS_ON_TOP',
@@ -367,14 +372,4 @@ export const STORAGE_KEYS = [
     'main:mods.overriddenBuiltins',
     // Folium 2.0 S8（2026-11-20）：全新 profile 欠开箱引导的「你用哪些平台听歌」一页（'pending'），答过记 'done'；升级来的 profile 没有这条。
     'main:mods.sourcesOnboarding',
-    // Folium 2.0 S1 的听歌上报设置，每个音源一个键 `folia_playback_report:<音源 id>`（网易云沿用 folia_netease_scrobble）；S2 补登记。
-    'web:folia_playback_report:*',
-    // Folium 2.0（2026-11-20）：每个音源上次在本窗口加载时声明的能否只用于匹配（音源 id → 布尔），停用的音源靠它在设置与命令面板里仍给三态。
-    'web:folia.sources.matchOnly',
-    'web:folia_perf_check_offered',
-    'web:visualizer_picker_keep_open',
-    // 网易云更早的版本存登录 cookie / 匿名 cookie 的旧名（之后放在 online_provider:netease: 下）：宿主的页面存储在建网易云的
-    // 那一份时搬一次（src/mods/folium/registries/sourcePageStore.ts）；迁成模组之前由宿主的 provider 当旧键读。
-    'web:netease_anonymous_cookie',
-    'web:netease_cookie',
 ];
