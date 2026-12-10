@@ -6,6 +6,8 @@ import { openCommandFilter, openCommandPalette } from '../../stores/useAppViewSt
 import { useInteractionSettingsStore } from '../../stores/useInteractionSettingsStore';
 import { useEffectivePlayerBarStyle } from '../../hooks/useEffectivePlayerBarStyle';
 import { usePlayerBottomBarBottomPx } from '../../hooks/usePlayerBottomBarBottomPx';
+import { DOCKED_PLAYER_BAR_CLEARANCE_PX } from '../docked-player/DockedPlayerBar';
+import { PLAYER_BOTTOM_BAR_BASE_OFFSET_PX } from '../../utils/playerBottomBarLayout';
 import { SlideActionButton } from './SlideActionButton';
 
 // Player-style grid action button: click for the list, or slide left to reveal search.
@@ -19,10 +21,11 @@ import { SlideActionButton } from './SlideActionButton';
 /**
  * 停靠样式下按钮要额外抬起来的高度。
  *
- * 浮动胶囊是一小块，基线（`usePlayerBottomBarBottomPx`）留出的净空够它用；停靠栏是通栏的一条，
- * 拦在同一个高度上会把这颗按钮埋进栏里，所以在停靠样式下再抬 60px 让它整个露在栏的上方。
+ * 浮动胶囊是一小块，基线（`usePlayerBottomBarBottomPx`）留出的净空够它用；停靠栏是贴底通栏的一条
+ * （高 `DOCKED_PLAYER_BAR_HEIGHT_PX`），按基线放会把这颗按钮埋进栏里，所以在停靠样式下再抬
+ * 「栏高 + 12 的缝」减掉基线，让它整个露在栏的上沿之上。
  */
-const DOCKED_BAR_LIFT_PX = 60;
+const DOCKED_BAR_LIFT_PX = DOCKED_PLAYER_BAR_CLEARANCE_PX - PLAYER_BOTTOM_BAR_BASE_OFFSET_PX;
 
 interface GridListSearchButtonProps {
     isDaylight: boolean;

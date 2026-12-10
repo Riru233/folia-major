@@ -57,13 +57,23 @@ export const SlideActionButton: React.FC<SlideActionButtonProps> = ({
     const trackEndIconRef = useRef<HTMLDivElement>(null);
     const trackFillRef = useRef<HTMLDivElement>(null);
     const supportsHover = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    /**
+     * 收起那一档的淡出要落在按钮本身，不能落在这层容器上：容器一带 opacity 就成了 backdrop root，
+     * 玻璃只在这层里取样、等于没有背景可折射——窄到特紧凑档（md 以下）那颗按钮的液态玻璃会整块变平。
+     * 状态与原来一致：挂着（docked）、滑轨露出来的时候不淡；宽屏常亮；窄屏悬停时也常亮。
+     */
+    const idleOpacityClass = docked || showGuideLine || isDragging
+        ? ''
+        : supportsHover
+            ? '[&>button]:opacity-60 group-hover:[&>button]:opacity-100 md:[&>button]:opacity-100'
+            : '[&>button]:opacity-60';
     const motionClass = docked
-        ? 'translate-x-0 opacity-100 scale-[0.8333] origin-right'
+        ? 'translate-x-0 scale-[0.8333] origin-right'
         : showGuideLine || isDragging
-            ? 'translate-x-0 opacity-100'
+            ? 'translate-x-0'
             : supportsHover
-                ? 'translate-x-1/2 opacity-60 group-hover:translate-x-0 group-hover:opacity-100 md:translate-x-0 md:opacity-100 md:hover:scale-105'
-                : 'translate-x-1/2 opacity-60';
+                ? `translate-x-1/2 group-hover:translate-x-0 md:translate-x-0 md:hover:scale-105 ${idleOpacityClass}`
+                : `translate-x-1/2 ${idleOpacityClass}`;
 
   const setDestinationFeedback = (progress: number) => {
     const icon = trackEndIconRef.current;

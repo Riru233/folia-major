@@ -42,6 +42,9 @@ import DockedVolumePopover from './DockedVolumePopover';
  */
 export const DOCKED_PLAYER_BAR_HEIGHT_PX = 94;
 
+/** 站在停靠栏上沿再留一道缝的底距（栏高 + 12）：贴底的按钮、面板用它当 `bottom`，整块露在栏上方。 */
+export const DOCKED_PLAYER_BAR_CLEARANCE_PX = DOCKED_PLAYER_BAR_HEIGHT_PX + 12;
+
 const timeText = (value: number): string => {
     const safe = Number.isFinite(value) ? Math.max(0, value) : 0;
     const minutes = Math.floor(safe / 60);

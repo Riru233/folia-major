@@ -1,11 +1,13 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useIsPresent, useTransform, type MotionStyle } from 'framer-motion';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, motionValue, useIsPresent, useTransform, type MotionStyle } from 'framer-motion';
 import { CircleHelp, Command, Layers3, Settings2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLatticeSettingsStore } from '../../stores/useLatticeSettingsStore';
 import { openCommandPalette } from '../../stores/useAppViewStore';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { usePlayerBottomBarBottomPx } from '../../hooks/usePlayerBottomBarBottomPx';
+import { useEffectivePlayerBarStyle } from '../../hooks/useEffectivePlayerBarStyle';
+import { DOCKED_PLAYER_BAR_CLEARANCE_PX } from '../docked-player/DockedPlayerBar';
 import { holdCompanionHover, releaseCompanionHover, useBottomDockStore, useIsDockCompactWithCapsule } from '../../stores/useBottomDockStore';
 import { SlideActionButton } from '../shared/SlideActionButton';
 import { WallToolsQuickRow, WallToolsRow, type WallToolsEntry, type WallToolsQuickAction } from './WallToolsRows';
@@ -94,7 +96,12 @@ export function WallToolsSurface({ idPrefix, label, isDaylight, destination, ent
     const tintEnabled = useLatticeSettingsStore(state => state.latticePosterTintEnabled);
     const handleToggleLatticePosterTint = useLatticeSettingsStore(state => state.handleToggleLatticePosterTint);
     const isWideLayout = useMediaQuery('(min-width: 640px)');
-    const bottomPx = usePlayerBottomBarBottomPx(isWideLayout ? 24 : 16);
+    const floatingBottomPx = usePlayerBottomBarBottomPx(isWideLayout ? 24 : 16);
+    // 停靠栏样式下那条栏是贴底通栏的（高 94）：按基线放会把按钮（连同它上面的面板与队列浮岛）整个压进栏里，
+    // 按钮被栏的玻璃盖住、点不到。所以整块站到栏的上沿再留一道缝，落法与播放页的面板（PanelShell 的 usePanelBottomPx）一致；
+    // 栏「自动隐藏控制栏」时滑出窗口，这里也不跟着上下动。
+    const dockedBarBottomPx = useMemo(() => motionValue(DOCKED_PLAYER_BAR_CLEARANCE_PX), []);
+    const bottomPx = useEffectivePlayerBarStyle() === 'docked' ? dockedBarBottomPx : floatingBottomPx;
     // 紧凑档（窗口窄于 960，progress-bar v3）：按钮挂到进度条胶囊的右端（bottomDock.css 平移根节点，面板与浮岛跟着走），
     // 上方那颗定位按钮不画，定位改由胶囊左端的封面按（Lattice / bravais 把定位动作登记进 useBottomDockStore）。
     const isDocked = useIsDockCompactWithCapsule();
