@@ -67,6 +67,12 @@ export const audioBands: AudioBandSignals = { bass, lowMid, mid, vocal, treble, 
 export const playerBottomBarLiveOffset = motionValue(PLAYER_BOTTOM_BAR_BASE_OFFSET_PX);
 
 /**
+ * 浮动胶囊顶边距视口底边的距离，px。胶囊自己用 ResizeObserver 写它；PC 端窗口缩窄时
+ * NowPlayingToast 按它贴到胶囊正上方。初值取桌面档收起态（底距 + 胶囊高），首帧就不会从 0 弹上来。
+ */
+export const floatingCapsuleTopPx = motionValue(PLAYER_BOTTOM_BAR_BASE_OFFSET_PX + 48);
+
+/**
  * 思索提示胶囊跟随的光标位置，px。
  *
  * 悬停在可教学区域期间由 pointermove 写入，频率与指针事件同步。放在这里而不是

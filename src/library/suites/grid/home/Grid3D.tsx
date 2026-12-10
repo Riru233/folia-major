@@ -48,6 +48,7 @@ import { FOLIA_HOME_SECTIONS, useFoliaHomeSectionStore } from '../../../core/hom
 import HomeSearchHistory, { HomeSearchHistoryPopover } from './HomeSearchHistory';
 import { useUpdateIndicator } from '../../../../hooks/useUpdateIndicator';
 import { useReducedMotionFor } from '../../../../hooks/useReducedMotionFor';
+import { useMediaQuery } from '../../../../hooks/useMediaQuery';
 import { useGlass } from '@/shinoinject/useGlass';
 import { isChromiumRenderer } from '../../../../utils/platform';
 import { useHomeTabThumb } from './useHomeTabThumb';
@@ -274,6 +275,10 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     // 紧凑档（窗口窄于 960，progress-bar v3，见 useBottomLayoutTracking）：页头的搜索框收成一颗搜索钮、
     // 页签胶囊挪到整行中间。没挂档位追踪的页面（OBS 之类）一直是桌面档，页头照旧。
     const isCompact = useIsBottomLayoutCompact();
+    // Dev 模拟 PC 时 layout 是桌面档，视口却可以窄到 md 以下；搜索栏按视口自己收成圆钮，
+    // 不跟着 layout 一直摊开。768 以下与 Tailwind md 的反面一致（md 是 min-width: 768px）。
+    const isNarrowHeader = useMediaQuery('(max-width: 767.98px)');
+    const collapseSearch = isCompact || isNarrowHeader;
 
     const onlineList = useLibraryHomeOnline(homeResources, { ...homeSources, tab: shownTab });
     const homeActions = homeResources.actions;
@@ -299,26 +304,26 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     const [scanDetailsExpanded, setScanDetailsExpanded] = useState(false);
     // 点开搜索框时贴在它下面的历史：数据是 useSearchNavigationStore 的 searchHistory，由 submitSearch 记。
     const [isSearchHistoryOpen, setIsSearchHistoryOpen] = useState(false);
-    /** 紧凑档的搜索框是不是已经展开；桌面档一直是展开的，不看这个。 */
+    /** 搜索栏收成圆钮后是不是已经展开；桌面宽屏一直是展开的，不看这个。 */
     const [isCompactSearchOpen, setIsCompactSearchOpen] = useState(false);
     /** 视频平台弹窗：只有在线视频页搜索栏左边那颗圆钮能打开。 */
     const [isVideoProviderDialogOpen, setIsVideoProviderDialogOpen] = useState(false);
 
     const showUpdateIndicator = useUpdateIndicator();
 
-    // 回到桌面档就收起：下次再进紧凑档，页头从收起的搜索钮开始，不会留着一个空展开的输入框。
+    // 回到展开得下搜索栏的宽度就收起：下次再收成圆钮，页头从收起态开始，不会留着一个空展开的输入框。
     useEffect(() => {
-        if (!isCompact) setIsCompactSearchOpen(false);
-    }, [isCompact]);
+        if (!collapseSearch) setIsCompactSearchOpen(false);
+    }, [collapseSearch]);
 
     // 展开后把焦点直接交给输入框：点那一下就是来打字的，不用再点一次。
     // 等一帧再聚焦：那一帧起搜索层才开始从右边滑进来。preventScroll 是必须的——搜索层此刻还在
     // 页头右侧之外（translateX(100%)），浏览器默认会为了露出它把整个页面横向滚一段。
     useEffect(() => {
-        if (!isCompact || !isCompactSearchOpen) return;
+        if (!collapseSearch || !isCompactSearchOpen) return;
         const frame = requestAnimationFrame(() => searchInputRef.current?.focus({ preventScroll: true }));
         return () => cancelAnimationFrame(frame);
-    }, [isCompact, isCompactSearchOpen]);
+    }, [collapseSearch, isCompactSearchOpen]);
 
     // Reset focused index when switching tabs.
     useEffect(() => {
@@ -337,7 +342,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     // 历史面板挂在 body 上（HomeSearchHistoryPopover），所以白名单按 data-home-search-layer 认：
     // 搜索钮、两档的搜索表单、历史面板自己都带这个标记；带漏了，点输入框就会被当成「点外面」而立刻收起。
     useEffect(() => {
-        if (!isCompact || !isCompactSearchOpen) return undefined;
+        if (!collapseSearch || !isCompactSearchOpen) return undefined;
         const handlePointerDown = (event: PointerEvent) => {
             const target = event.target;
             if (!(target instanceof Node)) return;
@@ -347,7 +352,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         };
         document.addEventListener('pointerdown', handlePointerDown, true);
         return () => document.removeEventListener('pointerdown', handlePointerDown, true);
-    }, [isCompact, isCompactSearchOpen]);
+    }, [collapseSearch, isCompactSearchOpen]);
 
     useEffect(() => {
         setFocusedIndex(0);
@@ -836,7 +841,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                 <div className="relative">
                     <div
                         className="transition-transform duration-300 ease-out"
-                        style={{ transform: isCompact && isCompactSearchOpen ? 'translateX(-100%)' : 'translateX(0)' }}
+                        style={{ transform: collapseSearch && isCompactSearchOpen ? 'translateX(-100%)' : 'translateX(0)' }}
                     >
                         <div className="relative grid grid-cols-2 items-center w-full py-10 pl-[80px] pr-4 gap-y-0 [@media(max-height:780px)]:pb-0">
                             {/* Left title and settings */}
@@ -1171,8 +1176,8 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                         <Clapperboard className="h-4 w-4 opacity-60" />
                                     </button>
                                 )}
-                                {isCompact ? (
-                                // 紧凑档收着的时候这里只有一颗圆钮：点开之后整条页头交给搜索层（见下面），
+                                {collapseSearch ? (
+                                // 收成圆钮的时候这里只有一颗搜索钮：点开之后整条页头交给搜索层（见下面），
                                 // 页头这一排按钮一起向左滑出去。
                                     <button
                                         type="button"
@@ -1263,9 +1268,9 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                         </div>
                     </div>
 
-                    {/* 紧凑档展开的搜索：从右边滑进来占满整条页头（左右 padding 与页头一致，所以贴齐两侧）。
+                    {/* 收成圆钮后展开的搜索：从右边滑进来占满整条页头（左右 padding 与页头一致，所以贴齐两侧）。
                     收起时滑回右边、同时断掉指针与焦点；输入框里的字留着，下次展开接着改。 */}
-                    {isCompact && (
+                    {collapseSearch && (
                         <div
                             className="absolute inset-0 flex items-center px-4 transition-transform duration-300 ease-out"
                             style={{

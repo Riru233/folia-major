@@ -15,7 +15,7 @@ import PlayerControlSlotSuggestion from './floating-player/PlayerControlSlotSugg
 import CapsuleQuickActions, { useCapsuleQuickActionsDwell } from './floating-player/CapsuleQuickActions';
 import { usePlayerControlSlotCustomization } from './floating-player/usePlayerControlSlotCustomization';
 import { usePlayerBottomBarBottomPx } from '../hooks/usePlayerBottomBarBottomPx';
-import { playerBottomBarLiveOffset } from '../stores/motionSignals';
+import { floatingCapsuleTopPx, playerBottomBarLiveOffset } from '../stores/motionSignals';
 import { usePlayerBottomBarLayoutStore } from '../stores/usePlayerBottomBarLayoutStore';
 import { usePlayerChromeSettingsStore } from '../stores/usePlayerChromeSettingsStore';
 import { openSettings } from '../stores/useSettingsModalStore';
@@ -371,6 +371,33 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     const collapseTimeoutRef = useRef<number | null>(null);
 
     const bottomBarBottomPx = usePlayerBottomBarBottomPx(capsuleBaseBottomPx);
+    // 胶囊顶边只写 MotionValue：PC 端窗口缩窄时卡片贴它上方，展开 / 收起靠弹簧跟着腾位。
+    // 逐帧量高度不能进 React state（frontend-runtime-guardrails）；borderBoxSize 不受 layout 动画的
+    // transform 影响，量到的是胶囊自己的布局高度。
+    useLayoutEffect(() => {
+        const element = capsuleElementRef.current;
+        if (!element || typeof ResizeObserver === 'undefined') return;
+        let height = element.offsetHeight;
+        const publish = () => {
+            const top = bottomBarBottomPx.get() + height;
+            if (Math.abs(floatingCapsuleTopPx.get() - top) >= 0.5) floatingCapsuleTopPx.set(top);
+        };
+        const observer = new ResizeObserver(([entry]) => {
+            const next = entry.borderBoxSize.length > 0
+                ? entry.borderBoxSize[0].blockSize
+                : (entry.target as HTMLElement).offsetHeight;
+            if (Math.abs(next - height) < 0.5) return;
+            height = next;
+            publish();
+        });
+        observer.observe(element);
+        publish();
+        const unsubscribe = bottomBarBottomPx.on('change', publish);
+        return () => {
+            observer.disconnect();
+            unsubscribe();
+        };
+    }, [bottomBarBottomPx]);
     const isPositioning = usePlayerBottomBarLayoutStore(state => state.isPositioning);
     const commitPositioning = usePlayerBottomBarLayoutStore(state => state.commitPositioning);
     const cancelPositioning = usePlayerBottomBarLayoutStore(state => state.cancelPositioning);
@@ -1236,6 +1263,8 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
             secondaryColor={secondaryColor}
             trackColor={trackColor}
             disabled={controlsDisabled}
+            // 桌面宽屏档的展开胶囊在窄窗口里也保持圆角，不跟视口断点退回 rounded-sm。
+            roundedFull
         />
     );
 
@@ -1414,6 +1443,7 @@ const CollapsedView: React.FC<CollapsedViewProps> = ({
                 trackColor={trackColor}
                 disabled={controlsDisabled}
                 collapsed
+                roundedFull
             />
         </div>
     );

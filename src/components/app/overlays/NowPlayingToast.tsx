@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useSpring, useTransform } from 'framer-motion';
 import { Music } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Theme } from '../../../types';
@@ -13,6 +13,7 @@ import { useGlass } from "@/shinoinject/useGlass";
 import type { NowPlayingCardPosition } from '../../../utils/nowPlayingCardPosition';
 useGlass;
 import { useBottomDockStore } from '../../../stores/useBottomDockStore';
+import { floatingCapsuleTopPx } from '../../../stores/motionSignals';
 import { useNowPlayingCardVisibility } from './now-playing-toast/useNowPlayingCardVisibility';
 
 // src/components/app/overlays/NowPlayingToast.tsx
@@ -78,6 +79,8 @@ type NowPlayingToastProps = {
     activateLabel?: string;
     /** 卡片位置；不给就读设置里存的那个（OBS 浏览器源读不到主窗口的设置，由它传进来） */
     position?: NowPlayingCardPosition | null;
+    /** PC 端窗口缩窄时卡片压成单行、贴在桌面宽屏胶囊正上方；胶囊伸缩时跟着弹性腾位。 */
+    aboveBar?: boolean;
 };
 
 const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
@@ -92,6 +95,7 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
     onActivate,
     activateLabel,
     position: positionOverride,
+    aboveBar = false,
 }) => {
   const { t } = useTranslation();
 
@@ -114,6 +118,18 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
   // 而全屏圆环已经让位了。
   const bottomBarBottomPx = usePlayerBottomBarBottomPx();
   const transitionCue = useTransitionBorderCue();
+
+    // 贴胶囊上方时，卡片底边 = 胶囊顶边 + 12px 缝隙。胶囊展开 / 收起只改 MotionValue，
+    // 由弹簧把它变成可见位移；切换进这一支时先 jump 到当前值，避免首帧从旧位置弹上来。
+    const rawAboveBarBottom = useTransform(floatingCapsuleTopPx, top => top + 12);
+    const aboveBarBottom = useSpring(rawAboveBarBottom, { stiffness: 280, damping: 30 });
+    React.useLayoutEffect(() => {
+        if (aboveBar) aboveBarBottom.jump(rawAboveBarBottom.get());
+    }, [aboveBar, aboveBarBottom, rawAboveBarBottom]);
+    const aboveBarAnchor = React.useMemo(
+        () => aboveBar ? { bottom: aboveBarBottom } : null,
+        [aboveBar, aboveBarBottom],
+    );
 
     // 可见性状态机：never 不渲染；always 常驻；auto 换歌重新计时。
     // isNextUp（预览下一首）挂起计时，翻回 false 后（即使 trackKey 没变）重新计时。
@@ -172,7 +188,9 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
     return () => observer.disconnect();
   }, [visible]);
 
-    const position = useNowPlayingCardPosition(frameRef, cardSize, bottomBarBottomPx, visible, invalidateLayout, positionOverride);
+    const position = useNowPlayingCardPosition(
+        frameRef, cardSize, bottomBarBottomPx, visible, invalidateLayout, positionOverride, aboveBarAnchor,
+    );
 
     return (
         <>
@@ -192,7 +210,7 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
                     // 由共享 MotionValue 直接驱动 bottom（默认 32，即原来的 bottom-8）。
                     style={position.style}
                     data-now-playing-card=""
-                    className={`pointer-events-none fixed w-max max-w-[calc(100vw-48px)] ${isPositioning ? 'z-[65]' : 'z-40'}`}
+                        className={`pointer-events-none fixed w-max ${aboveBar ? 'max-w-[calc(100vw-24px)]' : 'max-w-[calc(100vw-48px)]'} ${isPositioning ? 'z-[65]' : 'z-40'}`}
                 >
                     {/* 让位层：960–1119 px 之间胶囊展开会碰到卡片，卡片按 <html data-capsule> 淡出（bottomDock.css）。
                         单独一层、不归 framer 管：framer 每帧写的 opacity 不能再被 CSS 过渡拖慢。 */}
@@ -259,7 +277,11 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
                         animate={{ opacity: 1, x: 0 }}
                         whileTap={onActivate && !isPositioning ? { opacity: 0.85 } : undefined}
                         transition={{ duration: 0.35, ease: 'easeOut' }}
-                        className={`relative flex min-w-[min(240px,calc(100vw-48px))] max-w-[calc(100vw-48px)] items-center gap-3 overflow-hidden rounded-full border ml-[70px] p-2 pr-5 text-left backdrop-blur-xl shadow-lg transition-colors ${
+                                className={`relative flex items-center overflow-hidden rounded-full border p-2 text-left backdrop-blur-xl shadow-lg transition-colors ${
+                                    aboveBar
+                                        ? 'min-w-[min(260px,calc(100vw-24px))] max-w-[calc(100vw-24px)] gap-2 py-1.5 pl-1.5 pr-3'
+                                        : 'ml-[70px] min-w-[min(240px,calc(100vw-48px))] max-w-[calc(100vw-48px)] gap-3 pr-5'
+                                } ${
                             isDaylight ? 'border-black/10 bg-white/35 text-zinc-900' : 'border-white/10 bg-black/35 text-white'
                         } ${isPositioning ? 'pointer-events-auto cursor-grab select-none active:cursor-grabbing' : onActivate
                             ? `pointer-events-auto cursor-pointer ${isDaylight ? 'hover:bg-white/55' : 'hover:bg-black/55'}`
@@ -275,9 +297,9 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
                             // cover" from "fell back" - the difference used to be invisible from
                             // the outside, which is how the blank square went unnoticed.
                             data-toast-cover={coverSrc ? 'image' : 'placeholder'}
-                            className={`relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full ${
-                                isDaylight ? 'bg-zinc-200' : 'bg-zinc-800'
-                            }`}
+                                    className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full ${
+                                        aboveBar ? 'h-9 w-9' : 'h-11 w-11'
+                                    } ${isDaylight ? 'bg-zinc-200' : 'bg-zinc-800'}`}
                         >
                             {/* An <img> rather than a background-image, for the two things a
                                 background cannot do: it reports failure, and the browser parses the
@@ -307,38 +329,52 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
                 />
               )}
             </motion.div>
-            <motion.div layout className="min-w-0 max-w-[200px] flex-1">
-              {/* 正在播放 / 接下来播放：歌名上方。切歌那一刻整张卡片不重挂，所以这
-                                一行是自己淡入淡出换掉的，不跟着进场动画走。
-                                高度写死成和 leading 一样的 10px：mode="wait" 换字的中途这一行是
-                                空的，不占住高度的话歌名会往上跳一下再落回来。 */}
-                            <div
-                                className={`h-[10px] text-[9px] font-semibold uppercase leading-[10px] tracking-[0.14em] select-none ${
-                                    isDaylight ? 'text-black/45' : 'text-white/45'
-                                }`}
-                            >
-                                <AnimatePresence mode="wait" initial={false}>
-                                    <motion.span
-                                        key={label}
-                                        className="block"
-                                        initial={{ opacity: 0 }}
-                                        animate={{ opacity: 1 }}
-                                        exit={{ opacity: 0 }}
-                                        transition={{ duration: 0.18, ease: 'easeOut' }}
-                                    >
-                                        {label}
-                                    </motion.span>
-                                </AnimatePresence>
-                            </div>
-                            <div className="truncate text-[13px] font-bold leading-4">{shown.title}</div>
-                            <div
-                                className={`truncate text-[11px] font-medium leading-[14px] ${
-                                    isDaylight ? 'text-black/55' : 'text-white/50'
-                                }`}
-                            >
-                                {shown.artist || t('player.unknownArtist')}
-                            </div>
-                        </motion.div>
+                                <motion.div layout className={`min-w-0 flex-1 ${aboveBar ? '' : 'max-w-[200px]'}`}>
+                                    {aboveBar ? (
+                                    /* PC 窄窗口：压成一行，标题后面直接跟歌手，不再占「正在播放」那一行。 */
+                                        <div className="truncate text-[13px] font-bold leading-4">
+                                            {shown.title}
+                                            <span className={`ml-1.5 text-[11px] font-medium ${
+                                                isDaylight ? 'text-black/55' : 'text-white/50'
+                                            }`}>
+                                                · {shown.artist || t('player.unknownArtist')}
+                                            </span>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            {/* 正在播放 / 接下来播放：歌名上方。切歌那一刻整张卡片不重挂，所以这
+                                  一行是自己淡入淡出换掉的，不跟着进场动画走。
+                                  高度写死成和 leading 一样的 10px：mode="wait" 换字的中途这一行是
+                                  空的，不占住高度的话歌名会往上跳一下再落回来。 */}
+                                            <div
+                                                className={`h-[10px] text-[9px] font-semibold uppercase leading-[10px] tracking-[0.14em] select-none ${
+                                                    isDaylight ? 'text-black/45' : 'text-white/45'
+                                                }`}
+                                            >
+                                                <AnimatePresence mode="wait" initial={false}>
+                                                    <motion.span
+                                                        key={label}
+                                                        className="block"
+                                                        initial={{ opacity: 0 }}
+                                                        animate={{ opacity: 1 }}
+                                                        exit={{ opacity: 0 }}
+                                                        transition={{ duration: 0.18, ease: 'easeOut' }}
+                                                    >
+                                                        {label}
+                                                    </motion.span>
+                                                </AnimatePresence>
+                                            </div>
+                                            <div className="truncate text-[13px] font-bold leading-4">{shown.title}</div>
+                                            <div
+                                                className={`truncate text-[11px] font-medium leading-[14px] ${
+                                                    isDaylight ? 'text-black/55' : 'text-white/50'
+                                                }`}
+                                            >
+                                                {shown.artist || t('player.unknownArtist')}
+                                            </div>
+                                        </>
+                                    )}
+                                </motion.div>
                     </motion.button>
                     </div>
                 </motion.div>

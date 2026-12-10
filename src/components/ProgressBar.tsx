@@ -24,6 +24,11 @@ interface ProgressBarProps {
     trackColor?: string;
     disabled?: boolean;
     edgeStyle?: 'rounded' | 'square';
+    /**
+     * 桌面宽屏档的展开胶囊在窄窗口里也要用原样的全圆角进度条；紧凑档仍按视口断点（rounded-sm → md:rounded-full）。
+     * 只影响圆角，不改方形 clip-path 那一套。
+     */
+    roundedFull?: boolean;
     /** The collapsed floating capsule: mod buttons with hideWhenCollapsed stay out. */
     collapsed?: boolean;
     /**
@@ -54,11 +59,15 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
     trackColor = 'rgba(255,255,255,0.1)',
     disabled = false,
     edgeStyle = 'rounded',
+    roundedFull = false,
     collapsed = false,
     variant = 'default',
     chorusMarker = true,
 }) => {
     const isLine = variant === 'line';
+    const roundedClass = edgeStyle === 'rounded'
+        ? (roundedFull ? 'rounded-full' : 'rounded-sm md:rounded-full')
+        : '';
     const progressRef = useRef<HTMLDivElement>(null);
     const thumbRef = useRef<HTMLDivElement>(null);
     const timeRef = useRef<HTMLSpanElement>(null);
@@ -211,12 +220,12 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
             </span>
 
             <div
-                className={`relative flex-1 flex items-center group h-[3px] bg-[var(--folium-progress-track)] ${isLine ? 'h-[3px]' : 'h-1.5'} ${edgeStyle === 'rounded' ? 'rounded-full' : ''} ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                className={`relative flex-1 flex items-center group h-[3px] bg-[var(--folium-progress-track)] ${isLine ? 'h-[3px]' : 'h-1.5'} ${roundedClass} ${disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                 data-folium-part="progress.track"
             >
                 <div
                     ref={progressRef}
-                    className={`absolute top-0 left-0 h-full pointer-events-none bg-[var(--folium-progress-fill)] ${edgeStyle === 'rounded' ? 'rounded-full' : ''}`}
+                    className={`absolute top-0 left-0 h-full pointer-events-none bg-[var(--folium-progress-fill)] ${roundedClass}`}
                     data-folium-part="progress.fill"
                     style={{
                         width: '100%',

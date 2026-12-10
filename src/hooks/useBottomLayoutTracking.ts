@@ -9,7 +9,9 @@ import { resolveBottomLayout, resolveMiniLayout, type BottomLayout } from '../ut
 // 它们的底部组件一直是桌面档。
 //
 // Dev 浮层的「设备模拟」（stores/useDeviceSimulationStore）优先于窗口宽度：选移动就一直是紧凑档、
-// 选 PC 就一直是桌面档，取消模拟后按当前窗口宽度重新定档。迷你档只看真实窗口高度，不受它影响。
+// 选 PC 就一直是桌面档，取消模拟后按当前窗口宽度重新定档。这一档的初始值在 Electron 桌面端
+// （Dev 的 dev:electron 与打包后的 Windows / macOS / Linux）就是 PC，所以桌面应用不会因为窗口调窄
+// 掉成移动端的窄胶囊。迷你档只看真实窗口高度，不受它影响。
 
 export const useBottomLayoutTracking = (): void => {
     // layout effect：第一次判断在首帧绘制之前做完，窄窗口打开时不会先闪一下桌面布局。
