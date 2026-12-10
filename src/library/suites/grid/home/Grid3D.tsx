@@ -446,7 +446,8 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     const navPillInactiveText = isDaylight ? 'text-black/60 hover:text-black' : 'text-white/60 hover:text-white';
     const activeTabBg = 'text-#fff';
 
-    const bottomPadding = currentTrack ? 'pb-28 md:pb-32' : '';
+    // 底部留白跟实际布局档走，不跟视口断点走：Dev 模拟 PC 时窄窗口也要用桌面档的 pb-32。
+    const bottomPadding = currentTrack ? (isCompact ? 'pb-28' : 'pb-32') : '';
 
     const focusActiveSlider = () => {
         requestAnimationFrame(() => {
@@ -919,12 +920,13 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                     <motion.div
                                         // 紧凑档里页签胶囊靠左、贴在竖栏那颗设置按钮的右边（设置钮 right=15+40=55px，
                                         // 这里对齐页头 pl-[80px] 的内容起点），不再居中。仍是 absolute 脱离文档流，
-                                        // 免得被页头两列的宽度挤到右边的搜索钮上。尺寸与桌面档一致（不做 scale-90 缩小）。
+                                        // 免得被页头两列的宽度挤到右边的搜索钮上。尺寸与桌面档一致，不按视口断点缩小：
+                                        // Dev 模拟 PC 时窗口能窄到 md 以下，那时也必须是桌面档的原始尺寸。
                                         // left-0：定位父级是本行内容盒（外层容器已 pl-[80px]），起点就是内容起点；
                                         // top-1/2 也按行高算，矮屏收起 pb 时不会上移。
                                         className={`origin-center rounded-full ${isCompact
                                             ? 'absolute left-0 top-1/2 -translate-y-1/2'
-                                            : 'relative scale-90 md:scale-100 mt-[5px] ml-[10px] -inset-1'}`}
+                                            : 'relative mt-[5px] ml-[10px] -inset-1'}`}
                                         // 容器宽度不跟着按钮集合瞬间跳变：改成读 useHomeTabThumb 测出的内容宽度
                                         // 弹簧，大类切换（在线四页 / 本地三页 / Folia 两页）时平滑伸缩。轨道按钮
                                         // 仍按自然宽度排布，玻璃背景（-inset-1）跟着容器一起变。
@@ -1102,7 +1104,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                                                 tab.onClick();
                                                                 focusActiveSlider();
                                                             }}
-                                                            className={`relative inline-flex items-center justify-center px-4 py-1.5 rounded-full font-medium transition-colors duration-300 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-35 ${isCompact ? 'text-sm' : 'text-xs md:text-sm'} ${tab.active ? activeTabBg : navPillInactiveText}`}
+                                                            className={`relative inline-flex items-center justify-center px-4 py-1.5 rounded-full font-medium transition-colors duration-300 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-35 text-sm ${tab.active ? activeTabBg : navPillInactiveText}`}
                                                         >
                                                             {/* 高亮项才显示图标：未选中时宽度收成 0（裁掉），选中时展开并把文字往右推一点。
                                                                 宽度变化会让按钮变宽，useHomeTabThumb 的 ResizeObserver 随即重测，白摇杆跟着一起滑过去，

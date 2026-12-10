@@ -106,10 +106,10 @@ const isOnSeekTrack = (target: EventTarget | null): boolean => (
 );
 /*
  * 模组可以通过公开变量 --folium-player-bar-extra 加宽胶囊，补回进度条两侧按钮占掉的长度。
- * 外层 max-width 已经加了一份 extra；收起的胶囊是外层的 80% / 60%，所以只再补 (1 - 比例) 份，
- * 外层顶到 max-width 时收起胶囊正好宽出 extra。
+ * 外层 max-width 已经加了一份 extra；桌面档收起的胶囊是外层的 60%，所以只再补 0.4 份，
+ * 外层顶到 max-width 时收起胶囊正好宽出 extra。这里不分断点：Dev 模拟 PC 时窄窗口也必须是桌面宽屏档。
  */
-const COLLAPSED_WIDTH_CLASS = 'w-[min(100%,calc(80%_+_var(--folium-player-bar-extra,0px)_*_0.2))] md:w-[min(100%,calc(60%_+_var(--folium-player-bar-extra,0px)_*_0.4))]';
+const COLLAPSED_WIDTH_CLASS = 'w-[min(100%,calc(60%_+_var(--folium-player-bar-extra,0px)_*_0.4))]';
 
 /**
  * 槽位上下文里由 App 提供的部分。循环模式、歌词时间轴和上一首/下一首的可用性
@@ -853,7 +853,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                         // 紧凑档：两侧各留 12，最宽 520（再加模组的加宽量）；bottomDock.css 里挂件的位置按同一组数算。
                         ? 'max-w-[min(calc(544px_+_var(--folium-player-bar-extra,0px)),100vw)] px-3'
                         : currentView === 'home'
-                            ? 'max-w-[calc(100vw-120px)] md:max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),calc(100vw-120px))]'
+                            ? 'max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),calc(100vw-120px))]'
                             : 'max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),100vw)] px-4'}`}
                 style={{ bottom: bottomBarBottomPx }}
                 onUpdate={invalidateLayout}
@@ -1113,7 +1113,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
 };
 
 /** 展开视图里进度那一行在网格中的位置；HiFi 路线和 Web 路线共用。 */
-const PROGRESS_ROW_CLASS = 'col-span-3 row-start-3 w-full px-2 sm:col-start-2 sm:col-span-1 sm:row-start-2';
+const PROGRESS_ROW_CLASS = 'col-start-2 col-span-1 row-start-2 w-full px-2';
 
 /** 播放键的「陀螺」：鼠标在圆钮里走到边缘时图标歪到的角度 / 挪开的距离。 */
 const PLAY_ICON_TILT_DEG = 15;
@@ -1240,12 +1240,11 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
     );
 
     return (
-        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-            {/* Desktop Layout - responsive grid positions apply from the sm breakpoint */}
-            {/* Mobile Layout - base grid positions apply below the sm breakpoint */}
+        // 桌面档的内部分排不跟视口宽度走：Dev 模拟 PC 时窗口可以窄到 639 以下，那时要原封不动保持宽屏的
+        // 排布（播放键在左、标题居中、槽位在右），不能掉进 sm 以下那套窄屏网格。
+        <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2">
             {/* Row 1: Centered Title */}
-            {/* 窄屏上固定按钮占住标题行最右侧，所以标题右边留出它的位置（宽屏时按钮在右侧按钮组里，标题不挨着它）。 */}
-            <div className="col-span-3 row-start-1 min-w-0 pl-2 pr-10 sm:col-start-2 sm:col-span-1 sm:pr-2">
+            <div className="col-start-2 col-span-1 min-w-0 pl-2 pr-2">
                 {trackNavigation ? (
                     <TrackTitleNavigator
                         title={currentSong?.name || noTrackText}
@@ -1280,7 +1279,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                 onPointerCancel={restPlayIconGyro}
                 onBlur={restPlayIconGyro}
                 disabled={!canTogglePlay || controlsDisabled}
-                className={`col-start-2 row-start-2 relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-none bg-(--text-primary) text-black shadow-lg transition-transform before:absolute before:-inset-[10%] before:content-[''] sm:col-start-1 sm:row-start-1 sm:row-span-2 ${controlsDisabled ? 'cursor-not-allowed opacity-45' : 'cursor-none hover:scale-105'}`}
+                className={`col-start-1 row-start-1 row-span-2 relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-none bg-(--text-primary) text-black shadow-lg transition-transform before:absolute before:-inset-[10%] before:content-[''] ${controlsDisabled ? 'cursor-not-allowed opacity-45' : 'cursor-none hover:scale-105'}`}
                 style={{ backgroundColor: primaryColor, color: 'var(--bg-color)' }}
             >
                 <motion.span className="flex items-center justify-center" style={playIconGyroStyle}>
@@ -1295,7 +1294,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
             {/* 两个可自定义槽位。默认仍是循环模式 + 歌词时间轴，和改动前一致。 */}
             <div
                 data-ponder-slots
-                className="contents sm:col-start-3 sm:row-start-1 sm:row-span-2 sm:flex sm:items-center sm:gap-1"
+                className="col-start-3 row-start-1 row-span-2 flex items-center gap-1"
             >
                 <PlayerControlSlotButton
                     actionId={slotPrimary}
@@ -1303,7 +1302,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                     primaryColor={primaryColor}
                     isDaylight={isDaylight}
                     controlsDisabled={controlsDisabled}
-                    className="col-start-1 row-start-2 justify-self-end sm:justify-self-auto"
+                    className="justify-self-auto"
                     onCustomize={onCustomizePrimary}
                 />
 
@@ -1313,18 +1312,16 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                     primaryColor={primaryColor}
                     isDaylight={isDaylight}
                     controlsDisabled={controlsDisabled}
-                    className="col-start-3 row-start-2 justify-self-start sm:justify-self-auto"
+                    className="justify-self-auto"
                     onCustomize={onCustomizeSecondary}
                 />
-                {/* 分隔符：两个可自定义槽位与右侧那组「固定 / 返回播放页」之间的竖线。
-                    窄屏是网格布局、按钮各自落位，插一条线会打乱落点，所以从 sm 起才画。 */}
+                {/* 分隔符：两个可自定义槽位与右侧那组「固定 / 返回播放页」之间的竖线。 */}
                 <div
                     aria-hidden="true"
-                    className={`mx-1 hidden h-5 w-px shrink-0 sm:block ${isDaylight ? 'bg-black/10' : 'bg-white/20'}`}
+                    className={`mx-1 block h-5 w-px shrink-0 ${isDaylight ? 'bg-black/10' : 'bg-white/20'}`}
                 />
 
-                {/* 固定按钮：固定后播放条不再收缩。窄屏上它占住标题行最右侧的空位，
-                    宽屏上它跟在两个槽位按钮后面。 */}
+                {/* 固定按钮：固定后播放条不再收缩，跟在两个槽位按钮后面。 */}
                 <button
                     type="button"
                     onClick={(e) => {
@@ -1333,7 +1330,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                     }}
                     disabled={controlsDisabled}
                     aria-pressed={isPinned}
-                    className={`col-start-3 row-start-1 justify-self-end rounded-full p-2 transition-colors sm:col-auto sm:row-auto sm:justify-self-auto ${
+                    className={`rounded-full p-2 transition-colors ${
                         isPinned
                             ? isDaylight
                                 ? "bg-black/10 text-black"
@@ -1348,12 +1345,11 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                 >
                     <Pin
                         size={20}
-                        className="sm:h-[18px] sm:w-[18px]"
+                        className="h-[18px] w-[18px]"
                         fill={isPinned ? "currentColor" : "none"}
                     />
                 </button>
-                {/* 返回歌词画报：从别的页面回播放页。窄屏上点胶囊本身就去播放页，
-                    这里放不下第四个按钮，所以它从 sm 起才画。 */}
+                {/* 返回歌词画报：从别的页面回播放页。 */}
                 {showReturnToPlayer && onReturnToPlayer && (
                     <button
                         type="button"
@@ -1362,14 +1358,14 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                             onReturnToPlayer();
                         }}
                         disabled={controlsDisabled}
-                        className={`hidden rounded-full p-2 transition-colors sm:flex ${
+                        className={`flex rounded-full p-2 transition-colors ${
                             isDaylight ? "hover:bg-black/5" : "hover:bg-white/10"
                         } ${controlsDisabled ? "cursor-not-allowed opacity-40" : "opacity-60 hover:opacity-100"}`}
                         style={{ color: primaryColor }}
                         title={returnToPlayerLabel}
                         aria-label={returnToPlayerLabel}
                     >
-                        <ChevronRight size={20} className="sm:h-[18px] sm:w-[18px]" />
+                        <ChevronRight size={20} className="h-[18px] w-[18px]" />
                     </button>
                 )}
             </div>
