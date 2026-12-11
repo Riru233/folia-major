@@ -22,6 +22,7 @@ import {
     nativeTrafficLightsReservedWidth,
     resolveUnlockButtonInset,
 } from '../../utils/clickThroughUnlockHotspot';
+import { resolveTitlebarTitleInset } from '../../utils/titlebarTitleInset';
 import type { FoliumLayoutRect } from '../../mods/folium/contract';
 
 // Shared shell for the app container, Electron titlebar, and mounted audio node.
@@ -124,6 +125,14 @@ const AppShell: React.FC<AppShellProps> = ({
         ? clickThroughPinOffset + CLICK_THROUGH_PIN_BUTTON_WIDTH + CLICK_THROUGH_MEDIA_CONTROLS_GAP
         : clickThroughPinOffset;
     const windowControlsOffset = nativeTrafficLights && leftControls ? nativeTrafficLightsReservedWidth(uiZoom) : 0;
+    // 标题「Folia Deluxe」从左上角那组东西的右边起排：mac 的系统红绿灯，或自绘窗口按钮靠左时的那一整组。
+    // 两边都用同一套几何常量算，和锁、鼠标热区对得上；左侧什么都没有时返回 0，走常规的 pl-3。
+    const titleInset = resolveTitlebarTitleInset({
+        hasFullscreenButton: hasFullscreenTitlebarButton,
+        nativeTrafficLights,
+        side: titlebarSide,
+        zoom: uiZoom,
+    });
 
   useEffect(() => {
     if (!useCustomWindowRadius || !window.electron?.isWindowMaximized) {
@@ -260,10 +269,11 @@ const AppShell: React.FC<AppShellProps> = ({
                                 opacity: isTitlebarBackdropVisible ? 1 : 0,
                             }}
                             transition={{ duration: 0.18, ease: 'easeOut' }}
-                        className={`pt-1 tracking-tight flex items-center gap-3 ${nativeTrafficLights ? '' : 'pl-3'} ${isDaylight?'[text-shadow:_0_0px_2px_#fff] [text-shadow:_0_0px_4px_#fff] [text-shadow:_0_0px_6px_#fff]' : '[text-shadow:_0_0px_2px_#000] [text-shadow:_0_0px_4px_#000] [text-shadow:_0_0px_6px_#000]'}`}
-                        // mac 窗口用系统红绿灯时左上角被红黄绿三个圆点占住，标题整体让开这段宽度，
-                        // 和自绘按钮靠左时让出的距离用同一个常量，两边不会各写一套。
-                        style={nativeTrafficLights ? { paddingLeft: nativeTrafficLightsReservedWidth(uiZoom) } : undefined}
+                        className={`pt-1 tracking-tight flex items-center gap-3 ${titleInset > 0 ? '' : 'pl-3'} ${isDaylight?'[text-shadow:_0_0px_2px_#fff] [text-shadow:_0_0px_4px_#fff] [text-shadow:_0_0px_6px_#fff]' : '[text-shadow:_0_0px_2px_#000] [text-shadow:_0_0px_4px_#000] [text-shadow:_0_0px_6px_#000]'}`}
+                        // mac 窗口用系统红绿灯时左上角被红黄绿三个圆点占住，标题整体让开这段宽度；
+                        // 窗口按钮选「靠左」时自绘的那一组也在这一侧，标题同样从它们右边起排，
+                        // 不用各写一套距离（见 utils/titlebarTitleInset）。
+                        style={titleInset > 0 ? { paddingLeft: titleInset } : undefined}
                         >
                           Folia Deluxe
                         </motion.div>
