@@ -420,12 +420,52 @@ const parseGlassThickness = (raw: string | undefined) => {
   return clampLiquidGlassParam("thickness", parsed);
 };
 
+/* —— 玻璃表面的描边与投影（data-glass 注入）——
+   带 data-glass 的玻璃统一补一圈暗描边和一层向下的投影。写的是元素的内联 style 而不是注入样式表：
+   大量调用点本来就在内联 style 里写这两条，样式表（哪怕带类选择器）压不过内联；
+   写内联才能保证「带 data-glass 就有这两条」在任何层叠环境下都成立。
+   覆盖前的原值记在 WeakMap 里：React 会复用同一个节点（命令面板、播放胶囊按档位摘 data-glass），
+   摘掉时由 useGlass 调 clearDetachedGlassChrome 还原，别让描边和投影留在已经不是玻璃的元素上。 */
+const GLASS_CHROME_ATTR = "data-glass-chrome";
+const GLASS_OUTLINE = "1px solid rgba(35,35,35,0.3)";
+const GLASS_SHADOW = "0px 8px 16px rgba(40,40,40,0.2)";
+const glassChromeSaved = new WeakMap<HTMLElement, { outline: string; boxShadow: string }>();
+
+const applyGlassChrome = (el: HTMLElement) => {
+  if (el.hasAttribute(GLASS_CHROME_ATTR)) return;
+  glassChromeSaved.set(el, { outline: el.style.outline, boxShadow: el.style.boxShadow });
+  el.style.outline = GLASS_OUTLINE;
+  el.style.boxShadow = GLASS_SHADOW;
+  el.setAttribute(GLASS_CHROME_ATTR, "");
+};
+
+const clearGlassChrome = (el: HTMLElement) => {
+  if (!el.hasAttribute(GLASS_CHROME_ATTR)) return;
+  const saved = glassChromeSaved.get(el);
+  glassChromeSaved.delete(el);
+  el.removeAttribute(GLASS_CHROME_ATTR);
+  if (saved?.outline) el.style.outline = saved.outline;
+  else el.style.removeProperty("outline");
+  if (saved?.boxShadow) el.style.boxShadow = saved.boxShadow;
+  else el.style.removeProperty("box-shadow");
+};
+
+// 每次 commit 后由 useGlass 调：把已经摘掉 data-glass 的元素上的描边 / 投影还原。
+export const clearDetachedGlassChrome = () => {
+  document
+    .querySelectorAll<HTMLElement>(`[${GLASS_CHROME_ATTR}]:not([data-glass])`)
+    .forEach(clearGlassChrome);
+};
+
 // 给元素挂流体玻璃滤镜（幂等）：同一元素只建一次，滤镜同步进文档，
 // 保证 backdrop-filter 写下的 url(#lg-N) 立即可解析，不存在悬空引用窗口。
 // 画不了位移图的平台只登记玻璃记录、不建滤镜，backdrop 只剩 blur。
 export const makeGlass = (el: HTMLElement) => {
   const existing = glasses.get(el);
   if (existing) {
+    // 节点被复用、data-glass 先摘后挂时（命令面板 / 播放胶囊按档位切换），描边与投影被
+    // clearDetachedGlassChrome 还原过，这里补回来；已经挂着时是空操作。
+    applyGlassChrome(el);
     // data-glass-len 每次走到这里都重读一次：放大镜往往跟着交互变（悬停、拖动、缩放），
     // 而 useGlass 每次 commit 都会把所有 [data-glass] 再挂一遍，于是改完属性下一次渲染就能生效，
     // 不必等元素重挂。其余覆盖参数仍然只在第一次挂载时读（改了要重挂才生效）。
@@ -438,6 +478,8 @@ export const makeGlass = (el: HTMLElement) => {
   }
   // 省电 GPU 上不用流体玻璃：不登记、不挂滤镜也不写 backdrop-filter，元素保持原样。
   if (LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE) return null;
+  // 描边与投影跟玻璃一起挂：省电 GPU 上玻璃整体不生效，这两条也不加。
+  applyGlassChrome(el);
   const id = "lg-" + uid++;
   // 只有画得了位移图的平台才建位移滤镜；其它平台连 <filter> 都不落文档，url(#lg-N) 自然无从解析。
   let filter: SVGFilterElement | null = null;
