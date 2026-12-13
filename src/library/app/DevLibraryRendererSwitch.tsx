@@ -63,7 +63,6 @@ const DevLibraryRendererSwitch: React.FC<{ sessionKey: string; placement?: keyof
                         backgroundColor: "rgba(40, 40, 40, 0.42)",
                         borderTop:  "1px solid #fff5",
                         borderBottom: "1px solid #fff5",
-                        outline: "1px solid rgba(35,35,35,0.3)",
                         color: '#fffa',
                         // 内联值盖掉上面那套 bottom-* 位置类：停靠样式下统一贴着停靠栏的上沿。
                         ...(isDockedPlayerBar ? { bottom: dockedClearance } : null),

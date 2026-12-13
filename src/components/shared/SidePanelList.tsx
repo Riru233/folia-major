@@ -142,9 +142,8 @@ export function SidePanelList<T>({
             color: "var(--text-primary)",
             backgroundColor: isDaylight
               ? "rgba(255,255,255,0.4)"
-              : "rgba(0,0,0,0.4)",
-            outline: "1px solid rgba(35,35,35,0.3)",
-            boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",transformOrigin: "bottom right"
+              : "rgba(0,0,0,0.4)"
+            ,transformOrigin: "bottom right"
           }}
         >
           {/* Header */}

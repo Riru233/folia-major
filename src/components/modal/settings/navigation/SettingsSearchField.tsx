@@ -52,8 +52,6 @@ export const SettingsSearchField: React.FC<SettingsSearchFieldProps> = ({
                 backgroundColor: isDaylight
                     ? 'rgba(215,215,215,0.42)'
                     : 'rgba(40, 40, 40, 0.42)',
-                outline: '1px solid rgba(35,35,35,0.3)',
-                boxShadow: '0px 8px 16px rgba(40,40,40,0.2)'
             }}
         >
             <Search size={14} className="shrink-0" />

@@ -177,8 +177,6 @@ export const ExploreSurface: React.FC<ExploreSurfaceProps> = ({ providerId, acco
                                 backgroundColor: isDaylight
                                     ? "rgba(215,215,215,0.42)"
                                     : "rgba(40, 40, 40, 0.42)",
-                                outline: "1px solid rgba(35,35,35,0.3)",
-                                boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
                             }}
                         >
                             <RefreshCw size={16} className={feed.refreshing ? 'animate-spin' : ''} />

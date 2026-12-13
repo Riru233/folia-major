@@ -154,9 +154,7 @@ export const SongNotePinHost: React.FC = () => {
             style={{
                 ...capsuleGlassStyle(isDaylight),
                 left: Math.max(12, Math.min(window.innerWidth - 292, pending.anchor.left + pending.anchor.width / 2 - 140)),
-                bottom: Math.max(12, window.innerHeight - pending.anchor.top + 10),
-                outline: '1px solid rgba(35,35,35,0.3)',
-                boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
+                bottom: Math.max(12, window.innerHeight - pending.anchor.top + 10)
             }}
             onPointerDown={event => event.stopPropagation()}
             // 点框里别处（时刻、标题、内边距）不抢输入框的焦点：失焦就是取消，不能让点自己的框也算「点空白处」。

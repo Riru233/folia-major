@@ -113,8 +113,6 @@ const CapsuleQuickActions: React.FC<CapsuleQuickActionsProps> = ({
                     backgroundColor: isDaylight
                         ? 'rgba(215,215,215,0.42)'
                         : 'rgba(40, 40, 40, 0.42)',
-                    outline: '1px solid rgba(35,35,35,0.3)',
-                    boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
                 }}
             >
                 {/* 紧凑档的这一行把命令在整行里匀开，不挤在左边；命令面板那一格连同分隔线留在最右，和最下一行的挂件位上下对齐。 */}

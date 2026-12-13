@@ -55,7 +55,7 @@ export const GridViewTabs: React.FC<GridViewTabsProps> = ({ tabs, isDaylight, on
                 ? 'rgba(215,215,215,0.42)'
                 : 'rgba(40, 40, 40, 0.42)',
         }}
-        className={`pointer-events-auto flex h-7 items-center rounded-full p-0.5 outline outline-1 outline-[rgba(35,35,35,0.3)] shadow-[0px_8px_16px_rgba(40,40,40,0.2)]`}>
+        className={`pointer-events-auto flex h-7 items-center rounded-full p-0.5`}>
             {onOpenMap && (
                 <button
                     type="button"

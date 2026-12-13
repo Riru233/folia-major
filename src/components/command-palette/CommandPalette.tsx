@@ -688,7 +688,6 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                 backgroundColor: isDaylight
                     ? "rgba(215,215,215,0.42)"
                     : "rgba(40, 40, 40, 0.42)",
-                outline: "1px solid rgba(35,35,35,0.3)",
                 width: "calc(100% - 2px)",
                 margin: 1,
                 color: 'var(--text-primary)',

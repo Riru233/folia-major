@@ -6,6 +6,4 @@ import type { CSSProperties } from "react";
 // 标题胶囊在 GridView 里内联了同一组值（它还多一层 backdrop-blur）。
 export const gridGlassCircleStyle = (isDaylight: boolean): CSSProperties => ({
   backgroundColor: isDaylight ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.4)",
-  outline: "1px solid rgba(35,35,35,0.3)",
-  boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
 });

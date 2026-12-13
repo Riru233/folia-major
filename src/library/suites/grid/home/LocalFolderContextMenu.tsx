@@ -126,7 +126,6 @@ const LocalFolderContextMenu: React.FC<LocalFolderContextMenuProps> = ({
                 background: 'rgba(28, 30, 38, 0.72)',
                 borderTop: '1px solid #fff5',
                 borderBottom: '1px solid #fff5',
-                outline: '1px solid rgba(35,35,35,0.3)',
                 color: '#fffa',
             }}
             onClick={event => event.stopPropagation()}

@@ -35,7 +35,6 @@ const HomeNoticePanel: React.FC<HomeNoticePanelProps> = ({ icon: Icon, title, bo
                     data-glass-light
                     data-glass-jelly
                     style={{
-                        outline: '1px solid rgba(35,35,35,0.3)',
                         color: isDaylight ? '#111' : '#fffa',
                     }}
                     className={`flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm transition-colors cursor-pointer ${isDaylight ? 'bg-[#fff4] hover:bg-[#fff8]' : 'bg-[#0004] hover:bg-[#0008]'}`}

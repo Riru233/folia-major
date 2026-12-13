@@ -122,10 +122,6 @@ export const StatusToast: React.FC<{
     return (
         <motion.div
             data-glass
-            style={{
-                  outline: "1px solid rgba(35,35,35,0.3)",
-                  boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
-                }}
             ref={toastLayoutRef}
             onUpdate={invalidateLayout}
             initial={calm ? { opacity: 0 } : { opacity: 0, x: 16 }}

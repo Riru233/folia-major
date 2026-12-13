@@ -185,8 +185,6 @@ const SearchWorkspace: React.FC<SearchWorkspaceProps> = ({
                         className="search-workspace relative z-10 flex h-full flex-col overflow-hidden px-4 py-5 sm:px-8 sm:py-7"
                         style={{
                             color: theme.primaryColor,
-                            outline: "1px solid rgba(35,35,35,0.3)",
-                            boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
                             '--search-ink': theme.primaryColor,
                             '--search-accent': theme.accentColor,
                             '--search-paper': isDaylight ? '#fafafa' : '#08080a',

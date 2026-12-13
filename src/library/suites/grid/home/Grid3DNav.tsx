@@ -364,15 +364,11 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     // 与页头那颗玻璃同一套底色、描边与阴影。
     const glassStyle: React.CSSProperties = {
         backgroundColor: isDaylight ? 'rgba(215,215,215,0.42)' : 'rgba(40, 40, 40, 0.42)',
-        outline: '1px solid rgba(35,35,35,0.3)',
-        boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
     };
     // 悬停标签：贴在栏右侧浮出的小胶囊。挂了 data-glass（useGlass 会扫到），
     // 所以底色留得透一点让背面透上来，边框与投影自己给，和页头那几颗玻璃观感一致。
     const tooltipStyle: React.CSSProperties = {
         backgroundColor: isDaylight ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)',
-        outline: '1px solid rgba(35,35,35,0.3)',
-        boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
         color: isDaylight ? '#111' : '#fff',
         userSelect: 'none',
     };
@@ -513,7 +509,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                     <motion.div
                         aria-hidden="true"
                         data-testid="grid3d-nav-thumb"
-                        className={`absolute rounded-full shadow-sm pointer-events-none transition-[background-color,box-shadow] duration-200 ease-out outline outline-1 outline-[rgba(35,35,35,0.3)] ${thumbDragging ? 'z-[60] bg-transparent' : 'z-10 bg-[var(--text-accent)]/40 shadow-[0px_8px_16px_rgba(40,40,40,0.2)]'}`}
+                        className={`absolute rounded-full shadow-sm pointer-events-none transition-[background-color,box-shadow] duration-200 ease-out ${thumbDragging ? 'z-[60] bg-transparent' : 'z-10 bg-[var(--text-accent)]/40'}`}
                         style={{
                             left: thumbBoxLeft,
                             top: thumbBoxTop,

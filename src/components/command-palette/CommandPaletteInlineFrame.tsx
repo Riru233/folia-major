@@ -76,8 +76,8 @@ const CommandPaletteInlineFrame: React.FC<CommandPaletteInlineFrameProps> = ({
               backgroundColor: isDaylight
                 ? "rgba(255,255,255,0.4)"
                 : "rgba(0,0,0,0.4)",
-              outline: "1px solid rgba(35,35,35,0.3)",
-              boxShadow: "2px 2px 8px 2px rgba(40,40,40,0.4),inset 0px -4px 8px rgba(40,40,40,0.4)",
+              // 特殊修改
+              boxShadow: "0px 8px 16px rgba(40,40,40,0.2),inset 0px -4px 8px rgba(40,40,40,0.4)",
             }}
           >
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 opacity-40 w-4 h-4" />

@@ -816,8 +816,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         backgroundColor: isDaylight
             ? 'rgba(215,215,215,0.42)'
             : 'rgba(40, 40, 40, 0.42)',
-        outline: '1px solid rgba(35,35,35,0.3)',
-        boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
         color: isDaylight ? '#000' : '#fff',
     };
     return (
@@ -889,8 +887,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                                         backgroundColor: isDaylight
                                                             ? 'rgba(215,215,215,0.42)'
                                                             : 'rgba(40, 40, 40, 0.42)',
-                                                        outline: '1px solid rgba(35,35,35,0.3)',
-                                                        boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
                                                         color: isDaylight ? '#000' : '#fff',
                                                     }}
                                                 >
@@ -940,14 +936,12 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                         {/* 玻璃底色单独做绝对定位层，与摇杆、页签同为兄弟层级：摇杆不再嵌在玻璃元素里，
                                 否则它自己的流体玻璃 backdrop 只能采到父级已经模糊过的背景，被削弱。 */}
                                         <div
-                                            data-glass-light
                                             data-glass
+                                            data-glass-light
                                             aria-hidden="true"
                                             className="absolute -inset-1 rounded-full"
                                             style={{
                                                 backgroundColor: isDaylight ? 'rgba(215,215,215,0.42)' : 'rgba(40, 40, 40, 0.42)',
-                                                outline: '1px solid rgba(35,35,35,0.3)',
-                                                boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
                                                 ...headerFadeStyle,
                                             }}
                                         />
@@ -1003,7 +997,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                 pointer-events-none 让按下穿透到下面的页签轨道，不挡拖动与点击。 */}
                                         <motion.div
                                             aria-hidden="true"
-                                            className={`absolute z-10 rounded-full shadow-sm pointer-events-none transition-[background-color,box-shadow] duration-200 ease-out outline outline-1 outline-[rgba(35,35,35,0.3)] ${thumbDragging ? 'bg-transparent z-888 shadow-[0px_8px_16px_rgba(40,40,40,0.2)]' : 'bg-[var(--text-accent)]/40 shadow-[0px_8px_16px_rgba(40,40,40,0.2)]'}`}
+                                            className={`absolute z-10 rounded-full shadow-sm pointer-events-none transition-[background-color,box-shadow] duration-200 ease-out ${thumbDragging ? 'bg-transparent z-888' : 'bg-[var(--text-accent)]/40'}`}
                                             style={{
                                                 // 摇杆的放大与速度形变全部用 width / height 表达、锚点是中心（useHomeTabThumb
                                                 // 里补偿好的 left / top），不再用 transform: scale：这样圆角、边框、玻璃
