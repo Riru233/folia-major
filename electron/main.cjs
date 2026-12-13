@@ -2667,12 +2667,6 @@ const x11WallpaperWindows = new WeakSet();
 // runs the same hit test on mousemove). The width covers the unlock button both at right-[210px]
 // and at right-[254px] (titlebar showing the fullscreen button), plus the media buttons that come
 // up to its left while click-through is on.
-const MAIN_WINDOW_CLICK_THROUGH_UNLOCK_HOTSPOT = {
-  width: 206,
-  height: 40,
-  rightInset: 206,
-  topInset: 4,
-};
 const MAIN_WINDOW_CLICK_THROUGH_UNLOCK_HOVER_INTERVAL_MS = 150;
 const DEFAULT_WINDOW_BOUNDS = {
   width: 1200,
