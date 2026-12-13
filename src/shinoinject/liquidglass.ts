@@ -1,5 +1,6 @@
 import { isApplePlatform, isChromiumRenderer, isWindowsPlatform } from "@/utils/platform";
 import { applyLiquidGlassParams as applyTextGlassParams } from "./liquidglasstext";
+import { resolveDefaultLiquidGlassPreset } from "./liquidGlassPresets";
 /*
    流体玻璃
   */
@@ -11,7 +12,15 @@ const SVGNS = "http://www.w3.org/2000/svg";
 export type LiquidGlassLengthUnit = "px" | "%";
 // 带单位的长度参数：值 + 单位（滑杆旁边的 px / % 切换）。
 export type LiquidGlassLength = { value: number; unit: LiquidGlassLengthUnit };
+// 边缘扭曲（位移滤镜）与饱和度需要 backdrop-filter 能引用 SVG 位移图：Chromium 内核画得了，
+// WebKit（macOS 的 Safari、iOS 上的所有浏览器）画不了。Windows 一律按支持处理；
+// Apple 设备放开到 Chromium 内核（macOS / iOS 上的桌面版与 Chrome、Edge、Brave），
+// Safari 与 iOS 上的浏览器仍然不画。Linux 维持原样，不在这一轮放开。
+export const LIQUID_GLASS_DISTORTION_SUPPORTED =
+    isWindowsPlatform || (isApplePlatform && isChromiumRenderer());
 // 默认参数：出厂值就是这里，设置面板（useLiquidGlassSettingsStore）的兜底也读它。
+// 强度、模糊、折射面距离、厚度只按预设 id 取（LIQUID_GLASS_DEFAULT_PRESET_ID，见 liquidGlassPresets.ts）：
+// 出厂观感要改就改那个 id 指向的预设数值，别在这里写一份具体参数。饱和度和衰减曲线预设不管，出厂仍是下面两个数。
 // bend = 折射面距离：边缘往内这么宽的一条带是折射带，带内边界之外是平面（不受折射），
 //        bend 越大平面越小。可用 px 或 %（元素短边的百分比）。
 // thickness = 玻璃厚度：折射带里显示的不是边框附近那几像素，而是从折射面往里「bend × thickness」
@@ -24,14 +33,15 @@ export type LiquidGlassLength = { value: number; unit: LiquidGlassLengthUnit };
 // 单元素也可以用 data-glass-bend="80" / data-glass-bend="12%"、data-glass-thickness="8" 覆盖。
 // gamma = 衰减曲线指数：边缘系数 m 在折射带内随到边框的距离从 1 降到 0，
 //         压扁的分布按 pow(m, gamma) 走，越小压得越均匀，越大越集中贴在边框。
-// ★ 配置位置①：默认折射面距离与玻璃厚度。测试直接改下行的数字，或给元素加 data-glass-bend。
+// ★ 配置位置①：出厂的折射面距离与玻璃厚度来自出厂预设，这里不再写具体数字。
+const factoryPreset = resolveDefaultLiquidGlassPreset(LIQUID_GLASS_DISTORTION_SUPPORTED);
 const global: LiquidGlassParams = {
-  strength: 2.5,
-  blur: 2.5,
+  strength: factoryPreset.strength,
+  blur: factoryPreset.blur,
   sat: 180,
-  bend: 15,
+  bend: factoryPreset.bend,
   bendUnit: "px",
-  thickness: 5,
+  thickness: factoryPreset.thickness,
   gamma: 2,
 };
 /** 数值参数（滑杆直接调的那几个）；bend 的单位单独作为 bendUnit，见 LiquidGlassLengthUnit。 */
@@ -49,12 +59,6 @@ export type LiquidGlassParams = LiquidGlassNumberParams & {
   bendUnit: LiquidGlassLengthUnit;
 };
 export const LIQUID_GLASS_DEFAULTS: LiquidGlassParams = { ...global };
-// 边缘扭曲（位移滤镜）与饱和度需要 backdrop-filter 能引用 SVG 位移图：Chromium 内核画得了，
-// WebKit（macOS 的 Safari、iOS 上的所有浏览器）画不了。Windows 一律按支持处理；
-// Apple 设备放开到 Chromium 内核（macOS / iOS 上的桌面版与 Chrome、Edge、Brave），
-// Safari 与 iOS 上的浏览器仍然不画。Linux 维持原样，不在这一轮放开。
-export const LIQUID_GLASS_DISTORTION_SUPPORTED =
-    isWindowsPlatform || (isApplePlatform && isChromiumRenderer());
 // localStorage 键 gpu_preference（useDesktopSettingsStore 的 GPU_PREFERENCE_STORAGE_KEY）为 low-power
 // 时流体玻璃整体停用：玻璃滤镜、光效、果冻都不挂。位移图逐像素成图加 backdrop-filter 在省电卡上撑不住。
 // 显卡偏好本身启动时生效（改动等下次启动），这里同样只在启动时读一次，两边时机一致。
@@ -89,29 +93,7 @@ export const LIQUID_GLASS_LENGTH_BOUNDS: Record<LiquidGlassLengthUnit, { min: nu
   px: { min: 0, max: 300, step: 2 },
   "%": { min: 0, max: 100, step: 1 },
 };
-// 预设：一组强度/模糊/弯曲距离/玻璃厚度（不碰饱和度），一键切到常见观感。通透流体与朦胧流体靠扭曲滤镜，
-// 只有画得了位移图的渲染器才有（见 LIQUID_GLASS_DISTORTION_SUPPORTED），其它平台不列出
-// （毛玻璃只调模糊、节能在哪都能用）。
-// ★ 配置预设：改这里的数值即可；设置面板按 id 匹配当前值高亮，效果图见 public/glass-presets/<id>.png。
-export type LiquidGlassPresetId = "frosted" | "clear" | "hazy" | "eco";
-export type LiquidGlassPreset = {
-  id: LiquidGlassPresetId;
-  strength: number;
-  blur: number;
-  bend: number;
-  /** 玻璃厚度：取样深度 = bend × 这个倍数。朦胧流体取更深，压扁出来的内容更糊。 */
-  thickness: number;
-  /** 需要扭曲滤镜才有意义，画不了位移图的平台不列出。 */
-  needsDistortion: boolean;
-};
-export const LIQUID_GLASS_PRESETS: readonly LiquidGlassPreset[] = [
-  // 毛玻璃与节能没有折射带，厚度保持出厂值（设了也不生效），避免应用预设后和默认值对不上。
-  { id: "frosted", strength: 0, blur: 12, bend: 0, thickness: 5, needsDistortion: false },
-  { id: "clear", strength: 2.5, blur: 1, bend: 10, thickness: 5, needsDistortion: true },
-  // 朦胧流体：同样的折射面距离，往里多取一截内容，压扁得更厉害。
-  { id: "hazy", strength: 2.5, blur: 6, bend: 10, thickness: 8, needsDistortion: true },
-  { id: "eco", strength: 0, blur: 0, bend: 0, thickness: 5, needsDistortion: false },
-];
+// 预设表与出厂预设都在 liquidGlassPresets.ts（数值只有那一份，设置面板按 id 匹配当前值高亮）。
 const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
 // 带单位的折射面距离 → 像素：% 以元素短边为基准（50% = 短边一半 = 延伸到中心）。
 const lengthToPx = (length: LiquidGlassLength, shortSide: number) =>

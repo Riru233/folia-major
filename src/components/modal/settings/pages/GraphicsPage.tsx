@@ -15,12 +15,14 @@ import { useLiquidGlassSettingsStore } from "../../../../stores/useLiquidGlassSe
 import {
   LIQUID_GLASS_LENGTH_BOUNDS,
   LIQUID_GLASS_PARAM_BOUNDS,
-  LIQUID_GLASS_PRESETS,
   LIQUID_GLASS_DISTORTION_SUPPORTED,
   LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE,
   type LiquidGlassLengthUnit,
-  type LiquidGlassPresetId,
 } from "../../../../shinoinject/liquidglass";
+import {
+  LIQUID_GLASS_PRESETS,
+  type LiquidGlassPresetId,
+} from "../../../../shinoinject/liquidGlassPresets";
 import type { LyricAntialias } from "../../../../types";
 import { VISUALIZER_FRAME_RATE_OPTIONS } from "../../../../utils/frameRateLimiter";
 import { formatLyricRenderScale, LYRIC_RENDER_SCALES } from "../../../../utils/lyricRenderQuality";

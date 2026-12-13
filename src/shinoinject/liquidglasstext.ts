@@ -1,4 +1,5 @@
 import { isApplePlatform, isChromiumRenderer, isWindowsPlatform } from "@/utils/platform";
+import { resolveDefaultLiquidGlassPreset } from "./liquidGlassPresets";
 /*
    文字流体玻璃
    基于 liquidglass.ts 改写：位移图不再由圆角矩形 SDF 生成，而是先把元素的文字画到离屏 canvas 上，
@@ -16,13 +17,21 @@ import { isApplePlatform, isChromiumRenderer, isWindowsPlatform } from "@/utils/
 */
 let uid = 0;
 const SVGNS = "http://www.w3.org/2000/svg";
-// 默认参数与 liquidglass.ts 保持一致；设置面板改动时由 applyLiquidGlassParams 同步进来。
-const global = { strength: 2.5, blur: 2.5, sat: 180, bend: 10, gamma: 2 };
-export type LiquidGlassParams = typeof global;
-export const LIQUID_GLASS_DEFAULTS: LiquidGlassParams = { ...global };
 // 与 liquidglass.ts 同样的平台判断：位移图只有 Chromium（Windows 全量 / Apple 上的 Chromium）画得了。
 export const LIQUID_GLASS_DISTORTION_SUPPORTED =
     isWindowsPlatform || (isApplePlatform && isChromiumRenderer());
+// 默认参数：与 liquidglass.ts 的出厂一致，强度/模糊/折射面距离也按出厂预设取（见 liquidGlassPresets.ts）；
+// 设置面板改动时由 applyLiquidGlassParams 同步进来。饱和度和衰减曲线预设不管，出厂仍是下面两个数。
+const factoryPreset = resolveDefaultLiquidGlassPreset(LIQUID_GLASS_DISTORTION_SUPPORTED);
+const global = {
+  strength: factoryPreset.strength,
+  blur: factoryPreset.blur,
+  sat: 180,
+  bend: factoryPreset.bend,
+  gamma: 2,
+};
+export type LiquidGlassParams = typeof global;
+export const LIQUID_GLASS_DEFAULTS: LiquidGlassParams = { ...global };
 export const LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE =
     typeof window !== "undefined" && localStorage.getItem("gpu_preference") === "low-power";
 export const LIQUID_GLASS_STORAGE_KEYS = {
