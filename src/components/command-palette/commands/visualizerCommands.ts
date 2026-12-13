@@ -5,6 +5,7 @@ import { Camera, LayoutGrid, Wallpaper } from 'lucide-react';
 import type { CommandPaletteCommand } from '../types';
 import { createBackgroundCommand, createToggleCommand, createVisualizerCommand } from '../commandFactories';
 import { lyricSegmentationCommand } from './lyricSegmentationCommand';
+import { NOMAND_EFFECT_COMMANDS } from './nomandEffectCommands';
 import { VISUALIZER_REGISTRY } from '../../visualizer/registry';
 import { VISUALIZER_BACKGROUND_REGISTRY } from '../../visualizer/backgrounds/registry';
 import { isBackgroundModeAvailable } from '../../visualizer/backgrounds/availability';
@@ -186,7 +187,7 @@ export const visualizerCommands: CommandPaletteCommand[] = [
             return true;
         },
     },
-    // Monet has no plain switch command (the two above pick a layout); Latent's variants follow its own.
+    // Monet has no plain switch command (the two above pick a layout); Latent's and Nomand's variants follow their own.
     // 实验性的「视频」背景只在 Shino 实验室里视频播放与 bilibili MV 两项都开着的时候才有切换命令。
     ...VISUALIZER_BACKGROUND_REGISTRY.filter(({ mode }) => isBackgroundModeAvailable(mode, {
         bilibiliMvEnabled: useShinoLabStore.getState().bilibiliMvEnabled,
@@ -194,5 +195,6 @@ export const visualizerCommands: CommandPaletteCommand[] = [
     })).flatMap(({ mode, command }) => [
         ...(command ? [createBackgroundCommand(mode, command.title, command.description, command.keywords)] : []),
         ...(mode === 'latent' ? LATENT_VARIANT_COMMANDS : []),
+        ...(mode === 'nomand' ? NOMAND_EFFECT_COMMANDS : []),
     ]),
 ];

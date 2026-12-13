@@ -1,4 +1,4 @@
-import { Cable, Clapperboard, createLucideIcon, Database, FlaskConical, Gauge, Keyboard, LayoutGrid, Link2, LucidePuzzle, Monitor, PictureInPicture2, PlayIcon, SlidersHorizontal, Sparkles, Terminal, TextAlignStart, type LucideIcon } from 'lucide-react';
+import { Cable, Clapperboard, createLucideIcon, Database, FolderOpen, FlaskConical, Gauge, Keyboard, LayoutGrid, Link2, LucidePuzzle, Monitor, PictureInPicture2, PlayIcon, SlidersHorizontal, Sparkles, Terminal, TextAlignStart, type LucideIcon } from 'lucide-react';
 import { SHINO_LAB_ONLINE_VIDEO_HIDDEN } from '@/shinoinject/lab/labVideoGate';
 // src/components/modal/settings/navigation/settingsNavModel.ts
 // Single source of truth for the settings categories: their order in the side list, their grouping,
@@ -26,6 +26,7 @@ export type SettingsSectionId =
     | 'graphics'
     | 'playback'
     | 'lyrics'
+    | 'localLibrary'
     | 'sources'
     | 'general'
     | 'interaction'
@@ -98,6 +99,7 @@ export const SETTINGS_NAV_GROUP_SPECS: GroupSpec[] = [
         sections: [
             { id: 'playback', color: '#e2568f', icon: PlayIcon, fill: '#fff', labelKey: 'options.settingsPagePlayback' },
             { id: 'lyrics', color: '#9b5cf0', icon: TextAlignStart, fill: '#0000', labelKey: 'options.settingsPageLyrics' },
+            { id: 'localLibrary', icon: FolderOpen, labelKey: 'options.settingsPageLocalLibrary' },
             // Folium 2.0 (plan §5.3): every online source's state. The states live in the desktop main process.
             { id: 'sources', color: '#d9663d', icon: Cable, fill: '#0000', labelKey: 'options.settingsPageSources', electronOnly: true },
         ],

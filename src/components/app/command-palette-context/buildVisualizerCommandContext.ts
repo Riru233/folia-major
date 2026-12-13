@@ -33,6 +33,7 @@ export const buildVisualizerCommandContext = (
         setVisualizerBackgroundMode: visualizer.handleSetVisualizerBackgroundMode,
         setMonetBackgroundTuning: visualizer.handleSetMonetBackgroundTuning,
         setLatentBackgroundTuning: visualizer.handleSetLatentBackgroundTuning,
+        setNomandBackgroundTuning: visualizer.handleSetNomandBackgroundTuning,
         // 和雾笺设置面板一样：换窗外时前面的玻璃跟着换（NEBBIA_GLASS_FOR），玻璃没有单独的命令
         cycleNebbiaBehind: () => {
             const latest = useVisualizerSettingsStore.getState();

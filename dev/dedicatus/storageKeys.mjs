@@ -88,8 +88,8 @@ export const STORAGE_KEYS = [
     'provider:kugou:dfid',
     'provider:kugou:token',
     'provider:kugou:userid',
-    'provider:netease:anonymous_cookie',
-    'provider:netease:cookie',
+    // 网易云的两个页面存储键（online_provider:netease:cookie、anonymous_cookie）：内置网易云已移除（2026-12），受信表里那一行是
+    // external，接管它的外部音源模组经页面存储照旧读写，存储本身不变；仓库里不再有写它们的代码，所以从这里拿掉。
     'provider:qq:cookie',
     'web:active_online_provider_id',
     'web:add_to_playlist_last_folia_playlist',

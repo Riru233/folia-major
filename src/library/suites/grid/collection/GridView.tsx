@@ -2015,7 +2015,6 @@ export const GridView: React.FC<GridViewProps> = ({
                                     )}
                                 </div>
 
-                                {/* Description */}
                                 {infoCollection?.description && (
                                     <p data-wheel-scroll-region className="text-xs opacity-65 leading-relaxed break-words whitespace-pre-wrap max-h-40 overflow-y-auto overscroll-contain pr-1">
                                         {infoCollection.description}
