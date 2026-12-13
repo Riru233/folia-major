@@ -34,11 +34,11 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, contents, activeI
     const hasTabs = summary === undefined && contents.length > 1;
 
     return (
-        <header className="st-page-head relative isolate z-30 shrink-0"
+        <header className="st-page-head relative isolate z-30 shrink-0 mr-[9px]"
             style={{
                 backgroundColor: isDaylight
-                ? 'rgba(255,255,255,0.42)'
-                : 'rgba(40, 40, 40, 0.42)',
+                ? 'rgba(255,255,255,0.6)'
+                : 'rgba(40, 40, 40, 0.6)',
             }}
         >
             {/* 顶栏自己那层渐进模糊：铺满整个 header 作为它的背景，文字压在它上面。
