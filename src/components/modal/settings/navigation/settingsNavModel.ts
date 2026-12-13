@@ -99,7 +99,7 @@ export const SETTINGS_NAV_GROUP_SPECS: GroupSpec[] = [
         sections: [
             { id: 'playback', color: '#e2568f', icon: PlayIcon, fill: '#fff', labelKey: 'options.settingsPagePlayback' },
             { id: 'lyrics', color: '#9b5cf0', icon: TextAlignStart, fill: '#0000', labelKey: 'options.settingsPageLyrics' },
-            { id: 'localLibrary', icon: FolderOpen, labelKey: 'options.settingsPageLocalLibrary' },
+            { id: 'localLibrary', color: '#eeeeee',icon: FolderOpen, fill: '#3b9ae1', labelKey: 'options.settingsPageLocalLibrary' },
             // Folium 2.0 (plan §5.3): every online source's state. The states live in the desktop main process.
             { id: 'sources', color: '#d9663d', icon: Cable, fill: '#0000', labelKey: 'options.settingsPageSources', electronOnly: true },
         ],
