@@ -11,7 +11,6 @@ import {
     buildStickDisplacementMap,
     contourToSmoothPath,
     neckField,
-    paintField,
     sampleStickGrid,
     stickBezelFor,
     traceContour,
@@ -20,16 +19,15 @@ import {
     type StickParams,
 } from './liquidStickField';
 import { suppressOutlines, type OutlineSuppression } from './glassOutline';
+import { suppressShadows, type ShadowSuppression } from './glassShadow';
 import {
     LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE,
     LIQUID_GLASS_DISTORTION_SUPPORTED,
     readStoredLiquidGlassParams,
-    setGlassRefractionSuppressed,
+    setGlassStickMode,
 } from './liquidglass';
 
 const SVGNS = 'http://www.w3.org/2000/svg';
-// 覆盖层的层级：必须压在两颗玻璃之上（折射带与轮廓高光要盖住它们原本的矩形边）。
-const STICK_Z_INDEX = 9000;
 // 静止时的采样间隔（ms）：只量盒子、不建形状；有东西在动时切到逐帧。
 const IDLE_SAMPLE_MS = 120;
 // 一次「动过」之后保持逐帧采样的时长（ms）：过渡通常 200~300ms，留一截尾巴接上落定那一帧。
@@ -43,9 +41,11 @@ const MIN_GAP = 1;
 const PAIR_COOLDOWN_MS = 320;
 // 位移图重建的最小间隔（ms）：颈的形状是低频的，30fps 已经看不出滞后，省掉一半重建开销。
 const REBUILD_INTERVAL = 33;
+// 松手后的回缩时长（ms）：先收颈、覆盖层淡出，结束时才把两颗自己的滤镜与描边交还。
+const RELEASE_MS = 220;
 // 覆盖层在并集盒子外面留的余量（px）：描边、折射带、轮廓高光、抗锯齿都要地方。
 const BOX_PADDING = 6;
-// 覆盖层自己的模糊：两颗玻璃的模糊还在，这里再叠一层只为了让颈上有霜；2px 叠上去几乎看不出来。
+// 设置面板还没打开时，覆盖层替两颗玻璃做模糊 / 饱和的兜底值；store 接上后会被真实设置覆盖。
 const NECK_BLUR = 2;
 const NECK_SATURATE = 140;
 // 颈上的高光：纵向一道浅白渐变，让拉出来的那段有厚度，不像纯色填充。
@@ -72,6 +72,9 @@ let enabled = !LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE;
 let activeA: HTMLElement | null = null;
 let activeB: HTMLElement | null = null;
 let overlayEl: HTMLDivElement | null = null;
+// 覆盖层挂在两颗玻璃的共同父节点里、它们的 DOM 前面：这样它只采页面背景，
+// 玻璃里的图标文字在它上面，不会被整体滤镜一起糊掉。
+let overlayHost: HTMLElement | null = null;
 let refractEl: HTMLDivElement | null = null;
 let tintEl: HTMLDivElement | null = null;
 let edgeEl: HTMLCanvasElement | null = null;
@@ -81,6 +84,14 @@ let feDispEl: SVGFEDisplacementMapElement | null = null;
 let filterId = '';
 let filterUid = 0;
 let outlineSuppression: OutlineSuppression | null = null;
+let shadowSuppression: ShadowSuppression | null = null;
+// 松手回缩的起点：0 表示当前没有在解除。回缩期间覆盖层还在，但不再接受新的粘连对。
+let releaseStart = 0;
+let outlineRestored = false;
+let filtersReturned = false;
+// 整组滤镜交给覆盖层时，它要替两颗玻璃做模糊与饱和；值随设置面板改动刷新。
+let fusionBlur = NECK_BLUR;
+let fusionSat = NECK_SATURATE;
 let tintColor = FALLBACK_TINT;
 let lastBuildKey = '';
 let lastBuildAt = 0;
@@ -136,6 +147,26 @@ const unionBounds = (a: StickBlob, b: StickBlob) => {
     return { x: left, y: top, w: right - left, h: bottom - top };
 };
 
+/** 两颗玻璃最近的共同父节点：覆盖层插在它前面，才能处在内容与页面背景之间。 */
+const commonHost = (a: HTMLElement, b: HTMLElement) => {
+    let parent = a.parentElement;
+    while (parent && !parent.contains(b)) parent = parent.parentElement;
+    return parent ?? document.body;
+};
+
+/** 覆盖层是宿主的绝对定位子元素，这里把视口坐标换成宿主内容坐标。 */
+const hostOrigin = (host: HTMLElement) => {
+    if (host === document.body || host === document.documentElement) {
+        const scroller = document.scrollingElement ?? document.documentElement;
+        return { x: scroller.scrollLeft, y: scroller.scrollTop };
+    }
+    const rect = host.getBoundingClientRect();
+    return {
+        x: rect.left + host.clientLeft - host.scrollLeft,
+        y: rect.top + host.clientTop - host.scrollTop,
+    };
+};
+
 const readTint = (element: HTMLElement) => {
     const color = getComputedStyle(element).backgroundColor;
     return color && color !== TRANSPARENT ? color : null;
@@ -161,31 +192,28 @@ const pairParamsFor = (a: HTMLElement, b: HTMLElement): StickParams => {
     return { ...params, bezel: stickBezelFor(shortSide, base) };
 };
 
-/** 沿一组等值线描边；折线按相邻点的中点做二次贝塞尔（格宽 2px，直接连会看出锯齿）。 */
-const strokeContours = (
-    ctx: CanvasRenderingContext2D,
-    contours: Contour[],
-    originX: number,
-    originY: number,
-) => {
+/** 等值线按相邻点的中点做二次贝塞尔（格宽 2px，直接连会看出锯齿）；同一条路径供描边与阴影填色用。 */
+const contourPath = (contours: Contour[], originX: number, originY: number) => {
+    const path = new Path2D();
+    let used = false;
     for (const contour of contours) {
         const points = contour.points;
         if (points.length < 3) continue;
-        ctx.beginPath();
-        ctx.moveTo(points[0].x - originX, points[0].y - originY);
+        used = true;
+        path.moveTo(points[0].x - originX, points[0].y - originY);
         for (let index = 1; index < points.length - 1; index++) {
             const current = points[index];
             const next = points[index + 1];
-            ctx.quadraticCurveTo(
+            path.quadraticCurveTo(
                 current.x - originX,
                 current.y - originY,
                 (current.x + next.x) / 2 - originX,
                 (current.y + next.y) / 2 - originY,
             );
         }
-        if (contour.closed) ctx.closePath();
-        ctx.stroke();
+        if (contour.closed) path.closePath();
     }
+    return used ? path : null;
 };
 
 const drawEdge = (
@@ -212,12 +240,33 @@ const drawEdge = (
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
-    // 先画容器原本那条描边：它落在轮廓外侧 1px，融合后是整团唯一的硬边。
+    // 先画整团阴影：填一次并集路径拿到它的外投影，再把路径内部挖空，只留容器外侧那一圈。
+    // 两颗自己的 box-shadow 在融合期间摘掉，液桥上不会再压两道矩形阴影。
+    const shadow = shadowSuppression?.look;
+    const shadowPath = shadow ? contourPath(outlineContours.length ? outlineContours : rimContours, originX, originY) : null;
+    if (shadow && shadowPath) {
+        ctx.save();
+        ctx.shadowColor = shadow.color;
+        ctx.shadowBlur = shadow.blur;
+        ctx.shadowOffsetX = shadow.offsetX;
+        ctx.shadowOffsetY = shadow.offsetY;
+        ctx.fillStyle = '#000';
+        ctx.fill(shadowPath);
+        ctx.restore();
+        ctx.save();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = '#000';
+        ctx.fill(shadowPath);
+        ctx.restore();
+    }
+
+    // 再画容器原本那条描边：它落在轮廓外侧 1px，融合后是整团唯一的硬边。
     const look = outlineSuppression?.look;
-    if (look) {
+    const outlinePath = contourPath(outlineContours, originX, originY);
+    if (look && outlinePath) {
         ctx.strokeStyle = look.color;
         ctx.lineWidth = look.width;
-        strokeContours(ctx, outlineContours, originX, originY);
+        ctx.stroke(outlinePath);
     }
 
     // 再画玻璃自己的那道白色轮廓高光：原来由滤镜里的 feImage 给，折射让位后一起没了，这里补回来。
@@ -225,15 +274,18 @@ const drawEdge = (
     rim.addColorStop(0, 'rgba(255,255,255,0.60)');
     rim.addColorStop(0.55, 'rgba(255,255,255,0.48)');
     rim.addColorStop(1, 'rgba(255,255,255,0.30)');
+    const rimPath = contourPath(rimContours, originX, originY);
+    if (!rimPath) return;
     ctx.strokeStyle = rim;
     ctx.lineWidth = 1;
-    strokeContours(ctx, rimContours, originX, originY);
+    ctx.stroke(rimPath);
 };
 
 const unmountOverlay = () => {
     overlayEl?.remove();
     filterEl?.remove();
     overlayEl = null;
+    overlayHost = null;
     refractEl = null;
     tintEl = null;
     edgeEl = null;
@@ -243,16 +295,21 @@ const unmountOverlay = () => {
     filterId = '';
 };
 
-/** 收摊：摘覆盖层、恢复两颗玻璃的折射与 outline。两颗一起清，免得留下半截会话。 */
+/** 收摊：摘覆盖层、把两颗玻璃的滤镜与 outline 原样交还。两颗一起清，免得留下半截会话。 */
 const releasePair = () => {
     const a = activeA;
     const b = activeB;
     activeA = null;
     activeB = null;
-    if (a) setGlassRefractionSuppressed(a, false);
-    if (b) setGlassRefractionSuppressed(b, false);
+    releaseStart = 0;
+    outlineRestored = false;
+    filtersReturned = false;
+    if (a) setGlassStickMode(a, 'off');
+    if (b) setGlassStickMode(b, 'off');
     outlineSuppression?.restore();
     outlineSuppression = null;
+    shadowSuppression?.restore();
+    shadowSuppression = null;
     if (a && b) {
         let inner = cooldown.get(a);
         if (!inner) {
@@ -266,6 +323,44 @@ const releasePair = () => {
     lastBuildAt = 0;
 };
 
+/**
+ * 开始平滑解除：两颗自己的模糊与饱和度先回来，折射等覆盖层淡出后再回来。
+ * 回缩期间仍占着这一对，不能另起一摊；采样循环会把这段交给 renderRelease。
+ */
+const beginRelease = () => {
+    if (releaseStart || !activeA || !activeB) return;
+    releaseStart = performance.now();
+    // 前段保持整组交接，避免覆盖层还没淡出就和两颗自己的模糊叠成双层。
+    kick(RELEASE_MS + 80);
+};
+
+/** 松手回缩的一帧：颈收细、覆盖层淡出，到时再收摊。 */
+const renderRelease = (now: number) => {
+    if (!activeA || !activeB || !overlayEl) {
+        releasePair();
+        return;
+    }
+    const progress = Math.min(1, (now - releaseStart) / RELEASE_MS);
+    overlayEl.style.opacity = String(1 - progress);
+    if (tintEl) tintEl.style.opacity = String(1 - progress);
+    // 描边与阴影放到一半时先还给两颗：覆盖层已经半透明，原样跟着淡入，不会在收摊那一帧突然出现。
+    if (progress >= 0.5 && !outlineRestored) {
+        outlineSuppression?.restore();
+        outlineRestored = true;
+        shadowSuppression?.restore();
+    }
+    // 后段才把两颗自己的模糊与饱和度交还：折射留到最后，避免覆盖层还亮着时叠两层矩形带。
+    if (progress >= 0.6 && !filtersReturned) {
+        filtersReturned = true;
+        setGlassStickMode(activeA, 'refractOff');
+        setGlassStickMode(activeB, 'refractOff');
+    }
+    const a = toBlob(activeA.getBoundingClientRect());
+    const b = toBlob(activeB.getBoundingClientRect());
+    applyGeometry(a, b, progress);
+    if (progress >= 1) releasePair();
+};
+
 const mountOverlay = (a: HTMLElement, b: HTMLElement) => {
     if (a === activeA && b === activeB) return;
     releasePair();
@@ -275,8 +370,8 @@ const mountOverlay = (a: HTMLElement, b: HTMLElement) => {
     const overlay = document.createElement('div');
     overlay.dataset.liquidStick = '';
     overlay.setAttribute('aria-hidden', 'true');
-    overlay.style.cssText = 'position:fixed;pointer-events:none;left:0;top:0;width:0;height:0;'
-        + `z-index:${STICK_Z_INDEX};contain:layout style;`;
+    overlay.style.cssText = 'position:absolute;pointer-events:none;left:0;top:0;width:0;height:0;'
+        + 'contain:layout style;';
 
     const refract = document.createElement('div');
     refract.dataset.liquidStickRefract = '';
@@ -288,7 +383,8 @@ const mountOverlay = (a: HTMLElement, b: HTMLElement) => {
     edge.dataset.liquidStickEdge = '';
     edge.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
     overlay.append(refract, tint, edge);
-    document.body.append(overlay);
+    overlayHost = commonHost(a, b);
+    overlayHost.insertBefore(overlay, overlayHost.firstChild);
 
     overlayEl = overlay;
     refractEl = refract;
@@ -321,14 +417,21 @@ const mountOverlay = (a: HTMLElement, b: HTMLElement) => {
         filterId = id;
     }
 
-    // 两颗玻璃自己的折射让位：只留模糊与饱和度。矩形折射带和矩形高光一起撤掉，
-    // 整团的折射带与轮廓高光改由这一层给；断开时原样恢复。
-    setGlassRefractionSuppressed(a, true);
-    setGlassRefractionSuppressed(b, true);
+    // 整组交接：两颗玻璃自己不挂滤镜，模糊 / 饱和 / 边缘折射都由这一层按合并轮廓统一给。
+    // 这样不会出现两道矩形折射带压在液桥上；松手时先交还模糊与饱和，再交还折射。
+    setGlassStickMode(a, 'allOff');
+    setGlassStickMode(b, 'allOff');
+    const look = readStoredLiquidGlassParams();
+    fusionBlur = look.blur;
+    fusionSat = look.sat;
+    overlay.style.opacity = '1';
 
     // 容器自己的 outline 也一起摘掉：融合后由覆盖层沿合并轮廓重画一条。
     // 快照在摘下之前取，写回的是内联原值，CSS 里定的那些也能恢复。
     outlineSuppression = suppressOutlines([a, b]);
+    shadowSuppression = suppressShadows([a, b]);
+    outlineRestored = false;
+    filtersReturned = false;
 
     tintColor = readTint(a) ?? readTint(b) ?? FALLBACK_TINT;
     pairParams = pairParamsFor(a, b);
@@ -336,47 +439,57 @@ const mountOverlay = (a: HTMLElement, b: HTMLElement) => {
     lastBuildAt = 0;
 };
 
-const applyGeometry = (a: StickBlob, b: StickBlob) => {
+const applyGeometry = (a: StickBlob, b: StickBlob, releaseProgress = 0) => {
     const overlay = overlayEl;
     if (!overlay) return;
-    // 容器在移动中被 React 重渲染会把 outline 写回来：每次重建都确认一次仍然是空的。
-    outlineSuppression?.ensure();
+    // 容器在移动中被 React 重渲染会把描边 / 阴影写回来：交还之后就不能再压回 none。
+    if (!outlineRestored) {
+        outlineSuppression?.ensure();
+        shadowSuppression?.ensure();
+    }
 
-    const key = [a.x, a.y, a.w, a.h, b.x, b.y, b.w, b.h]
-        .map(value => Math.round(value * 2) / 2)
+    const key = [a.x, a.y, a.w, a.h, b.x, b.y, b.w, b.h, releaseProgress.toFixed(2)]
+        .map(value => typeof value === 'number' ? Math.round(value * 2) / 2 : value)
         .join('|');
     if (key === lastBuildKey) return;
     const now = performance.now();
-    if (now - lastBuildAt < REBUILD_INTERVAL) return;
+    // 回缩时每一帧都要换形状，跳过重建节流；平时静止 30fps 足够。
+    if (!releaseProgress && now - lastBuildAt < REBUILD_INTERVAL) return;
     lastBuildKey = key;
     lastBuildAt = now;
 
     const bounds = unionBounds(a, b);
     // 盒子与形状在同一次重建里一起换：分开写的话路径相对盒子会偏出一段，看上去像在抖。
-    overlay.style.left = `${bounds.x}px`;
-    overlay.style.top = `${bounds.y}px`;
+    const origin = hostOrigin(overlayHost ?? document.body);
+    overlay.style.left = `${bounds.x - origin.x}px`;
+    overlay.style.top = `${bounds.y - origin.y}px`;
     overlay.style.width = `${bounds.w}px`;
     overlay.style.height = `${bounds.h}px`;
 
     // 颈的粗细跟着当下的缝走：平滑量取 2 × 缝再多给一点，腰上刚好连住一条细颈。
     // 固定按 attach 给的话，40px 的按钮缝 10px 时腰就有 30px 宽，看上去是两颗并成了一根胶囊，没有颈。
-    const frameParams: StickParams = { ...pairParams, smoothing: Math.max(6, boxGap(a, b) * 2 + 3.5) };
+    // 松手回缩时把这个量乘 (1 - progress)，液桥从腰上收回去，最后两颗自然分开。
+    const neckWidth = Math.max(6, boxGap(a, b) * 2 + 3.5) * (1 - releaseProgress);
+    const frameParams: StickParams = { ...pairParams, smoothing: Math.max(0.01, neckWidth) };
     const grid = sampleStickGrid(a, b, bounds, frameParams);
-    const paint = new Float32Array(grid.f.length);
     const neck = new Float32Array(grid.f.length);
     for (let index = 0; index < grid.f.length; index++) {
-        paint[index] = paintField(grid.f[index], grid.inner[index], frameParams.bezel);
         neck[index] = neckField(grid.f[index], grid.inner[index]);
     }
+    // 整团的外轮廓：滤镜要铺在这条单一的不规则路径里，不是沿两颗各自的矩形边缘走一圈。
     const outline = traceContour(grid, grid.f);
+    const shapePath = contourToSmoothPath(outline, bounds.x, bounds.y);
     // 容器描边落在轮廓外侧 1px：在 f = +1 那条等值线上重画，融合后才是一条连续的边。
     const outlineContours = outlineSuppression?.look ? traceContour(grid, grid.f, 1) : [];
-    const paintPath = contourToSmoothPath(traceContour(grid, paint), bounds.x, bounds.y);
     const neckPath = contourToSmoothPath(traceContour(grid, neck), bounds.x, bounds.y);
 
     if (refractEl) {
-        refractEl.style.clipPath = paintPath ? `path('${paintPath}')` : 'none';
-        const parts = [`saturate(${NECK_SATURATE}%)`, `blur(${NECK_BLUR}px)`];
+        // 裁成合并后的整条不规则轮廓：位移图本身只在边缘有位移，中央是平的，
+        // 所以整团都有模糊与饱和，折射仍然只发生在那一条不规则边缘上。
+        refractEl.style.clipPath = shapePath ? `path('${shapePath}')` : 'none';
+        // 覆盖层这一张滤镜替两颗玻璃做完整的模糊与饱和；两颗自己这期间不挂 backdrop-filter。
+        const parts = [`saturate(${fusionSat}%)`];
+        if (fusionBlur > 0) parts.push(`blur(${fusionBlur}px)`);
         if (filterId) parts.push(`url(#${filterId})`);
         const backdrop = parts.join(' ');
         refractEl.style.backdropFilter = backdrop;
@@ -460,6 +573,11 @@ const findApproachingPair = (elements: HTMLElement[], blobs: Map<HTMLElement, St
 /** 一次采样：量盒子、发现动作、维持或挑选那一对。 */
 const sample = (now: number) => {
     if (!enabled || document.visibilityState === 'hidden') return;
+    // 解除过程独占采样：颈正在收、覆盖层正在淡出，这期间不挑新的粘连对。
+    if (releaseStart) {
+        renderRelease(now);
+        return;
+    }
     const elements = collectJellies();
     const blobs = new Map<HTMLElement, StickBlob>();
     let motion = false;
@@ -485,8 +603,9 @@ const sample = (now: number) => {
             return;
         }
         // 粘着期间只有拉开到 detach 才断：attach 与 detach 之间是迟滞带，省得在阈值上每帧闪。
+        // 断开也走同一段回缩，不在阈值那一帧直接撤掉。
         if (boxGap(a, b) > params.detach) {
-            releasePair();
+            beginRelease();
             return;
         }
         applyGeometry(a, b);
@@ -548,8 +667,9 @@ const onPointerMove = () => {
 const onPointerUp = () => {
     if (!pointerDown) return;
     pointerDown = false;
-    // 松手后还要收尾：元素回弹 / 吸附落定都在这一小段里，跟不上会把颈留在半路。
-    kick(320);
+    // 松手即开始回缩，不再等间距超过 detach；回弹动画由这段回缩一起收尾。
+    beginRelease();
+    kick(RELEASE_MS + 100);
 };
 
 const onLayoutActivity = () => kick(320);
@@ -600,6 +720,10 @@ export const setLiquidStickParams = (next: Partial<StickParams>) => {
     Object.assign(params, next);
     // 松开阈值必须大于开始阈值：反过来的话一粘上就满足断开条件，同一个位置会反复连断。
     if (params.detach < params.attach + 2) params.detach = params.attach + 2;
+    // 设置面板改模糊 / 饱和也会走这里（store 的 commit），下一帧覆盖层就换上新的整体滤镜。
+    const look = readStoredLiquidGlassParams();
+    fusionBlur = look.blur;
+    fusionSat = look.sat;
     if (activeA && activeB) pairParams = pairParamsFor(activeA, activeB);
     lastBuildKey = '';
     kick();

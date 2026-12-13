@@ -289,13 +289,14 @@ type Glass = {
 // 同一元素只允许建一次玻璃：调用点写在组件渲染体里，每次渲染都会再跑一遍，
 // 不去重就会反复换 backdrop-filter 的 id（旧 id 悬空 → 玻璃消失 → 频闪）并泄漏 observer。
 const glasses = new WeakMap<HTMLElement, Glass>();
-// 折射让位：液态粘连把两颗玻璃与它们中间的桥当成一个不规则图形时，折射由覆盖层统一做
-// （见 liquidStick.ts）。这两颗自己的位移图必须停掉，否则两道矩形折射带会横穿已经连成一片的玻璃，
-// 接缝处留一条断口和一道矩形亮边。只停位移图与边框，模糊与饱和度照旧 —— 玻璃还是玻璃。
-const refractionSuppressed = new WeakSet<HTMLElement>();
-export const setGlassRefractionSuppressed = (el: HTMLElement, suppressed: boolean) => {
-  if (suppressed) refractionSuppressed.add(el);
-  else refractionSuppressed.delete(el);
+// 粘连交接：融合期间两颗玻璃的滤镜整组交给覆盖层（一张按合并轮廓生成的滤镜），
+// 本元素自己不挂 backdrop-filter，否则两道矩形折射带会横穿已经连成一片的玻璃。
+// 松手回缩时先回到 refractOff（模糊与饱和度先回来），覆盖层淡出后再彻底恢复自己的折射。
+export type GlassStickMode = 'off' | 'refractOff' | 'allOff';
+const glassStickModes = new WeakMap<HTMLElement, GlassStickMode>();
+export const setGlassStickMode = (el: HTMLElement, mode: GlassStickMode) => {
+  if (mode === 'off') glassStickModes.delete(el);
+  else glassStickModes.set(el, mode);
   glasses.get(el)?.update();
 };
 const buildDisplacementMap = (
@@ -638,21 +639,23 @@ export const makeGlass = (el: HTMLElement) => {
       // 模糊为 0 → 不挂 blur。没有扭曲滤镜的平台 curFilter 为空，只按 blur 决定。
       // 放大镜（data-glass-len）自己也走这张位移图，所以它开着时同样要挂 url(#id)。
       const effLens = this.lenOverride ?? 1;
-      // 折射让位期间只挂模糊与饱和度，不挂 url(#id)：位移图与渐变边框都在那条滤镜里，一起撤掉。
-      const suppressed = refractionSuppressed.has(el);
+      const stickMode = glassStickModes.get(el) ?? "off";
       const parts: string[] = [];
-      // 滤镜里放着渐变边框，所以只要位移滤镜存在就要挂 url（折射关着时它是零位移的恒等变换）；
-      // 挂了 saturate 才不会在关闭折射时把饱和度也一起丢掉。
-      if (curFilter) parts.push(`saturate(${sat}%)`);
-      if (blur > 0) parts.push(`blur(${blur}px)`);
-      if (curFilter && !suppressed) parts.push(`url(#${id})`);
+      // 整组交接期间本元素不挂滤镜：覆盖层那张不规则滤镜统一采背景，不能再叠一层矩形玻璃。
+      if (stickMode !== "allOff") {
+        // 滤镜里放着渐变边框，所以只要位移滤镜存在就要挂 url（折射关着时它是零位移的恒等变换）；
+        // 挂了 saturate 才不会在关闭折射时把饱和度也一起丢掉。
+        if (curFilter) parts.push(`saturate(${sat}%)`);
+        if (blur > 0) parts.push(`blur(${blur}px)`);
+        if (curFilter && stickMode === "off") parts.push(`url(#${id})`);
+      }
       const backdrop = parts.length ? parts.join(" ") : "none";
       el.style.backdropFilter = backdrop;
       // lib.dom 没有 webkitBackdropFilter，用 setProperty 写 -webkit 别名，保持原来的双写行为。
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
       if (!curFilter || !curFeImage || !curFeDisp || !curEdge) return;
       // 让位期间不成图：这张位移图用不上。这里故意不动 builtKey，恢复时指纹必然失配 → 重建。
-      if (suppressed) return;
+      if (stickMode !== "off") return;
       const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}`;
       if (key === this.builtKey) return; // 尺寸与建图参数都没变，无事可做
       // 折射关着也要走一次 rebuild：边框图在里面生成。贵的那步（逐像素成图 + PNG 编码）

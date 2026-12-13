@@ -4,9 +4,9 @@ import { expect, test } from './fixtures';
 // test/component/liquidStick.spec.ts
 // 液态粘连只在「两颗玻璃挨得越来越近」时发生：
 // 1. 挨着不动（并排的按钮、静态布局）不粘；按下但不移动也不粘。
-// 2. 靠近到 attach 以内才长液桥：覆盖层的折射层有合并轮廓的 clip-path，描边层有像素。
-// 3. 没拉开就松手仍然粘着；拉开超过 detach 才断开。
-// 4. 断开后两颗的 outline 回到按下前的样子（内联逐字写回，CSS 里定的回到原属性）。
+// 2. 靠近到 attach 以内才长液桥：两颗自己的滤镜整组让位，覆盖层用一张不规则滤镜同时做模糊、饱和与边缘折射。
+// 3. 松手立刻回缩：液桥收细、覆盖层淡出，结束时两颗的滤镜与 outline 原样交还。
+// 4. 拖动中拉开超过 detach 也走同一段回缩，不在阈值那一帧突变。
 //
 // 拖动按「目标间距」走，不按像素位移：按下时玻璃会缩放，位移和间距不是一回事，
 // 写死位移的用例会在阈值边上飘。
@@ -53,6 +53,17 @@ const outlineState = (page: Page): Promise<OutlineSnapshot> => page.evaluate(() 
         target: read('[data-testid="stick-target"]'),
     };
 });
+
+const backdropOf = (page: Page, selector: string): Promise<string> => page
+    .locator(selector)
+    .evaluate(el => {
+        const style = getComputedStyle(el);
+        return style.backdropFilter || style.getPropertyValue('-webkit-backdrop-filter') || '';
+    });
+
+const shadowOf = (page: Page, selector: string): Promise<string> => page
+    .locator(selector)
+    .evaluate(el => getComputedStyle(el).boxShadow);
 
 /**
  * 按住源玻璃，一格格挪到缝约为 targetGap 的位置，不松手。
@@ -104,20 +115,40 @@ test('缝还大于 attach 时不粘，压到 attach 以内才开始粘', async (
     await page.mouse.up();
 });
 
-test('粘起来时折射沿合并轮廓走、描边层真的画了线；没拉开就松手，还是粘着', async ({ mount, page }) => {
+test('融合时两颗自己的滤镜整组让位，覆盖层用一张不规则滤镜接管', async ({ mount, page }) => {
     await mount('liquidStick');
-
     await dragToGap(page, 10);
-    const overlay = page.locator(OVERLAY);
-    await expect(overlay).toHaveCount(1);
+    await expect(page.locator(OVERLAY)).toHaveCount(1);
 
-    // 折射层被裁成合并后的不规则轮廓：平滑路径（Q）说明液桥的腰也在里面，不是两条矩形。
-    const clip = await page.locator('[data-liquid-stick-refract]').evaluate(el => getComputedStyle(el).clipPath);
+    // 两颗自己不再挂 backdrop-filter 与 box-shadow：矩形折射带和矩形阴影都不能横穿液桥。
+    expect(await backdropOf(page, SOURCE)).toBe('none');
+    expect(await backdropOf(page, TARGET)).toBe('none');
+    expect(await shadowOf(page, SOURCE)).toBe('none');
+    expect(await shadowOf(page, TARGET)).toBe('none');
+
+    // 覆盖层在两颗玻璃之前：它只采页面背景，玻璃里的图标文字不会被它一起模糊。
+    const behindContent = await page.evaluate(() => {
+        const overlay = document.querySelector('[data-liquid-stick]');
+        const source = document.querySelector('[data-testid="stick-source"]');
+        return !!overlay && !!source && (overlay.compareDocumentPosition(source) & 4) !== 0;
+    });
+    expect(behindContent).toBe(true);
+
+    // 覆盖层这一张滤镜被裁成合并后的「一整条」不规则轮廓：
+    // 只有一条 M（不是两颗各自的圈，也不是折射带那内外两圈），且 Q 说明液桥的腰也在里面。
+    const refract = page.locator('[data-liquid-stick-refract]');
+    const clip = await refract.evaluate(el => getComputedStyle(el).clipPath);
     expect(clip.startsWith('path(')).toBe(true);
+    expect(clip.match(/M\s/g)?.length).toBe(1);
     expect(clip).toContain('Q');
+    const backdrop = await refract.evaluate(el => getComputedStyle(el).backdropFilter);
+    expect(backdrop).toContain('blur(');
+    expect(backdrop).toContain('saturate(');
 
     // 颈的底色层：两颗之间确实有缝，这一层要被画出来。
-    const tintDisplay = await page.locator('[data-liquid-stick-tint]').evaluate(el => getComputedStyle(el).display);
+    const tintDisplay = await page
+        .locator('[data-liquid-stick-tint]')
+        .evaluate(el => getComputedStyle(el).display);
     expect(tintDisplay).not.toBe('none');
 
     // 融合期间两颗自己的矩形描边退场，改由整团的轮廓描边接管。
@@ -138,28 +169,46 @@ test('粘起来时折射沿合并轮廓走、描边层真的画了线；没拉�
     });
     expect(painted).toBeGreaterThan(200);
 
-    // 松手只结束这一轮拖动：缝还小于 detach，两颗仍然是一整团，描边也就仍然只有一条。
     await page.mouse.up();
-    await page.waitForTimeout(400);
-    await expect(page.locator(OVERLAY)).toHaveCount(1);
-    const afterRelease = await outlineState(page);
-    expect(afterRelease.source.computedStyle).toBe('none');
 });
 
-test('拉开超过 detach 立刻断开，outline 逐字写回（内联与 CSS 两种来源都要复原）', async ({ mount, page }) => {
+test('松手立刻回缩淡出，结束时两颗的滤镜与 outline 都交还', async ({ mount, page }) => {
+    await mount('liquidStick');
+    const before = await outlineState(page);
+    const beforeBackdrop = await backdropOf(page, SOURCE);
+    const beforeShadow = await shadowOf(page, SOURCE);
+    await dragToGap(page, 10);
+    await expect(page.locator(OVERLAY)).toHaveCount(1);
+
+    await page.mouse.up();
+    // 松手那一帧不立刻撤掉：还在回缩，覆盖层只是开始淡出。
+    await expect(page.locator(OVERLAY)).toHaveCount(1);
+    const fading = await page.locator(OVERLAY).evaluate(el => Number(getComputedStyle(el).opacity));
+    expect(fading).toBeGreaterThan(0);
+
+    await expect(page.locator(OVERLAY)).toHaveCount(0, { timeout: 1500 });
+    const after = await outlineState(page);
+    expect(after).toEqual(before);
+    expect(after.target.computedStyle).toBe('dashed');
+    expect(after.target.inlineStyle).toBe('');
+    expect(await backdropOf(page, SOURCE)).toBe(beforeBackdrop);
+    expect(await shadowOf(page, SOURCE)).toBe(beforeShadow);
+});
+
+test('拖动中拉开超过 detach 也平滑断开，outline 逐字写回', async ({ mount, page }) => {
     await mount('liquidStick');
     const before = await outlineState(page);
     const { x, y } = await dragToGap(page, 10);
     await expect(page.locator(OVERLAY)).toHaveCount(1);
 
-    // 往下拖回去再继续拉开：缝超过 detach（26px）就该断。
+    // 往下拖回去再继续拉开：缝超过 detach（26px）开始回缩，不是瞬间消失。
     let cursor = y;
     for (let step = 0; step < 40; step += 1) {
         if (await gapOf(page) > 34) break;
         cursor += 4;
         await page.mouse.move(x, cursor);
     }
-    await expect(page.locator(OVERLAY)).toHaveCount(0);
+    await expect(page.locator(OVERLAY)).toHaveCount(0, { timeout: 1500 });
 
     // 内联 outline 逐字写回；CSS 类定的那条回到 dashed / 2px / 绿，内联里不留空属性。
     const after = await outlineState(page);
