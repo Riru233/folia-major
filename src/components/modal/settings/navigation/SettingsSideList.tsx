@@ -74,7 +74,7 @@ export const SettingsSideList: React.FC<SettingsSideListProps> = ({
     // 宽屏时这一栏就长在弹窗面板上，自己再刷一层底会和面板的颜色叠出两种灰；紧凑档它在抽屉里，
     // 抽屉本身没有底色，所以只有那一形态需要自己铺底（showSearch === false 只发生在抽屉里）。
     return (
-        <aside className={`flex h-full min-h-0 w-full shrink-0 flex-col px-2.5 pb-2.5 pt-3.5 ${showSearch ? 'border-r border-[var(--st-line)]' : 'bg-[var(--bg-color)]'}`}>
+        <aside className={`flex h-full min-h-0 w-full shrink-0 flex-col pb-2.5 ${showSearch ? 'border-r border-[var(--st-line)]' : 'bg-[var(--bg-color)]'}`}>
             {showSearch && (
                 <SettingsSearchField
                     query={query}
@@ -85,7 +85,7 @@ export const SettingsSideList: React.FC<SettingsSideListProps> = ({
             )}
             {/* 侧栏里不画滚动条：13px 的小字列表旁边挂一条滚动槽会显得很窄，用滚轮/触控板滚就行
                 （键盘聚焦到某一项时浏览器仍会把它滚进视野）。 */}
-            <nav className="mt-[-32px] pt-[32px] flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto">
+            <nav className="mt-[-32px] pt-[32px] px-2.5 flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto">
                 {groups.map(group => (
                     <div key={group.id} className="flex flex-col gap-px">
                         <div className="block px-2.5 pb-1 pt-3.5 text-xs leading-[18px] text-[color:var(--st-t3)]">
@@ -96,7 +96,7 @@ export const SettingsSideList: React.FC<SettingsSideListProps> = ({
                 ))}
             </nav>
             {/* 「帮助」不跟着分类列表滚：它钉在侧栏底部，列表再长也只在自己那块里滚。 */}
-            <div className="shrink-0 border-t border-[var(--st-line)] pt-2">
+            <div className="px-2.5 shrink-0 border-t border-[var(--st-line)] pt-2">
                 {renderItem('help', HELP_ICON, t('help.title'), onSelectHelp, HELP_ICON_COLOR, '#014488', 1.5)}
             </div>
         </aside>
