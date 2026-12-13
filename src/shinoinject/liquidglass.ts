@@ -1,5 +1,6 @@
 import { isApplePlatform, isChromiumRenderer, isWindowsPlatform } from "@/utils/platform";
 import { applyLiquidGlassParams as applyTextGlassParams } from "./liquidglasstext";
+import { STICK_PARAMS } from "./liquidStickField";
 import { resolveDefaultLiquidGlassPreset } from "./liquidGlassPresets";
 /*
    流体玻璃
@@ -43,6 +44,9 @@ const global: LiquidGlassParams = {
   bendUnit: "px",
   thickness: factoryPreset.thickness,
   gamma: 2,
+  // 粘连阈值与 liquidStick 的出厂值同源；设置面板只改这两个，其余粘连参数不暴露。
+  stickAttach: STICK_PARAMS.attach,
+  stickDetach: STICK_PARAMS.detach,
 };
 /** 数值参数（滑杆直接调的那几个）；bend 的单位单独作为 bendUnit，见 LiquidGlassLengthUnit。 */
 export type LiquidGlassNumberParams = {
@@ -54,6 +58,10 @@ export type LiquidGlassNumberParams = {
   /** 玻璃厚度：取样深度 = 折射面距离 × 这个倍数（倍数，不带单位）。 */
   thickness: number;
   gamma: number;
+  /** 粘连开始距离（px）：两颗玻璃的间距小于它时才长液桥。 */
+  stickAttach: number;
+  /** 粘连松开距离（px）：粘上后间距大于它才断开，须比 stickAttach 大。 */
+  stickDetach: number;
 };
 export type LiquidGlassParams = LiquidGlassNumberParams & {
   bendUnit: LiquidGlassLengthUnit;
@@ -74,6 +82,8 @@ export const LIQUID_GLASS_STORAGE_KEYS = {
   bendUnit: "liquidglass_bend_unit",
   thickness: "liquidglass_thickness",
   gamma: "liquidglass_gamma",
+  stickAttach: "liquidglass_stick_attach",
+  stickDetach: "liquidglass_stick_detach",
 } as const;
 // 每个参数的量程：设置面板的滑杆和钳制共用同一份，UI 不会调出存不下的值。
 export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassNumberParams, { min: number; max: number }> = {
@@ -87,6 +97,8 @@ export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassNumberParams, { 
   // 设置面板滑杆量程；小于 1 让折射带更宽，大于 1 更集中在边缘。
   // 只限制设置面板（以及全局值），data-glass-gamma 单元素覆盖不受上限约束，可传更大的值。
   gamma: { min: 1, max: 3 },
+  stickAttach: { min: 2, max: 80 },
+  stickDetach: { min: 4, max: 96 },
 };
 // 折射面距离按单位给的量程与步长：px 直接是像素，% 是元素短边的百分比（50% = 延伸到中心）。
 export const LIQUID_GLASS_LENGTH_BOUNDS: Record<LiquidGlassLengthUnit, { min: number; max: number; step: number }> = {
@@ -145,6 +157,8 @@ export const readStoredLiquidGlassParams = (): LiquidGlassParams => {
     bendUnit,
     thickness: readStoredParam("thickness"),
     gamma: readStoredParam("gamma"),
+    stickAttach: readStoredParam("stickAttach"),
+    stickDetach: readStoredParam("stickDetach"),
   };
 };
 // 光效（data-glass-light）与果冻效果（data-glass-jelly）是两个开关（不是数值参数），单独一组键。
@@ -275,6 +289,15 @@ type Glass = {
 // 同一元素只允许建一次玻璃：调用点写在组件渲染体里，每次渲染都会再跑一遍，
 // 不去重就会反复换 backdrop-filter 的 id（旧 id 悬空 → 玻璃消失 → 频闪）并泄漏 observer。
 const glasses = new WeakMap<HTMLElement, Glass>();
+// 折射让位：液态粘连把两颗玻璃与它们中间的桥当成一个不规则图形时，折射由覆盖层统一做
+// （见 liquidStick.ts）。这两颗自己的位移图必须停掉，否则两道矩形折射带会横穿已经连成一片的玻璃，
+// 接缝处留一条断口和一道矩形亮边。只停位移图与边框，模糊与饱和度照旧 —— 玻璃还是玻璃。
+const refractionSuppressed = new WeakSet<HTMLElement>();
+export const setGlassRefractionSuppressed = (el: HTMLElement, suppressed: boolean) => {
+  if (suppressed) refractionSuppressed.add(el);
+  else refractionSuppressed.delete(el);
+  glasses.get(el)?.update();
+};
 const buildDisplacementMap = (
   w: number, // 元素尺寸：几何与位移都用这个坐标系（feDisp 的 scale 单位 = 元素 px）
   h: number,
@@ -615,17 +638,21 @@ export const makeGlass = (el: HTMLElement) => {
       // 模糊为 0 → 不挂 blur。没有扭曲滤镜的平台 curFilter 为空，只按 blur 决定。
       // 放大镜（data-glass-len）自己也走这张位移图，所以它开着时同样要挂 url(#id)。
       const effLens = this.lenOverride ?? 1;
+      // 折射让位期间只挂模糊与饱和度，不挂 url(#id)：位移图与渐变边框都在那条滤镜里，一起撤掉。
+      const suppressed = refractionSuppressed.has(el);
       const parts: string[] = [];
       // 滤镜里放着渐变边框，所以只要位移滤镜存在就要挂 url（折射关着时它是零位移的恒等变换）；
       // 挂了 saturate 才不会在关闭折射时把饱和度也一起丢掉。
       if (curFilter) parts.push(`saturate(${sat}%)`);
       if (blur > 0) parts.push(`blur(${blur}px)`);
-      if (curFilter) parts.push(`url(#${id})`);
+      if (curFilter && !suppressed) parts.push(`url(#${id})`);
       const backdrop = parts.length ? parts.join(" ") : "none";
       el.style.backdropFilter = backdrop;
       // lib.dom 没有 webkitBackdropFilter，用 setProperty 写 -webkit 别名，保持原来的双写行为。
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
       if (!curFilter || !curFeImage || !curFeDisp || !curEdge) return;
+      // 让位期间不成图：这张位移图用不上。这里故意不动 builtKey，恢复时指纹必然失配 → 重建。
+      if (suppressed) return;
       const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}`;
       if (key === this.builtKey) return; // 尺寸与建图参数都没变，无事可做
       // 折射关着也要走一次 rebuild：边框图在里面生成。贵的那步（逐像素成图 + PNG 编码）
@@ -671,6 +698,8 @@ export const applyLiquidGlassParams = (next: Partial<LiquidGlassParams>) => {
   if (next.bend !== undefined) global.bend = clampLiquidGlassParam("bend", next.bend, global.bendUnit);
   if (next.thickness !== undefined) global.thickness = clampLiquidGlassParam("thickness", next.thickness);
   if (next.gamma !== undefined) global.gamma = clampLiquidGlassParam("gamma", next.gamma);
+  if (next.stickAttach !== undefined) global.stickAttach = clampLiquidGlassParam("stickAttach", next.stickAttach);
+  if (next.stickDetach !== undefined) global.stickDetach = clampLiquidGlassParam("stickDetach", next.stickDetach);
   refreshAllGlasses();
   // 文字玻璃（[data-text-glass]）只认像素 / em：折射面距离切到 % 时，这里把数字原样按像素传过去
   // （它的基准是笔画宽度，不是元素短边），厚度对笔画没有意义，不传。

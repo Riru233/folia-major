@@ -167,6 +167,8 @@ const O = {
   }),
   glassLight: option(GLASS, "liquidGlassLight", "options.liquidGlassLight"),
   glassJelly: option(GLASS, "liquidGlassJelly", "options.liquidGlassJelly"),
+  stickAttach: option(GLASS, "liquidGlassStickAttach", "options.liquidGlassStickAttach"),
+  stickDetach: option(GLASS, "liquidGlassStickDetach", "options.liquidGlassStickDetach"),
 };
 
 /** One row per part of the interface whose motion can be reduced, in the store's order. */
@@ -279,6 +281,8 @@ const GraphicsPage: React.FC = () => {
             bendUnit: state.bendUnit,
             thickness: state.thickness,
             gamma: state.gamma,
+            stickAttach: state.stickAttach,
+            stickDetach: state.stickDetach,
             light: state.light,
             jelly: state.jelly,
             setStrength: state.handleSetLiquidGlassStrength,
@@ -288,6 +292,8 @@ const GraphicsPage: React.FC = () => {
             setBendUnit: state.handleSetLiquidGlassBendUnit,
             setThickness: state.handleSetLiquidGlassThickness,
             setGamma: state.handleSetLiquidGlassGamma,
+            setStickAttach: state.handleSetLiquidStickAttach,
+            setStickDetach: state.handleSetLiquidStickDetach,
             setLight: state.handleSetLiquidGlassLight,
             setJelly: state.handleSetLiquidGlassJelly,
             setParams: state.handleSetLiquidGlassParams,
@@ -581,6 +587,34 @@ const GraphicsPage: React.FC = () => {
             hint={t("options.liquidGlassJellyDesc")}
           >
             <Toggle checked={glass.jelly} onChange={glass.setJelly} />
+          </Row>
+          <Row
+            option={O.stickAttach}
+            disabled={GLASS_GPU_BLOCKED}
+            hint={t("options.liquidGlassStickAttachDesc")}
+          >
+            <Slider
+              value={glass.stickAttach}
+              min={LIQUID_GLASS_PARAM_BOUNDS.stickAttach.min}
+              max={LIQUID_GLASS_PARAM_BOUNDS.stickAttach.max}
+              step={1}
+              onChange={glass.setStickAttach}
+              format={(value) => `${Math.round(value)}px`}
+            />
+          </Row>
+          <Row
+            option={O.stickDetach}
+            disabled={GLASS_GPU_BLOCKED}
+            hint={t("options.liquidGlassStickDetachDesc")}
+          >
+            <Slider
+              value={glass.stickDetach}
+              min={LIQUID_GLASS_PARAM_BOUNDS.stickDetach.min}
+              max={LIQUID_GLASS_PARAM_BOUNDS.stickDetach.max}
+              step={1}
+              onChange={glass.setStickDetach}
+              format={(value) => `${Math.round(value)}px`}
+            />
           </Row>
         </Group>
 
