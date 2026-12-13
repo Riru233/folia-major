@@ -14,9 +14,16 @@ import { useBottomLayoutTracking } from '../../../hooks/useBottomLayoutTracking'
 import { useNowPlayingCardLayoutStore } from './now-playing-toast/nowPlayingCardLayoutStore';
 import { useTrackEndCountdownStore, withTrackEndCountdown } from './now-playing-toast/trackEndCountdownStore';
 import { useTransitionBorderCue } from './now-playing-toast/useTransitionBorderCue';
-import { usePlayerChromeSettingsStore } from '../../../stores/usePlayerChromeSettingsStore';
+import { useEffectivePlayerBarStyle } from '../../../hooks/useEffectivePlayerBarStyle';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { useDeviceSimulationStore } from '../../../stores/useDeviceSimulationStore';
+import { isDesktopApp } from '../../../utils/platform';
+import { COMPACT_BOTTOM_LAYOUT_ENTER_BELOW_PX } from '../../../utils/playerBottomBarLayout';
 import OffsetTuningBar from './OffsetTuningBar';
 import { useOffsetTuningStore } from '../../../shinoinject/lab/videoBackground/useOffsetTuningStore';
+
+// 用户说的「窗口进紧凑档」是宽度这件事；PC 档的胶囊本体仍是桌面宽屏档，只有卡片改成贴胶囊上方。
+const PC_CARD_ABOVE_BAR_WIDTH_QUERY = `(max-width: ${COMPACT_BOTTOM_LAYOUT_ENTER_BELOW_PX - 0.02}px)`;
 
 // Centralized app-level overlay renderer so App.tsx does not mount leaf overlays directly.
 type AppOverlaysProps = {
@@ -27,12 +34,18 @@ const AppOverlays: React.FC<AppOverlaysProps> = ({ model }) => {
     countRender('AppOverlays');
     const isCurrentSongPosterVisible = useLatticeControlsStore(state => state.isCurrentSongPosterVisible);
     // 底部播放条的两套外观互斥：浮动胶囊（可拖动）或贴底的停靠栏，由外观设置决定。
-    const playerBarStyle = usePlayerChromeSettingsStore(state => state.playerBarStyle);
+    // 迷你档（窗口高度太矮）例外：这一档强制走停靠栏，浮动外观放不下。
+    const playerBarStyle = useEffectivePlayerBarStyle();
     // 主窗口按宽度在紧凑档和桌面档之间切换（progress-bar v3）。紧凑档里卡片收进胶囊左端，这里不再单独画它；
     // 拖卡片位置的时候例外（那是给宽屏用的位置，得让人看见卡片才能拖）。
     useBottomLayoutTracking();
     const isCompact = useBottomDockStore(state => state.layout === 'compact');
     const isPositioningCard = useNowPlayingCardLayoutStore(state => state.isPositioning);
+    // PC 端即使窗口缩到宽度紧凑范围也保持 layout=desktop（胶囊是原封不动的桌面宽屏档）；
+    // 这里只看窗口宽度，决定卡片要不要从原来的左下角挪到胶囊正上方。
+    const isPcWidthCompact = useMediaQuery(PC_CARD_ABOVE_BAR_WIDTH_QUERY);
+    const device = useDeviceSimulationStore(state => state.device);
+    const isPcSurface = isDesktopApp() || device === 'pc';
     const {
         searchOverlay,
         debugOverlay,
@@ -76,6 +89,12 @@ const AppOverlays: React.FC<AppOverlaysProps> = ({ model }) => {
         && (nowPlayingToast.mode === 'always' || nowPlayingToast.isNextUp === true || transitionCue !== null);
     const capsuleCarriesCard = isCompact && showsCapsule && !floatingControls?.hideControlBar
         && !(floatingControls?.isHidden && cardMustStay);
+    // 卡片贴胶囊正上只发生在「PC 桌面档胶囊 + 窗口宽度进紧凑范围 + 胶囊确实在场」。
+    // 移动端旧紧凑档仍由胶囊左端承载卡片，不走这一支；定位卡片时要让人看见原来的落点。
+    const pcCardAboveBar = !isCompact && isPcSurface && isPcWidthCompact
+        && playerBarStyle === 'floating' && showPlayerBar && showsCapsule
+        && !floatingControls?.hideControlBar && !floatingControls?.isHidden
+        && !isPositioningCard;
 
     return (
         <>
@@ -121,7 +140,9 @@ const AppOverlays: React.FC<AppOverlaysProps> = ({ model }) => {
 
             {/* 「正在播放」那块浮起来的卡片是浮动胶囊的伴生物：停靠栏自己就在屏幕底部把这首歌摆在明面上，
                 再弹一块是重复的，所以停靠样式下不画它。 */}
-            {nowPlayingToast && playerBarStyle === 'floating' && (!capsuleCarriesCard || isPositioningCard) && <NowPlayingToast {...nowPlayingToast} />}
+            {nowPlayingToast && playerBarStyle === 'floating' && (!capsuleCarriesCard || isPositioningCard) && (
+                <NowPlayingToast {...nowPlayingToast} aboveBar={pcCardAboveBar} />
+            )}
 
             {isOffsetTuningOpen && floatingControls && <OffsetTuningBar isDaylight={floatingControls.isDaylight} />}
 

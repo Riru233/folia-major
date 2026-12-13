@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
+    Clapperboard,
     Compass,
     Disc3,
     FolderOpen,
@@ -15,21 +16,17 @@ import {
     Theater,
 } from 'lucide-react';
 import { useGlass } from '@/shinoinject/useGlass';
-import SwitcherPill from '../../../../components/login/SwitcherPill';
-import type { LibraryAccountController } from '../../../core/account/account.contract';
 import { isChromiumRenderer } from '../../../../utils/platform';
 import type { LibraryHomeTabKey } from '../../../core/home/homeModel.contract';
 import type { LibraryHomeExtraTab } from '../../../core/suite/suite.contract';
 import { useNavTabThumb } from './useNavTabThumb';
-import { useNavLiquidBridge } from './useNavLiquidBridge';
-import { buildLiquidNecks } from './navLiquidNeck';
-import { usePlayerChromeSettingsStore } from '../../../../stores/usePlayerChromeSettingsStore';
+import { useEffectivePlayerBarStyle } from '../../../../hooks/useEffectivePlayerBarStyle';
 import { DOCKED_PLAYER_BAR_HEIGHT_PX } from '../../../../components/docked-player/DockedPlayerBar';
 
 // src/library/suites/grid/home/Grid3DNav.tsx
 // 浮层导航竖栏。整块结构照搬页头那排页签胶囊（Grid3D.tsx 里的 pill + 摇杆）：
 // 玻璃底色单独做一层绝对定位的兄弟、摇杆是 z-10 的透镜、页签文字 z-20 压在摇杆之上，
-// 摇杆里四层渐进模糊 + 一层色散，按住放大一倍、按速度形变——都是同一套 DOM 和同一组属性，
+// 摇杆里四层渐进模糊 + 一层色散，按住时宽高各放大 10px、按速度形变——都是同一套 DOM 和同一组属性，
 // 只把「横着排」换成「竖着排」，把色散与渐进模糊的 mask 从「四周一圈」换成「上下两端」。
 // 位置不写死：量页头设置按钮的盒子，挂在它下面 10px，窗口尺寸变化时重新量。
 
@@ -37,6 +34,10 @@ interface Grid3DNavProps {
     tabs: readonly { key: LibraryHomeTabKey; label: string; disabledReason?: string }[];
     activeTab: LibraryHomeTabKey;
     onSelectTab: (tab: LibraryHomeTabKey) => void;
+    /** 「在线音乐」入口点进去的页（宿主记住的在线页）；不传时取第一个可用的在线页。 */
+    onlineTarget?: LibraryHomeTabKey;
+    /** 「在线视频」入口点进去的页；不传时取第一个可用的视频页。 */
+    videoTarget?: LibraryHomeTabKey;
     extraTabs?: readonly LibraryHomeExtraTab[];
     stageEnabled?: boolean;
     stageIsActive?: boolean;
@@ -44,9 +45,7 @@ interface Grid3DNavProps {
     /** 队列拼贴：有可铺的墙时宿主传这个，按钮挂在竖栏下面。 */
     onOpenLattice?: () => void;
     showLattice?: boolean;
-    /** 平台切换 / 登录入口：同样挂在竖栏下面，排在队列拼贴之后。 */
-    account?: LibraryAccountController;
-    /** 设置入口：从页头搬进来，放在竖栏最上面一行。 */
+    /** 设置入口：占据竖栏最上面一行（原来的平台切换位）。 */
     onOpenSettings?: () => void;
     /** 有新版本时在设置钮右上角点一个强调色圆点（页头原先是一段文字，竖栏只有 40px 放不下）。 */
     updateAvailable?: boolean;
@@ -64,7 +63,33 @@ const COLUMN_TOP_PX = 40;
 /** 容器底边距：设置按钮钉在距窗口底部这个位置，与上方竖栏之间的间隔由窗口高度自动伸缩。 */
 const COLUMN_BOTTOM_PX = 24;
 
+/** 触屏长按展开时的尺寸（平时 → 展开）。只改宽高、圆角不动，所以形状不变、只是长开了。
+    容器左边缘是用固定定位钉住的，宽高都从左上角往右下长：看上去是从左侧放大，不是从中心撑开。 */
+const NAV_WIDTH_PX = 40;
+const NAV_WIDTH_MAGNIFIED_PX = 60;
+const TAB_SIZE_PX = 32;
+const TAB_WIDTH_MAGNIFIED_PX = 52;
+const TAB_HEIGHT_MAGNIFIED_PX = 54;
+const TAB_ICON_PX = 18;
+const TAB_ICON_MAGNIFIED_PX = 24;
+/** 展开 / 收起共用的一条时长与曲线：宽度、高度、图标、文字一起走，读起来是一个动作。 */
+const MAGNIFY_MS = 300;
+const MAGNIFY_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+/** 展开时整列再往右让 5px：栏是往右长的，让这一点位移把它和页头左边距错开，收起时回到原位。 */
+const MAGNIFY_SHIFT_PX = 5;
+
+/** 左侧栏只留一个在线入口：这四张页在竖栏里折叠成一项，二级页签仍按页切。 */
+const ONLINE_NAV_KEY = '__online__';
+const ONLINE_TAB_KEYS: ReadonlySet<string> = new Set(['playlist', 'radio', 'explore', 'albums']);
+/** 在线视频同理：四页折叠成一项，二级页签由页头胶囊画。 */
+const VIDEO_NAV_KEY = '__video__';
+const VIDEO_TAB_KEYS: ReadonlySet<string> = new Set(['videoRecommend', 'videoExplore', 'videoCategory', 'videoFavorites']);
+
 const TAB_ICONS: Record<string, React.ComponentType<{ size?: number; className?: string }>> = {
+    // Folia 组是聚合歌单（各音源 + 本地歌单并在一起），用「叠层」表示聚合。
+    folia: Layers,
+    [ONLINE_NAV_KEY]: ListMusic,
+    [VIDEO_NAV_KEY]: Clapperboard,
     playlist: ListMusic,
     radio: Radio,
     explore: Compass,
@@ -91,13 +116,18 @@ interface NavTabButtonProps {
     onClick: () => void;
     disabled?: boolean;
     dataStageActive?: string;
+    /** 触屏长按展开态：图标变大、标签从图标下面露出来。 */
+    magnified?: boolean;
+    /** 系统开了「减少动态效果」时把过渡关掉，尺寸直接跳到位。 */
+    reduceMotion?: boolean;
     /** 悬停 / 聚焦时把「标签 + 锚元素」报上去，由整根竖栏共用的一颗标签胶囊去显示。 */
     onHover?: (label: string, anchor: HTMLElement) => void;
     onHoverEnd?: () => void;
 }
 
-// 一项：只有图标；标签由整根竖栏共用的一颗胶囊统一显示（见 Grid3DNav 里那颗）。
-// 不给每项各挂一颗：每颗都要 data-glass，等于常驻七份 backdrop-filter，滚动时最费的那部分。
+// 一项：平时只有图标；触屏长按展开后图标变大、下面露出文字（这时候没有悬停，标签只能直接摆在项里）。
+// 鼠标那套悬停标签仍然由整根竖栏共用的一颗胶囊显示——每项各挂一颗要常驻七份 backdrop-filter。
+// 放大只改 width / height：圆角、玻璃、阴影都不动，所以是从左上角往外长，不是整体 scale 出来的。
 const NavTabButton: React.FC<NavTabButtonProps> = ({
     label,
     title,
@@ -107,6 +137,8 @@ const NavTabButton: React.FC<NavTabButtonProps> = ({
     onClick,
     disabled,
     dataStageActive,
+    magnified = false,
+    reduceMotion = false,
     onHover,
     onHoverEnd,
 }) => (
@@ -114,19 +146,58 @@ const NavTabButton: React.FC<NavTabButtonProps> = ({
         type="button"
         data-home-tab
         data-stage-active={dataStageActive}
+        data-magnified={magnified ? 'true' : undefined}
         disabled={disabled}
         title={title}
         aria-label={title}
         aria-current={active ? 'page' : undefined}
         onClick={onClick}
-        onPointerEnter={onHover ? event => onHover(label, event.currentTarget) : undefined}
+        onPointerEnter={onHover
+            ? event => {
+                // 触屏没有悬停：手指按下也会派发 pointerenter，不挡掉的话长按展开时旁边还会多弹一颗胶囊。
+                if (event.pointerType === 'mouse') onHover(label, event.currentTarget);
+            }
+            : undefined}
         onPointerLeave={onHoverEnd}
         onFocus={onHover ? event => onHover(label, event.currentTarget) : undefined}
         onBlur={onHoverEnd}
-        className="group relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-35"
-        style={{ color: highlighted ? 'var(--text-accent)' : 'var(--text-primary)' }}
+        className="group relative flex shrink-0 flex-col items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-35"
+        style={{
+            color: highlighted ? 'var(--text-accent)' : 'var(--text-primary)',
+            width: magnified ? TAB_WIDTH_MAGNIFIED_PX : TAB_SIZE_PX,
+            height: magnified ? TAB_HEIGHT_MAGNIFIED_PX : TAB_SIZE_PX,
+            transition: reduceMotion
+                ? undefined
+                : `width ${MAGNIFY_MS}ms ${MAGNIFY_EASE}, height ${MAGNIFY_MS}ms ${MAGNIFY_EASE}, color 300ms ease-out`,
+        }}
     >
-        {icon}
+        {/* 图标按宽高长：外层盒子的尺寸走过渡，里面的 svg 撑满，所以放大是连续的、不是换一档尺寸。 */}
+        <span
+            className="relative z-20 flex shrink-0 items-center justify-center [&>svg]:h-full [&>svg]:w-full"
+            style={{
+                width: magnified ? TAB_ICON_MAGNIFIED_PX : TAB_ICON_PX,
+                height: magnified ? TAB_ICON_MAGNIFIED_PX : TAB_ICON_PX,
+                transition: reduceMotion ? undefined : `width ${MAGNIFY_MS}ms ${MAGNIFY_EASE}, height ${MAGNIFY_MS}ms ${MAGNIFY_EASE}`,
+            }}
+        >
+            {icon}
+        </span>
+        {/* 标签：平时压成 0 高、透明；展开态从图标下面长出来。整根竖栏里的项一高，下面的项自然被挤下去。 */}
+        <span
+            aria-hidden="true"
+            className="pointer-events-none relative z-20 max-w-full overflow-hidden whitespace-nowrap text-[10px] font-medium leading-[12px]"
+            style={{
+                maxHeight: magnified ? 12 : 0,
+                marginTop: magnified ? 3 : 0,
+                opacity: magnified ? 1 : 0,
+                textOverflow: 'ellipsis',
+                transition: reduceMotion
+                    ? undefined
+                    : `max-height ${MAGNIFY_MS}ms ${MAGNIFY_EASE}, margin-top ${MAGNIFY_MS}ms ${MAGNIFY_EASE}, opacity ${magnified ? 220 : 120}ms ease-out`,
+            }}
+        >
+            {label}
+        </span>
     </button>
 );
 
@@ -134,13 +205,14 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     tabs,
     activeTab,
     onSelectTab,
+    onlineTarget,
+    videoTarget,
     extraTabs,
     stageEnabled,
     stageIsActive,
     onOpenStagePlayer,
     onOpenLattice,
     showLattice,
-    account,
     onOpenSettings,
     updateAvailable = false,
     isDaylight = false,
@@ -151,22 +223,82 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     useGlass();
 
     // 停靠样式下窗口底边被那条播放栏占掉 94px：设置按钮得整条让上去，否则会被压在栏下面。
-    const playerBarStyle = usePlayerChromeSettingsStore(state => state.playerBarStyle);
+    // 迷你档强制停靠，所以取实际生效的外观，而不是设置里存的那一项。
+    const playerBarStyle = useEffectivePlayerBarStyle();
     const columnBottomPx = COLUMN_BOTTOM_PX + (playerBarStyle === 'docked' ? DOCKED_PLAYER_BAR_HEIGHT_PX - 40 : 0);
 
-    // 摇杆需要的项与页头那排完全一致：不可用的页签带 disabled，拖动吸附时跳过它们。
+    // 左侧栏一页一项太碎：歌单 / 推荐 / 探索 / 专辑折叠成一项「在线音乐」，占第一个在线页的位置。
+    // 二级页签（小胶囊）不受影响，照旧按页切；竖栏这里连摇杆的落点一起少四格。
+    const navTabs = React.useMemo<readonly { key: string; label: string; disabledReason?: string }[]>(() => {
+        // 两组折叠规则相同：在原列表第一次出现的位置放一项，同组其余页省略。
+        const collapse = (keys: ReadonlySet<string>, navKey: string, label: string) => {
+            const index = tabs.findIndex(tab => keys.has(tab.key));
+            if (index < 0) return null;
+            const members = tabs.filter(tab => keys.has(tab.key));
+            const landing = members.find(tab => !tab.disabledReason) ?? members[0];
+            return {
+                index,
+                item: {
+                    key: navKey,
+                    label,
+                    ...(landing.disabledReason ? { disabledReason: landing.disabledReason } : {}),
+                },
+            };
+        };
+        const merged = [
+            collapse(ONLINE_TAB_KEYS, ONLINE_NAV_KEY, t('home.onlineMusic')),
+            collapse(VIDEO_TAB_KEYS, VIDEO_NAV_KEY, t('home.videoGroup')),
+        ].filter((group): group is { index: number; item: { key: string; label: string; disabledReason?: string } } => Boolean(group));
+        if (merged.length === 0) return tabs;
+        const byIndex = new Map(merged.map(group => [group.index, group.item]));
+        return tabs.flatMap((tab, index) => {
+            if (ONLINE_TAB_KEYS.has(tab.key) || VIDEO_TAB_KEYS.has(tab.key)) {
+                const item = byIndex.get(index);
+                return item ? [item] : [];
+            }
+            return [tab];
+        });
+    }, [tabs, t]);
+
+    // 竖栏的落点：在线那一项交给宿主记住的在线页（group.target），其余按 key 原样切。
+    const activateNavItem = (key: string) => {
+        if (key === '__stage__') {
+            onOpenStagePlayer?.();
+            return;
+        }
+        if (key === ONLINE_NAV_KEY) {
+            const target = onlineTarget ?? tabs.find(tab => ONLINE_TAB_KEYS.has(tab.key) && !tab.disabledReason)?.key;
+            if (target) onSelectTab(target);
+            return;
+        }
+        if (key === VIDEO_NAV_KEY) {
+            const target = videoTarget ?? tabs.find(tab => VIDEO_TAB_KEYS.has(tab.key) && !tab.disabledReason)?.key;
+            if (target) onSelectTab(target);
+            return;
+        }
+        const extra = extraTabs?.find(tab => tab.id === key);
+        if (extra) {
+            extra.select();
+            return;
+        }
+        onSelectTab(key as LibraryHomeTabKey);
+    };
+
+    // 摇杆需要的项与竖栏显示的项一致：不可用的页签带 disabled，拖动吸附时跳过它们。
     const thumbItems = React.useMemo(
         () => [
-            ...tabs.map(tab => ({ key: tab.key, disabled: Boolean(tab.disabledReason) })),
+            ...navTabs.map(tab => ({ key: tab.key, disabled: Boolean(tab.disabledReason) })),
             ...(extraTabs ?? []).map(tab => ({ key: tab.id, disabled: false })),
             ...(stageEnabled ? [{ key: '__stage__', disabled: false }] : []),
         ],
-        [tabs, extraTabs, stageEnabled],
+        [navTabs, extraTabs, stageEnabled],
     );
 
     const trackRef = useRef<HTMLDivElement>(null);
+    const reduceMotion = Boolean(useReducedMotion());
     const {
         thumbDragging,
+        thumbMagnified,
         thumbCovered,
         thumbBoxLeft,
         thumbBoxTop,
@@ -177,21 +309,48 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     } = useNavTabThumb({
         trackRef,
         items: thumbItems,
-        activeKey: stageIsActive ? '__stage__' : (extraTabs?.find(tab => tab.active)?.id ?? activeTab),
-        onActivate: key => {
-            if (key === '__stage__') {
-                onOpenStagePlayer?.();
-                return;
-            }
-            const extra = extraTabs?.find(tab => tab.id === key);
-            if (extra) {
-                extra.select();
-                return;
-            }
-            onSelectTab(key as LibraryHomeTabKey);
-        },
+        activeKey: stageIsActive ? '__stage__' : (extraTabs?.find(tab => tab.active)?.id
+            ?? (ONLINE_TAB_KEYS.has(activeTab) ? ONLINE_NAV_KEY : VIDEO_TAB_KEYS.has(activeTab) ? VIDEO_NAV_KEY : activeTab)),
+        onActivate: activateNavItem,
         axis: 'y',
     });
+
+    // 摇杆的显隐：按下立刻出现，松手不是「啪」地消失，而是原地缩小、淡掉，收完才卸载那一块
+    // （display: none 之后四层渐进模糊与色散滤镜整块不参与合成，空闲时照旧一点 GPU 都不占）。
+    // 收的动画走 motion 的 scale / opacity，位置仍由 style 的 left / top 直接给，两者不打架。
+    const thumbActive = thumbDragging && thumbReady;
+    const [thumbDismissed, setThumbDismissed] = useState(true);
+    React.useEffect(() => {
+        if (thumbActive) setThumbDismissed(false);
+    }, [thumbActive]);
+
+    // 摇杆盒子的尺寸逐帧在变（长按展开、按住放大都是弹簧驱动 width / height），但 Chromium 不会跟着
+    // 逐帧重跑 backdrop-filter: url(#…) 的滤镜链——缓存的那份要等盒子停下来那一帧才刷新，表现就是
+    // 展开的整个过程里色散还是旧的，动画一结束它才「跳」一下。
+    // 这里在盒子变形的那几百毫秒里逐帧把 filter 字符串在两种等价写法之间换一下：字符串一换，滤镜链
+    // 就得重建，色散才会跟着盒子走。blur(0px) 只是让写法不同，观感不变。平时摇杆是 display: none，
+    // 这段一帧都不跑。
+    const dispersionLayerRef = useRef<HTMLDivElement>(null);
+    React.useEffect(() => {
+        if (reduceMotion) return;
+        const layer = dispersionLayerRef.current;
+        if (!layer || !isChromiumRenderer()) return;
+        let frame = 0;
+        let alternate = false;
+        const deadline = performance.now() + 520;
+        const tick = (now: number) => {
+            alternate = !alternate;
+            layer.style.backdropFilter = alternate
+                ? `url(#${NAV_DISPERSION_FILTER_ID})`
+                : `blur(0px) url(#${NAV_DISPERSION_FILTER_ID})`;
+            if (now < deadline) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+        return () => {
+            cancelAnimationFrame(frame);
+            layer.style.backdropFilter = `url(#${NAV_DISPERSION_FILTER_ID})`;
+        };
+    }, [thumbMagnified, thumbDragging, reduceMotion]);
 
     // 高亮跟着摇杆走：放大后的透镜盖住哪几格就亮哪几格，没被盖住的（包括原来选中的那一项）都不亮。
     // 松手后这份集合会钉在落点上，直到页签真的切过去才交还给「选中项」——所以不会先亮回原地。
@@ -199,14 +358,12 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     const coveredSet = React.useMemo(() => new Set(thumbCovered), [thumbCovered]);
     const highlightByThumb = thumbCovered.length > 0;
     const lit = (index: number, active: boolean) => (highlightByThumb ? coveredSet.has(index) : active);
-    const extraOffset = tabs.length;
+    const extraOffset = navTabs.length;
     const stageIndex = extraOffset + (extraTabs?.length ?? 0);
 
     // 与页头那颗玻璃同一套底色、描边与阴影。
     const glassStyle: React.CSSProperties = {
         backgroundColor: isDaylight ? 'rgba(215,215,215,0.42)' : 'rgba(40, 40, 40, 0.42)',
-        borderTop: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
-        borderBottom: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
         outline: '1px solid rgba(35,35,35,0.3)',
         boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
     };
@@ -214,8 +371,6 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     // 所以底色留得透一点让背面透上来，边框与投影自己给，和页头那几颗玻璃观感一致。
     const tooltipStyle: React.CSSProperties = {
         backgroundColor: isDaylight ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)',
-        borderTop: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
-        borderBottom: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
         outline: '1px solid rgba(35,35,35,0.3)',
         boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
         color: isDaylight ? '#111' : '#fff',
@@ -240,65 +395,68 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
         setHovered({ label, top: anchorRect.top - wrapperRect.top + anchorRect.height / 2 });
     }, []);
     const clearHover = React.useCallback(() => setHovered(null), []);
-
-    // 液态粘连：量栏里每颗带 data-glass-jelly 的按钮，相邻两颗之间算出一条液桥（见 navLiquidNeck.ts）。
-    const bridge = useNavLiquidBridge(wrapperRef);
-    const necks = buildLiquidNecks(bridge.shapes);
-    // 液桥的底色比按钮本身浓一点：那颗 0 8px 16px 的投影正好盖住缝隙，同一档透明度会被阴影
-    // 吃掉大半，看起来像一道影子而不是连着的一块玻璃。
-    const bridgeStyle: React.CSSProperties = {
-        backgroundColor: isDaylight ? 'rgba(215,215,215,0.56)' : 'rgba(40,40,40,0.56)',
-        // 一道极淡的高光，让细颈自己有一点玻璃的厚度，而不是纯色填充。
-        backgroundImage: isDaylight
-            ? 'linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0) 45%)'
-            : 'linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0) 45%)',
-    };
+    // 悬停标签只认鼠标：触屏按下也会派发 pointerenter，手指一碰就弹胶囊，展开态下还会跟项里的文字重样。
+    const hoverProps = (label: string) => ({
+        onPointerEnter: (event: React.PointerEvent<HTMLElement>) => {
+            if (event.pointerType === 'mouse') handleHover(label, event.currentTarget);
+        },
+        onPointerLeave: clearHover,
+        onFocus: (event: React.FocusEvent<HTMLElement>) => handleHover(label, event.currentTarget),
+        onBlur: clearHover,
+    });
 
     return (
         <div
             // 层级：压在页头（z-20）之上、GridMap（z-[110]）与底部播放胶囊（z-60）之下。
             // 高度撑满可视区：设置按钮用 mt-auto 钉到底部，中间那段间隔随窗口高度自己伸缩。
             className={`pointer-events-none fixed z-30 flex flex-col ${className}`}
-            style={{ left: COLUMN_LEFT_PX, top: COLUMN_TOP_PX, bottom: columnBottomPx }}
+            style={{
+                // 展开时整列往右让 5px（连同下面那颗设置钮一起），收起回到页头左边距。
+                left: COLUMN_LEFT_PX + (thumbMagnified ? MAGNIFY_SHIFT_PX : 0),
+                top: COLUMN_TOP_PX,
+                bottom: columnBottomPx,
+                transition: reduceMotion ? undefined : `left ${MAGNIFY_MS}ms ${MAGNIFY_EASE}`,
+            }}
             data-testid="grid3d-nav"
         >
             <div ref={wrapperRef} className="relative flex flex-1 flex-col items-start gap-2">
-                {/* 液态粘连：栏里这几颗按钮（头像、竖栏、队列拼贴、设置）两两相邻时，缝里长出一条液桥。
-                    形状是「与上下两个圆头都相切的内凹圆弧」（见 navLiquidNeck.ts），左右两侧半径略有差别，
-                    所以脖子不是一条对称的沙漏。液桥本身挂 data-glass，和按钮同一套背景模糊 + 折射，
-                    中间那段是真的液态玻璃，不是一块平涂；用 clip-path 裁形（mask 会让 backdrop-filter 整体失效）。
-                    元素排在按钮之前：探进按钮里的那两截被按钮自己的玻璃盖住，接缝不露线。 */}
-                {necks.map((neck, index) => (
-                    <div
-                        key={`nav-neck-${index}`}
-                        aria-hidden="true"
+                {/* 设置：占竖栏最上面那一行（原来的平台切换位）。尺寸与竖栏同宽（40），圆角拉满；
+                    有新版本时右上角点一个强调色圆点。平台切换已挪回页头搜索栏左边（只在线音乐时显示）。 */}
+                {onOpenSettings && (
+                    <button
+                        type="button"
                         data-glass
-                        data-testid="grid3d-nav-bridge"
-                        className="pointer-events-none absolute"
-                        style={{
-                            left: neck.left,
-                            top: neck.top,
-                            width: neck.width,
-                            height: neck.height,
-                            ...bridgeStyle,
-                            clipPath: `path('${neck.path}')`,
-                            WebkitClipPath: `path('${neck.path}')`,
-                        }}
-                    />
-                ))}
-
-                {/* 平台切换（没人登录时就是登录入口）：浮动容器里排第一颗，设置按钮与它换了位置。
-                    header 档就是页头那颗圆钮本身，尺寸 38，与竖栏 40 并排看着齐。 */}
-                {account && (
-                    <div className="pointer-events-auto flex w-10 justify-center" data-testid="grid3d-nav-account">
-                        <SwitcherPill variant="header" account={account} />
-                    </div>
+                        data-glass-jelly
+                        data-glass-light
+                        data-grid3d-settings
+                        data-glass-bend="5"
+                        onClick={onOpenSettings}
+                        title={t('ui.options')}
+                        aria-label={t('ui.options')}
+                        {...hoverProps(t('ui.options'))}
+                        className="pointer-events-auto relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors duration-300"
+                        style={glassStyle}
+                    >
+                        <Settings size={18} style={{ color: 'var(--text-primary)' }} />
+                        {updateAvailable && (
+                            <span
+                                aria-hidden="true"
+                                className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full"
+                                style={{ backgroundColor: 'var(--text-accent)' }}
+                            />
+                        )}
+                    </button>
                 )}
 
                 <div
                     aria-label={t('home.navMenu')}
                     role="navigation"
-                    className="pointer-events-auto relative flex w-10 flex-col rounded-[20px]"
+                    data-magnified={thumbMagnified ? 'true' : undefined}
+                    className="pointer-events-auto relative flex select-none flex-col rounded-[20px] [-webkit-touch-callout:none]"
+                    style={{
+                        width: thumbMagnified ? NAV_WIDTH_MAGNIFIED_PX : NAV_WIDTH_PX,
+                        transition: reduceMotion ? undefined : `width ${MAGNIFY_MS}ms ${MAGNIFY_EASE}`,
+                    }}
                 >
                     {/* 玻璃底色：与摇杆、页签同为兄弟层级（页头那颗胶囊也是这么分的）。 */}
                     <div
@@ -355,37 +513,52 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                     <motion.div
                         aria-hidden="true"
                         data-testid="grid3d-nav-thumb"
-                        className={`absolute rounded-full shadow-sm pointer-events-none transition-[background-color,box-shadow,opacity] duration-200 ease-out outline outline-1 outline-[rgba(35,35,35,0.3)] ${thumbDragging ? 'z-[60] bg-transparent' : 'z-10 bg-[var(--text-accent)]/40 shadow-[0px_8px_16px_rgba(40,40,40,0.2)]'}`}
+                        className={`absolute rounded-full shadow-sm pointer-events-none transition-[background-color,box-shadow] duration-200 ease-out outline outline-1 outline-[rgba(35,35,35,0.3)] ${thumbDragging ? 'z-[60] bg-transparent' : 'z-10 bg-[var(--text-accent)]/40 shadow-[0px_8px_16px_rgba(40,40,40,0.2)]'}`}
                         style={{
                             left: thumbBoxLeft,
                             top: thumbBoxTop,
                             width: thumbBoxWidth,
                             height: thumbBoxHeight,
-                            borderTop: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
-                            borderBottom: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
                             pointerEvents: 'none',
                             // 不按就不画：display: none 让这四层渐进模糊 + 色散滤镜整块不参与合成，
                             // 空闲时一点 GPU 都不占（只写 opacity: 0 的话 backdrop-filter 仍然要算）。
                             // 按下（含纯点击）立刻回到正常显示，液态玻璃就在这一刻出现。
-                            display: thumbDragging && thumbReady ? undefined : 'none',
+                            // 松手后先留着这一块把收缩动画走完，收完（onAnimationComplete）才置 none。
+                            // 长按展开时照旧显示：摇杆跟着整栏重排重新落位、盒子换成展开后的尺寸，
+                            // 所以透镜会跟着栏一起长大，仍压在手指那一格上。
+                            display: thumbActive || !thumbDismissed ? undefined : 'none',
                             boxShadow: thumbDragging ? '0 0 20px #0006' : '',
+                        }}
+                        animate={{
+                            // 出现是长回原尺寸，消失是缩回选中那一格的中间再淡掉——像透镜收进玻璃里。
+                            scale: thumbActive ? 1 : 0.88,
+                            opacity: thumbActive ? 1 : 0,
+                        }}
+                        transition={reduceMotion ? { duration: 0 } : {
+                            scale: { type: 'spring', stiffness: 420, damping: 34, mass: 0.8 },
+                            opacity: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+                        }}
+                        onAnimationComplete={() => {
+                            // 只收「松手后缩完」这一次；按下时的展开动画结束时什么都不做。
+                            if (!thumbActive) setThumbDismissed(true);
                         }}
                     >
                         {/* 摇杆自身的流体玻璃：参数与页头那颗一字不差。 */}
                         <div
                             data-glass
                             data-glass-len="0.95"
-                            data-glass-strength="10"
+                            data-glass-strength="2.5"
                             data-glass-blur="0"
-                            data-glass-bend="80"
-                            data-glass-gamma="15"
-                            data-glass-sat="1.2"
+                            data-glass-bend="7"
+                            data-glass-gamma="20"
+                            data-glass-sat="3"
                             className="rounded-full relative top-0 left-0"
                             style={{ width: '100%', height: '100%' }}
                         />
 
-                        {/* 色散：只留上下两端那一圈，铺满整块会把文字染出彩边。 */}
+                        {/* 色散：只留上下两端那一圈，铺满整块会把文字染出彩边。ref 用于展开时逐帧刷新滤镜链。 */}
                         <div
+                            ref={dispersionLayerRef}
                             className="rounded-full relative top-[-100%] left-0"
                             style={{
                                 ...frostFadeStyle,
@@ -433,14 +606,19 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                         />
                     </motion.div>
 
-                    {/* 页签轨道：竖排。滚动挂在这里，摇杆的滚动补偿才量得到。 */}
+                    {/* 页签轨道：竖排。滚动挂在这里，摇杆的滚动补偿才量得到。
+                    长按是这排页签自己的手势，别让系统在上面弹「复制 / 在浏览器里打开」那套菜单。 */}
                     <div
                         ref={trackRef}
                         {...thumbHandlers}
+                        onContextMenu={event => event.preventDefault()}
                         className="relative flex flex-col items-stretch gap-[7px] p-1 cursor-grab active:cursor-grabbing touch-none"
                     >
-                        {tabs.map((tab, index) => {
-                            const active = !stageIsActive && !extraTabs?.some(item => item.active) && activeTab === tab.key;
+                        {navTabs.map((tab, index) => {
+                            const active = !stageIsActive && !extraTabs?.some(item => item.active)
+                                && (tab.key === ONLINE_NAV_KEY ? ONLINE_TAB_KEYS.has(activeTab)
+                                    : tab.key === VIDEO_NAV_KEY ? VIDEO_TAB_KEYS.has(activeTab)
+                                        : activeTab === tab.key);
                             return (
                                 <NavTabButton
                                     key={tab.key}
@@ -450,7 +628,9 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                                     highlighted={lit(index, active)}
                                     disabled={Boolean(tab.disabledReason)}
                                     icon={<TabIcon tabKey={tab.key} />}
-                                    onClick={() => onSelectTab(tab.key)}
+                                    magnified={thumbMagnified}
+                                    reduceMotion={reduceMotion}
+                                    onClick={() => activateNavItem(tab.key)}
                                     onHover={handleHover}
                                     onHoverEnd={clearHover}
                                 />
@@ -465,6 +645,8 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                                 active={tab.active}
                                 highlighted={lit(extraOffset + index, tab.active)}
                                 icon={<Layers size={18} className="relative z-20 shrink-0" />}
+                                magnified={thumbMagnified}
+                                reduceMotion={reduceMotion}
                                 onClick={tab.select}
                                 onHover={handleHover}
                                 onHoverEnd={clearHover}
@@ -478,6 +660,8 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                                 active={Boolean(stageIsActive)}
                                 highlighted={lit(stageIndex, Boolean(stageIsActive))}
                                 icon={<Theater size={18} className="relative z-20 shrink-0" />}
+                                magnified={thumbMagnified}
+                                reduceMotion={reduceMotion}
                                 onClick={() => onOpenStagePlayer?.()}
                                 onHover={handleHover}
                                 onHoverEnd={clearHover}
@@ -496,56 +680,16 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                         data-glass-jelly
                         data-glass-light
                         data-testid="home-lattice-pill"
+                        data-glass-bend="5"
                         onClick={onOpenLattice}
                         title={t('home.lattice')}
                         aria-label={t('home.lattice')}
-                        onPointerEnter={event => handleHover(t('home.lattice'), event.currentTarget)}
-                        onPointerLeave={clearHover}
-                        onFocus={event => handleHover(t('home.lattice'), event.currentTarget)}
-                        onBlur={clearHover}
+                        {...hoverProps(t('home.lattice'))}
                         className="group pointer-events-auto relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors duration-300"
                         style={glassStyle}
                     >
                         <LayoutDashboard size={18} style={{ color: 'var(--text-primary)' }} />
                     </button>
-                )}
-
-                {/* 设置：原来页头左侧那颗，搬进这个浮动容器里、钉在最底部（mt-auto 把间隔全吃掉）。
-                    尺寸与队列拼贴、竖栏同宽（40），圆角拉满；有新版本时右上角点一个强调色圆点。
-                    外层 layout + spring：窗口高度变化时它不是瞬间跳过去，而是带一点回弹滑到新位置；
-                    layout 只能挂在外层——里面那颗带 data-glass-jelly，transform 归果冻形变用。 */}
-                {onOpenSettings && (
-                    <motion.div
-                        layout
-                        transition={{ type: 'spring', stiffness: 260, damping: 26, mass: 0.9 }}
-                        className="pointer-events-auto mt-auto"
-                    >
-                        <button
-                            type="button"
-                            data-glass
-                            data-glass-jelly
-                            data-glass-light
-                            data-grid3d-settings
-                            onClick={onOpenSettings}
-                            title={t('ui.options')}
-                            aria-label={t('ui.options')}
-                            onPointerEnter={event => handleHover(t('ui.options'), event.currentTarget)}
-                            onPointerLeave={clearHover}
-                            onFocus={event => handleHover(t('ui.options'), event.currentTarget)}
-                            onBlur={clearHover}
-                            className="relative flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-300"
-                            style={glassStyle}
-                        >
-                            <Settings size={18} style={{ color: 'var(--text-primary)' }} />
-                            {updateAvailable && (
-                                <span
-                                    aria-hidden="true"
-                                    className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full"
-                                    style={{ backgroundColor: 'var(--text-accent)' }}
-                                />
-                            )}
-                        </button>
-                    </motion.div>
                 )}
 
                 {/* 共用的悬停标签：常驻一份（一份 data-glass），只是没悬停时不可见。
@@ -557,8 +701,9 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                     style={{
                         ...tooltipStyle,
                         top: hovered?.top ?? 0,
-                        opacity: hovered ? 1 : 0,
-                        visibility: hovered ? 'visible' : 'hidden',
+                        // 展开态每项下面已经有文字了，这颗浮出的胶囊就收起来。
+                        opacity: hovered && !thumbMagnified ? 1 : 0,
+                        visibility: hovered && !thumbMagnified ? 'visible' : 'hidden',
                     }}
                 >
                     {hovered?.label ?? ''}

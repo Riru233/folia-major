@@ -57,13 +57,18 @@ export const SlideActionButton: React.FC<SlideActionButtonProps> = ({
     const trackEndIconRef = useRef<HTMLDivElement>(null);
     const trackFillRef = useRef<HTMLDivElement>(null);
     const supportsHover = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    /**
+     * 右边距在任何宽度上都是同一个（非紧凑档的那一个）：常态和滑轨露出来时都不横移。
+     * 原来 md 以下会把容器往右推半个身位（`translate-x-1/2` = 24），把设计里的右边距整个吃掉——
+     * 767 / 690 / 600 三个宽度上网格那颗探出窗口 8px、墙面那颗贴到窗口边，宽屏却各是 16 / 24，
+     * 一改窗口宽度右边就跳一下。现在只留缩放，原点都放在右边，右边缘不动：挂到胶囊上（docked）
+     * 缩成 40，宽屏悬停浮起 1.05。
+     */
     const motionClass = docked
-        ? 'translate-x-0 opacity-100 scale-[0.8333] origin-right'
-        : showGuideLine || isDragging
-            ? 'translate-x-0 opacity-100'
-            : supportsHover
-                ? 'translate-x-1/2 opacity-60 group-hover:translate-x-0 group-hover:opacity-100 md:translate-x-0 md:opacity-100 md:hover:scale-105'
-                : 'translate-x-1/2 opacity-60';
+        ? 'scale-[0.8333] origin-right'
+        : supportsHover
+            ? 'md:hover:scale-105 origin-right'
+            : '';
 
   const setDestinationFeedback = (progress: number) => {
     const icon = trackEndIconRef.current;
@@ -225,6 +230,7 @@ export const SlideActionButton: React.FC<SlideActionButtonProps> = ({
       <button
         data-glass
         data-glass-jelly data-glass-light
+        data-glass-bend="5"
         ref={buttonRef}
         type="button"
         disabled={disabled}
@@ -280,15 +286,9 @@ export const SlideActionButton: React.FC<SlideActionButtonProps> = ({
           backgroundColor: isDaylight
             ? "rgba(255,255,255,0.4)"
             : "rgba(0,0,0,0.4)",
-          borderTop: isDaylight
-            ? "1px solid #fff6"
-            : "1px solid #fff5",
-          borderBottom: isDaylight
-            ? "1px solid #fff6"
-            : "1px solid #fff5",
           outline: "1px solid rgba(35,35,35,0.3)",
         }}
-        className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg transform absolute right-0 top-0 z-10 disabled:opacity-40 disabled:cursor-default ${isDaylight ? "bg-white/70 text-zinc-900" : "bg-black/40 text-white"}`}
+        className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg transform absolute right-0 top-0 z-10 disabled:opacity-40 disabled:cursor-default ${isDaylight ? "bg-white/70 text-zinc-900" : "bg-black/40 text-white"}  [@media(max-height:600px)]:hidden`}
         title={title}
         aria-label={title}
       >

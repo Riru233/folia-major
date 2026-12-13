@@ -1,5 +1,5 @@
 import type { StoredTuning } from '../tuningDefinition';
-import { getVisualizerTuning } from '../tuningRegistry';
+import { getStoredVisualizerTunings, getVisualizerTuning } from '../tuningRegistry';
 
 // src/components/visualizer/window/tuningDraft.ts
 // The lyric style window's drafts, for every tuning it edits (a lyric style's, a background's),
@@ -28,12 +28,23 @@ export const draftTarget = (key: string, tuning: StoredTuning, settings: Fields)
     reset: settings[tuning.settingsResetterKey] as DraftTarget['reset'],
 });
 
-/** A lyric style's stored tuning; none for a style that declares no storage (a mod's style keeps its own settings). */
+/**
+ * A lyric style's stored tuning; none for a style that declares no storage at all (a mod's style
+ * keeps its own settings).
+ *
+ * A style may share another's storage: it names the same settings key and setter and keeps no
+ * storage of its own (the 流光/琉璃 split once worked this way before it became one style's
+ * material option). A style without storage of its own takes the declaration that holds the same
+ * settings key — otherwise the window would find no target here and hand the panel a `change` that
+ * does nothing, leaving every slider in it stuck.
+ */
 export const styleDraftTarget = (mode: string, settings: Fields): DraftTarget | null => {
     const tuning = getVisualizerTuning(mode);
-    return tuning?.storage && tuning.settingsResetterKey
-        ? draftTarget(`style:${mode}`, tuning as StoredTuning, settings)
-        : null;
+    if (!tuning) return null;
+    const stored = tuning.storage && tuning.settingsResetterKey
+        ? tuning as StoredTuning
+        : getStoredVisualizerTunings().find(entry => entry.settingsKey === tuning.settingsKey);
+    return stored ? draftTarget(`style:${mode}`, stored, settings) : null;
 };
 
 /** What the window shows for one tuning instead of what is saved. */

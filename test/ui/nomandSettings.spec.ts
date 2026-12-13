@@ -13,7 +13,7 @@ test('switches Nomand Paper effects and exposes matching tuning controls', async
         localStorage.setItem('static_mode', 'true');
         localStorage.setItem('folia_last_seen_ponder_onboarding_version', version);
     }, APP_VERSION);
-    await page.route('**/__mock_netease__/**', async (route) => {
+    await page.route('**/__mock_kugou__/**', async (route) => {
         await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
     });
     await page.goto('/');
@@ -52,8 +52,24 @@ test('switches Nomand Paper effects and exposes matching tuning controls', async
     await expect(page.getByRole('slider', { name: 'Color Dispersion' })).toBeVisible();
     await expect(page.getByRole('slider', { name: 'Dot Size' })).toHaveCount(0);
 
+    await page.getByRole('radio', { name: 'ASCII', exact: true }).click();
+    await expect(page.getByRole('slider', { name: 'Glyph Size' })).toBeVisible();
+    await expect(page.getByRole('slider', { name: 'Sway' })).toBeVisible();
+    // The picture's own colours are on by default, which leaves nothing to invert.
+    await expect(page.getByText('Invert Image Luminance', { exact: true })).toHaveCount(0);
+    await page.getByRole('switch', { name: 'Keep Original Image Colors', exact: true }).click();
+    await expect(page.getByText('Invert Image Luminance', { exact: true })).toBeVisible();
+    await expect(page.getByRole('slider', { name: 'Color Spread' })).toHaveCount(0);
+
     await page.getByRole('radio', { name: 'Dithering', exact: true }).click();
     await expect(page.getByRole('button', { name: '2x2', exact: true })).toBeVisible();
     await expect(page.getByRole('slider', { name: 'Grid Size' })).toBeVisible();
     await expect(page.getByRole('slider', { name: 'Color Steps' })).toBeVisible();
+
+    // 并入漫游的「透明」：原图直接铺满，没有叠色设置，也没有任何 shader 的调节项。
+    await page.getByRole('radio', { name: 'Transparent', exact: true }).click();
+    await expect(page.getByText('Readability Overlay', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('slider', { name: 'Overlay Opacity' })).toHaveCount(0);
+    await expect(page.getByRole('slider', { name: 'Grid Size' })).toHaveCount(0);
+    await expect(page.getByRole('slider', { name: 'Color Steps' })).toHaveCount(0);
 });

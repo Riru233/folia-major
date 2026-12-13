@@ -58,8 +58,6 @@ export const HomeSearchHistory: React.FC<HomeSearchHistoryProps> = ({
             className={`max-w-[calc(100vw-2rem)] rounded-2xl border-none p-3 ${stretch ? 'w-full' : 'w-72'} ${surface} ${className}`}
             style={{
                 backgroundColor: isDaylight ? 'rgba(215,215,215,0.42)' : 'rgba(40, 40, 40, 0.42)',
-                borderTop: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
-                borderBottom: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
                 outline: '1px solid rgba(35,35,35,0.3)',
                 boxShadow: '2px 2px 8px 2px rgba(40,40,40,0.4)',
             }}

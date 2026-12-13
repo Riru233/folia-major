@@ -8,6 +8,7 @@ import {
     resolvePlayerBottomBarMaxOffset,
     resolvePlayerBottomComponentBottomPx,
     resolveBottomLayout,
+    resolveMiniLayout,
     resolvePlayerSubtitleBottomFromPresence,
     resolveUnscaledSubtitleBarOffset,
 } from '../../../src/utils/playerBottomBarLayout';
@@ -169,6 +170,32 @@ describe('resolveBottomLayout (progress-bar v3)', () => {
     it('keeps the previous layout for a width it cannot read', () => {
         expect(resolveBottomLayout(Number.NaN, 'compact')).toBe('compact');
         expect(resolveBottomLayout(0, null)).toBe('desktop');
+    });
+});
+
+describe('resolveMiniLayout (progress-bar v4)', () => {
+    it('enters below 600 when there is no previous state', () => {
+        expect(resolveMiniLayout(599, null)).toBe(true);
+        expect(resolveMiniLayout(600, null)).toBe(false);
+        expect(resolveMiniLayout(1080, null)).toBe(false);
+    });
+
+    it('keeps the previous state inside the 600-629 band', () => {
+        expect(resolveMiniLayout(600, true)).toBe(true);
+        expect(resolveMiniLayout(629, true)).toBe(true);
+        expect(resolveMiniLayout(600, false)).toBe(false);
+        expect(resolveMiniLayout(629, false)).toBe(false);
+    });
+
+    it('switches once the height leaves the band', () => {
+        expect(resolveMiniLayout(599, false)).toBe(true);
+        expect(resolveMiniLayout(630, true)).toBe(false);
+    });
+
+    it('keeps the previous state for a height it cannot read', () => {
+        expect(resolveMiniLayout(Number.NaN, true)).toBe(true);
+        expect(resolveMiniLayout(0, false)).toBe(false);
+        expect(resolveMiniLayout(0, null)).toBe(false);
     });
 });
 

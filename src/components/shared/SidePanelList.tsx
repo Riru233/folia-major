@@ -143,12 +143,6 @@ export function SidePanelList<T>({
             backgroundColor: isDaylight
               ? "rgba(255,255,255,0.4)"
               : "rgba(0,0,0,0.4)",
-            borderTop: isDaylight
-              ? "1px solid #fff6"
-              : "1px solid #fff5",
-            borderBottom: isDaylight
-              ? "1px solid #fff6"
-              : "1px solid #fff5",
             outline: "1px solid rgba(35,35,35,0.3)",
             boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",transformOrigin: "bottom right"
           }}
@@ -210,20 +204,14 @@ export const TrackListItem = React.memo<{
   onAddToQueue?: () => void;
     /** 收进速记簿（不动队列）；不给就没有这颗按钮。 */
     onCollect?: () => void;
-  isUnavailable?: boolean;
-  isActive?: boolean;
-  albumTrackLabel?: string | null;
-}>(
-  ({
-    track,
-    index,
-    style,
-    onPlay,
-    onAddToQueue, onCollect,
-    isUnavailable,
-    isActive,
-    albumTrackLabel,
-  }) => {
+    isUnavailable?: boolean;
+    isActive?: boolean;
+    albumTrackLabel?: string | null;
+    /** 这一首来自哪里（混合来源的歌单里才给），跟在歌手后面。 */
+    sourceLabel?: string;
+    /** 播不了的原因（音源已停用之类），跟在最后。 */
+    unavailableLabel?: string;
+}>(({ track, index, style, onPlay, onAddToQueue, onCollect, isUnavailable, isActive, albumTrackLabel, sourceLabel, unavailableLabel }) => {
     const { t } = useTranslation();
     const coverUrl = getSongCoverUrl(track) || "";
     const artistName =
@@ -268,7 +256,9 @@ export const TrackListItem = React.memo<{
                             </span>
                         )}
                     </div>
-                    <div className="text-[10px] opacity-60 truncate leading-tight mt-0.5">{artistName}</div>
+                    <div className="text-[10px] opacity-60 truncate leading-tight mt-0.5">
+                        {[artistName, sourceLabel, isUnavailable ? unavailableLabel : ''].filter(Boolean).join(' · ')}
+                    </div>
                 </div>
                 {!isUnavailable && onCollect && (
                     <button

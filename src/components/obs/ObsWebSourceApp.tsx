@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMotionValue } from 'framer-motion';
 import VisualizerRenderer from '../visualizer/VisualizerRenderer';
+import { normalizeVisualizerTunings } from '../visualizer/tuningRegistry';
 import { LyricRenderQualityGlobalContext } from '../visualizer/renderQuality/lyricRenderQualityPin';
 import ObsNowPlayingCard from './ObsNowPlayingCard';
 import { useObsSourceLanguage } from './useObsSourceLanguage';
@@ -41,6 +42,8 @@ const ObsWebSourceApp: React.FC<ObsWebSourceAppProps> = ({ source, appearance, l
     useObsSourceLanguage(language);
     const { state, getCurrentTimeSec } = source;
     const { isDaylight, transparent } = appearance;
+    // 配置码里的 tuning 没经过设置 store：先过一遍各家自己的读法，跟着别家的字段（雾笺的玻璃按窗外定）才对得上
+    const visualizerTunings = useMemo(() => normalizeVisualizerTunings(appearance.visualizerTunings), [appearance.visualizerTunings]);
 
     const [currentLineIndex, setCurrentLineIndex] = useState(-1);
     // The builtin fallback is generated as a light/dark pair and kept whole: it is randomized per
@@ -240,7 +243,7 @@ const ObsWebSourceApp: React.FC<ObsWebSourceAppProps> = ({ source, appearance, l
             <LyricRenderQualityGlobalContext.Provider value={appearance.lyricRenderQuality ?? null}>
                 <VisualizerRenderer
                     mode={appearance.mode}
-                    visualizerTunings={appearance.visualizerTunings}
+                    visualizerTunings={visualizerTunings}
                     currentTime={currentTime}
                     duration={state.clock.durationSec}
                     currentLineIndex={currentLineIndex}

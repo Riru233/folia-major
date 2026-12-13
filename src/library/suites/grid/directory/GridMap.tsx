@@ -1028,6 +1028,7 @@ export const GridMap: React.FC<GridMapProps> = ({
             <div className="absolute left-6 top-9 z-[70] flex items-center gap-3">
                 <button
                     data-glass data-glass-light data-glass-jelly
+                    data-glass-bend="5"
                     onClick={onBack}
                     className={`relative ${lowerBackButton ? 'top-7' : ''} w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-lg hover:scale-105 active:scale-95`}
                     style={{ ...gridGlassCircleStyle(isDaylight), color: 'var(--text-primary)' }}
@@ -1133,12 +1134,6 @@ export const GridMap: React.FC<GridMapProps> = ({
                                 backgroundColor: isDaylight
                                     ? "rgba(255,255,255,0.4)"
                                     : "rgba(0,0,0,0.4)",
-                                borderTop: isDaylight
-                                    ? "1px solid #fff6"
-                                    : "1px solid #fff5",
-                                borderBottom: isDaylight
-                                    ? "1px solid #fff6"
-                                    : "1px solid #fff5",
                                 outline: "1px solid rgba(35,35,35,0.3)",
                                 boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
                         }}

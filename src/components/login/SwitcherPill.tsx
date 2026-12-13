@@ -56,12 +56,6 @@ const HEADER_BUTTON_PX = 38;
 /** header 模式下这颗钮的玻璃表面，和页头其他按钮同一套。 */
 const headerButtonSurface = (isDaylight: boolean): React.CSSProperties => ({
   backgroundColor: isDaylight ? "rgba(215,215,215,0.42)" : "rgba(40, 40, 40, 0.42)",
-  borderTop: isDaylight
-    ? "1px solid #fff6"
-    : "1px solid #fff5",
-  borderBottom: isDaylight
-    ? "1px solid #fff6"
-    : "1px solid #fff5",
   outline: "1px solid rgba(35,35,35,0.3)",
   boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
 });
@@ -160,9 +154,11 @@ const SwitcherPill: React.FC<SwitcherPillProps> = ({
     );
   }, [shownId, signedIn, known, landing]);
   useEffect(() => () => window.clearTimeout(labelTimerRef.current), []);
+  // 玻璃要在所有提前返回之前挂上：写成 `if (!provider) return null` 之后再调用，登录状态一变
+  // （provider 从无到有）hook 数量就变了，React 直接抛「Rendered more hooks」。
+  useGlass();
 
   if (!provider) return null;
-  useGlass();
 
   const isHeader = variant === "header";
   // 页头里的圆钮直径是 HEADER_BUTTON_PX，头像 / 记号留一圈玻璃边；浮层里它们铺满 40 的按钮。

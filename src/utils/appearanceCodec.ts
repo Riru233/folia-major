@@ -14,9 +14,11 @@ import {
     type CladdaghTuning,
     type DualTheme,
     type MonetTuning,
+    type NomandBackgroundTuning,
     type Theme,
 } from '../types';
 import { normalizeRandomVisualizerModes } from './randomVisualizerModes';
+import { LEGACY_CLASSIC_LIULI_MODE, resolveVisualizerModeAlias } from '../types/visualizerModes';
 import { normalizeLumiereTuning } from './lumiereTuning';
 import { normalizeLyricRenderQuality } from './lyricRenderQuality';
 
@@ -64,12 +66,23 @@ const compressClassic = (t: any): any => ({
     bfm: t.breathingFloatMultiplier,
     ull: t.useLegacyLayout,
     cws: t.wordSpacing,
+    // 歌词文字材质（glow / glass）；旧版本的配置码没有这一项。
+    tm: (t as ConfigFields).textMaterial,
+    // 流光（琉璃）的两档透明度与琉璃同名（lbo / lho），但在 ct 这个对象里，不会与 tt 混。
+    lbo: t.glassBaseOpacity,
+    lho: t.glassHitOpacity,
+    ggs: t.glassGlowStrength,
 });
 const decompressClassic = (o: any): any => ({
     enableWordRotation: o.ewr !== undefined ? o.ewr : true,
     breathingFloatMultiplier: o.bfm !== undefined ? o.bfm : 1,
     useLegacyLayout: o.ull,
     wordSpacing: o.cws,
+    // 只在配置码写了材质时才回填：旧配置没有这项，不能把当前的琉璃材质按回发光。
+    ...((o as ConfigFields).tm !== undefined ? { textMaterial: (o as ConfigFields).tm } : {}),
+    glassBaseOpacity: o.lbo !== undefined ? o.lbo : 0.75,
+    glassHitOpacity: o.lho !== undefined ? o.lho : 0.25,
+    glassGlowStrength: o.ggs !== undefined ? o.ggs : 0.6,
 });
 
 const compressCadenza = (t: any): any => ({
@@ -166,11 +179,16 @@ const compressTilt = (t: any): any => ({
     sp: t.splitProbability,
     tsp: t.tiltStyleProbability,
     tcs: t.colorScheme,
+    // 琉璃的默认 / 高亮透明度：与排版参数同存 tiltTuning，导出时一并带上。
+    lbo: t.glassBaseOpacity,
+    lho: t.glassHitOpacity,
 });
 const decompressTilt = (o: any): any => ({
     splitProbability: o.sp !== undefined ? o.sp : 0.75,
     tiltStyleProbability: o.tsp !== undefined ? o.tsp : 0.35,
     colorScheme: o.tcs || 'default',
+    glassBaseOpacity: o.lbo !== undefined ? o.lbo : 0.75,
+    glassHitOpacity: o.lho !== undefined ? o.lho : 0.25,
 });
 
 const compressDiorama = (t: any): any => ({
@@ -261,6 +279,26 @@ const decompressMonetBackground = (o: any): any => ({
     backgroundStreaksEnabled: o.mbse !== undefined ? o.mbse : DEFAULT_MONET_BACKGROUND_TUNING.backgroundStreaksEnabled,
 });
 
+/** The Nomand ASCII effect's fields under their short keys; absent fields stay absent. */
+interface CompressedNomandAscii {
+    as?: number;
+    am?: number;
+    aoc?: boolean;
+    ai?: boolean;
+}
+const compressNomandAscii = (t: Partial<NomandBackgroundTuning>): CompressedNomandAscii => ({
+    ...(t.asciiScale !== undefined ? { as: t.asciiScale } : {}),
+    ...(t.asciiMotion !== undefined ? { am: t.asciiMotion } : {}),
+    ...(t.asciiOriginalColors !== undefined ? { aoc: t.asciiOriginalColors } : {}),
+    ...(t.asciiInverted !== undefined ? { ai: t.asciiInverted } : {}),
+});
+const decompressNomandAscii = (o: CompressedNomandAscii): Partial<NomandBackgroundTuning> => ({
+    ...(o.as !== undefined ? { asciiScale: o.as } : {}),
+    ...(o.am !== undefined ? { asciiMotion: o.am } : {}),
+    ...(o.aoc !== undefined ? { asciiOriginalColors: o.aoc } : {}),
+    ...(o.ai !== undefined ? { asciiInverted: o.ai } : {}),
+});
+
 const compressNomandBackground = (t: any): any => ({
     is: t.imageSource,
     ...(t.effect !== undefined ? { e: t.effect } : {}),
@@ -283,6 +321,7 @@ const compressNomandBackground = (t: any): any => ({
     ...(t.lensDistortionSpread !== undefined ? { lds: t.lensDistortionSpread } : {}),
     ...(t.lensDistortionBulge !== undefined ? { ldb: t.lensDistortionBulge } : {}),
     ...(t.lensDistortionDispersion !== undefined ? { ldd: t.lensDistortionDispersion } : {}),
+    ...compressNomandAscii(t as Partial<NomandBackgroundTuning>),
     oe: t.overlayEnabled,
     oo: t.overlayOpacity,
 });
@@ -310,6 +349,7 @@ const decompressNomandBackground = (o: any): any => ({
     ...(o.lds !== undefined ? { lensDistortionSpread: o.lds } : {}),
     ...(o.ldb !== undefined ? { lensDistortionBulge: o.ldb } : {}),
     ...(o.ldd !== undefined ? { lensDistortionDispersion: o.ldd } : {}),
+    ...decompressNomandAscii(o as CompressedNomandAscii),
     overlayEnabled: o.oe !== undefined ? o.oe : DEFAULT_NOMAND_BACKGROUND_TUNING.overlayEnabled,
     overlayOpacity: o.oo !== undefined ? o.oo : DEFAULT_NOMAND_BACKGROUND_TUNING.overlayOpacity,
 });
@@ -661,8 +701,53 @@ export const compressConfig = (config: any): string => {
 };
 
 /**
+ * 「流光（琉璃）」并进流光后，旧配置码里的模式与 tuning 按「流光 + 琉璃材质」读回来：
+ * 否则模式会落回默认，旧配置里那份没人认领的 `visualizerTunings.classicLiuli` 也不再被应用。
+ */
+const migrateLegacyClassicLiuliConfig = (config: ConfigFields): ConfigFields => {
+    const legacyMode = config.visualizerMode === LEGACY_CLASSIC_LIULI_MODE;
+    if (typeof config.visualizerMode === 'string') {
+        config.visualizerMode = resolveVisualizerModeAlias(config.visualizerMode);
+    }
+
+    const tunings = config.visualizerTunings;
+    if (tunings && typeof tunings === 'object') {
+        const map = tunings as ConfigFields;
+        const legacyTuning = map[LEGACY_CLASSIC_LIULI_MODE];
+        // 不管旧值是对象还是被手改成了别的东西，这个键都不能留着：它已经没有对应的样式了。
+        if (LEGACY_CLASSIC_LIULI_MODE in map) {
+            if (legacyTuning && typeof legacyTuning === 'object') {
+                const classic = map.classic;
+                map.classic = {
+                    ...legacyTuning,
+                    ...(classic && typeof classic === 'object' ? classic : {}),
+                };
+            }
+            Reflect.deleteProperty(map, LEGACY_CLASSIC_LIULI_MODE);
+        }
+        if (legacyMode) {
+            const classic = map.classic;
+            map.classic = { ...(classic && typeof classic === 'object' ? classic : {}), textMaterial: 'glass' };
+        }
+    }
+    if (legacyMode) {
+        const classicTuning = config.classicTuning;
+        config.classicTuning = {
+            ...(classicTuning && typeof classicTuning === 'object' ? classicTuning : {}),
+            textMaterial: 'glass',
+        };
+    }
+
+    if (Array.isArray(config.randomVisualizerModes)) {
+        config.randomVisualizerModes = normalizeRandomVisualizerModes(config.randomVisualizerModes);
+    }
+    return config;
+};
+
+/**
  * Decodes and restores a configuration object from either raw JSON or a compressed base64 string starting with 'folia-theme://'.
  */
+
 export const decompressConfig = (str: string): any => {
     let parsed: any = null;
     const trimmed = str.trim();
@@ -817,7 +902,7 @@ export const decompressConfig = (str: string): any => {
         if (parsed.phb !== undefined) decompressed.playerHeaderBlur = parsed.phb;
         if (parsed.sphs !== undefined) decompressed.scratchpadHandleStyle = parsed.sphs;
 
-        return decompressed;
+        return migrateLegacyClassicLiuliConfig(decompressed);
     } else {
         // Frozen: the 13 lyric-style tunings in this list predate the visualizerTunings bundle, which carries any
         // new style. Do not add a lyric style here.
@@ -853,7 +938,7 @@ export const decompressConfig = (str: string): any => {
         if (parsed.stageTrackPillPosition !== undefined) {
             parsed.stageTrackPillPosition = normalizeNowPlayingCardPosition(parsed.stageTrackPillPosition);
         }
-        return parsed;
+        return migrateLegacyClassicLiuliConfig(parsed);
     }
 };
 

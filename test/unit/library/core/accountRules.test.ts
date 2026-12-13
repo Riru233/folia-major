@@ -125,9 +125,11 @@ describe('active provider fallback', () => {
         expect(resolveActiveProviderId(providers, 'folium.mod-a.source')).toBe('folium.mod-a.source');
     });
 
-    it('falls back to the default provider (netease) when the stored provider went away', () => {
+    // 没有默认平台（Folium 2.0 方案 §7）：回落到列表里的第一个；列表为空时仍是存的那个（零音源走空状态）。
+    it('falls back to the first listed provider when the stored provider went away, and to the stored one when none is listed', () => {
         expect(resolveActiveProviderId(providers, 'folium.mod-gone.source')).toBe('netease');
-        expect(resolveActiveProviderId([], 'kugou')).toBe('netease');
+        expect(resolveActiveProviderId([summary({ providerId: 'kugou' }), summary({ providerId: 'qq' })], 'netease')).toBe('kugou');
+        expect(resolveActiveProviderId([], 'kugou')).toBe('kugou');
     });
 
     it('finds the active summary, or the first provider when even netease is missing', () => {
@@ -273,6 +275,12 @@ describe('where a login diagnostics report goes', () => {
 
     it('sends self-hosted failures that are not deployment problems to GitHub', () => {
         expect(resolveLoginReportRoute({ build: 'self-hosted', web: false }, { failure: later, selfCheck: null })).toBe('github');
+    });
+
+    it('sends deluxe-branch failures to GitHub like an official build', () => {
+        // deluxe 是有人维护的正式分支，不算「非官方」：反馈照常走 GitHub。
+        expect(resolveLoginReportRoute({ build: 'deluxe' as const, web: false }, { failure: later, selfCheck: null })).toBe('github');
+        expect(resolveLoginReportRoute({ build: 'deluxe' as const, web: true }, { failure: later, selfCheck: doneWith('network-ok') })).toBe('github');
     });
 
     it('never sends unofficial builds to GitHub', () => {

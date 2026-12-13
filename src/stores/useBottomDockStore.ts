@@ -21,6 +21,11 @@ export type WallLocateAction = {
 
 type BottomDockState = {
     layout: BottomLayout;
+    /**
+     * 迷你档：窗口高度矮到放不下浮动胶囊时置 true（按高度判定，和 layout 的宽度档正交）。
+     * 这一档里底部播放器强制用停靠栏，不看外观设置里的浮动/停靠。
+     */
+    isMini: boolean;
     /** 最近一次换档的时刻（performance.now）；卡片据此判断自己是不是因为换档才出现的。 */
     layoutChangedAt: number;
     /** 换档追踪开着（只在主窗口）；没开时不往 <html> 写属性，OBS 之类的页面不受影响。 */
@@ -35,6 +40,7 @@ type BottomDockState = {
     /** 登记了定位动作的墙，按登记先后排，最后登记的生效（进 Lattice 时 Lattice 盖在资料库墙上面）。 */
     wallLocates: ReadonlyArray<{ owner: string; action: WallLocateAction }>;
     setLayout: (layout: BottomLayout) => void;
+    setMini: (isMini: boolean) => void;
     setTracking: (isTracking: boolean) => void;
     setCapsule: (capsule: DockCapsuleState) => void;
     setCompanion: (id: string, attached: boolean) => void;
@@ -51,6 +57,7 @@ const withKey = (record: Record<string, true>, id: string, on: boolean): Record<
 
 export const useBottomDockStore = create<BottomDockState>(set => ({
     layout: 'desktop',
+    isMini: false,
     layoutChangedAt: 0,
     isTracking: false,
     capsule: 'none',
@@ -61,6 +68,9 @@ export const useBottomDockStore = create<BottomDockState>(set => ({
     setLayout: layout => set(state => (state.layout === layout
         ? state
         : { layout, layoutChangedAt: typeof performance === 'undefined' ? 0 : performance.now() })),
+    setMini: isMini => set(state => (state.isMini === isMini
+        ? state
+        : { isMini, layoutChangedAt: typeof performance === 'undefined' ? 0 : performance.now() })),
     setTracking: isTracking => set(state => (state.isTracking === isTracking ? state : { isTracking })),
     setCapsule: capsule => set(state => (state.capsule === capsule ? state : { capsule })),
     setCompanion: (id, attached) => set(state => {
@@ -121,6 +131,9 @@ export const useIsDockCompactWithCapsule = (): boolean => useBottomDockStore(
 
 export const useIsBottomLayoutCompact = (): boolean => useBottomDockStore(state => state.layout === 'compact');
 
+/** 迷你档（窗口高度太矮）：底部播放器强制停靠栏，浮动外观在这一档不生效。 */
+export const useIsMiniLayout = (): boolean => useBottomDockStore(state => state.isMini);
+
 // 把档位和胶囊状态写到 <html> 上，CSS 照着摆位置。只在主窗口开着追踪时写；值不变不写。
 if (typeof document !== 'undefined') {
     const sync = (state: BottomDockState) => {
@@ -128,10 +141,13 @@ if (typeof document !== 'undefined') {
         if (!state.isTracking) {
             root.removeAttribute('data-bottom-layout');
             root.removeAttribute('data-capsule');
+            root.removeAttribute('data-mini-layout');
             return;
         }
         if (root.getAttribute('data-bottom-layout') !== state.layout) root.setAttribute('data-bottom-layout', state.layout);
         if (root.getAttribute('data-capsule') !== state.capsule) root.setAttribute('data-capsule', state.capsule);
+        const mini = state.isMini ? 'true' : 'false';
+        if (root.getAttribute('data-mini-layout') !== mini) root.setAttribute('data-mini-layout', mini);
     };
     useBottomDockStore.subscribe(sync);
 }

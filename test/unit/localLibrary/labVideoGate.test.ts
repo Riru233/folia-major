@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+    isLabOnlineVideoEnabled,
     isLabVideoPlaybackEnabled,
+    LAB_ONLINE_VIDEO_KEY,
     LAB_VIDEO_GATE_CHANGED_EVENT,
     LAB_VIDEO_PLAYBACK_KEY,
     notifyLabVideoGateChanged,
@@ -24,9 +26,9 @@ describe('isLabVideoPlaybackEnabled', () => {
         expect(LAB_VIDEO_PLAYBACK_KEY).toBe('shino_lab_video_playback');
     });
 
-    it('从未设置过时默认打开', () => {
+    it('从未设置过时默认关闭', () => {
         stubStorage({});
-        expect(isLabVideoPlaybackEnabled()).toBe(true);
+        expect(isLabVideoPlaybackEnabled()).toBe(false);
     });
 
     it('关掉实验功能后返回 false', () => {
@@ -34,9 +36,22 @@ describe('isLabVideoPlaybackEnabled', () => {
         expect(isLabVideoPlaybackEnabled()).toBe(false);
     });
 
-    it('打开实验功能后返回 true', () => {
+    it('存过 true 时按打开处理', () => {
         stubStorage({ [LAB_VIDEO_PLAYBACK_KEY]: 'true' });
         expect(isLabVideoPlaybackEnabled()).toBe(true);
+    });
+});
+
+describe('isLabOnlineVideoEnabled', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('锁住与 store 共用的 localStorage 键', () => {
+        expect(LAB_ONLINE_VIDEO_KEY).toBe('shino_lab_online_video');
+    });
+
+    it('在线视频隐藏期恒为关，存过 true 也不漏出入口', () => {
+        stubStorage({ [LAB_ONLINE_VIDEO_KEY]: 'true' });
+        expect(isLabOnlineVideoEnabled()).toBe(false);
     });
 });
 
@@ -51,8 +66,8 @@ describe('withoutGatedVideoSongs', () => {
     ];
 
     it('开关打开时全部留下，顺序不变', () => {
-        stubStorage({ [LAB_VIDEO_PLAYBACK_KEY]: 'true' });
-        expect(withoutGatedVideoSongs(songs).map(song => song.id)).toEqual(['audio-unknown', 'video', 'audio']);
+        stubStorage({});
+        expect(withoutGatedVideoSongs(songs, true).map(song => song.id)).toEqual(['audio-unknown', 'video', 'audio']);
     });
 
     it('开关关掉时只剔除视频记录', () => {

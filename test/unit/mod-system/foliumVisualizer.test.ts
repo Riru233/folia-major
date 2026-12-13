@@ -452,18 +452,25 @@ describe('getTuning / setTuning', () => {
         expect(() => rqMod().setTuning('cappella', { avatarSource: 'custom' })).toThrow(/^invalid-arguments: /);
     });
 
-    it('keeps the glass when only the window changes, as the panel and the command do, and takes a glass the mod names', () => {
+    it('switches the front glass with the window, as the panel and the command do, and refuses a glass of its own', () => {
         vi.useFakeTimers();
         later();
-        const { glass } = rqMod().getTuning('nebbia');
-        expect(rqMod().setTuning('nebbia', { behind: 'aquarium' })).toMatchObject({ ok: true, tuning: { behind: 'aquarium', glass } });
+        expect(rqMod().setTuning('nebbia', { behind: 'aquarium' })).toMatchObject({ ok: true, tuning: { behind: 'aquarium' } });
         later();
-        expect(rqMod().setTuning('nebbia', { behind: 'night' })).toMatchObject({ ok: true, tuning: { behind: 'night', glass } });
+        expect(settings().nebbiaTuning.glass).toBe('dew');
+        expect(rqMod().setTuning('nebbia', { behind: 'snowNight' })).toMatchObject({ ok: true, tuning: { behind: 'snowNight' } });
         later();
-        expect(rqMod().setTuning('nebbia', { behind: 'aquarium', glass: 'snow' })).toMatchObject({ ok: true, tuning: { behind: 'aquarium', glass: 'snow' } });
+        expect(settings().nebbiaTuning.glass).toBe('snow');
+        expect(rqMod().setTuning('nebbia', { behind: 'backdrop' })).toMatchObject({ ok: true, tuning: { behind: 'backdrop' } });
         later();
-        expect(rqMod().setTuning('nebbia', { behind: 'night', glass: 'dew' })).toMatchObject({ ok: true, tuning: { behind: 'night', glass: 'dew' } });
+        expect(settings().nebbiaTuning.glass).toBe('rain');
+        expect(rqMod().setTuning('nebbia', { behind: 'night' })).toMatchObject({ ok: true, tuning: { behind: 'night' } });
         later();
+        expect(settings().nebbiaTuning.glass).toBe('rain');
+        // 玻璃跟窗外绑定，不是 mod 能单独设的键：写进来也当没写，玻璃仍跟窗外
+        expect(rqMod().setTuning('nebbia', { glass: 'snow' })).toMatchObject({ ok: true });
+        later();
+        expect(settings().nebbiaTuning.glass).toBe('rain');
         // A count lands on whole ones.
         expect(rqMod().setTuning('nebbia', { jellies: 5.6 })).toMatchObject({ ok: true, tuning: { jellies: 6 } });
     });

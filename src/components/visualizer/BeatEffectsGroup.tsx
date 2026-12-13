@@ -27,13 +27,16 @@ type BeatEffectsGroupProps = {
     onSliderCommit?: () => void;
     /** Goes to where the 智能动感模式 switch is: the notice that it is off then has a button for it. */
     onOpenSmartBeat?: () => void;
+    /** The mode's own test of whether an effect draws with the tunings shown (definition.ts); others are left out. */
+    onScreen?: (effectId: string) => boolean;
 };
 
-const BeatEffectsGroup: React.FC<BeatEffectsGroupProps> = ({ t, effects, onSliderPointerDown, onSliderCommit, onOpenSmartBeat }) => {
+const BeatEffectsGroup: React.FC<BeatEffectsGroupProps> = ({ t, effects, onSliderPointerDown, onSliderCommit, onOpenSmartBeat, onScreen }) => {
     const smartBeat = useVisualizerSettingsStore(state => state.smartBeat);
     const setSmartBeat = useVisualizerSettingsStore(state => state.handleSetSmartBeat);
     const drumsPresent = React.useSyncExternalStore(subscribeModelAvailability, modelsPresent, modelsPresent).htdemucs_gpu;
-    const offered = offeredBeatEffects(effects);
+    // 只在当前画面里画得出来的效果才列：雾笺只有窗外对应的那一个（其余等换了窗外再出现）
+    const offered = offeredBeatEffects(effects).filter(effect => !onScreen || onScreen(effect.id));
     const active = smartBeatActive(smartBeat);
     if (!offered.length) return null;
     const drag = { onDragStart: onSliderPointerDown, onDragEnd: onSliderCommit };

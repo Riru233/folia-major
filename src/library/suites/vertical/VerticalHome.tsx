@@ -248,11 +248,10 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     // ---------- 本地：四组 ----------
     const localGroups = useMemo(() => buildLocalHomeGroups(
         localSongs,
-        localPlaylists,
         t,
         localLibraryCatalog ? { entities: localLibraryCatalog.entities, assignments: localLibraryCatalog.assignments } : undefined,
         getLocalCoverAssetUrl,
-    ), [localLibraryCatalog, localPlaylists, localSongs, t]);
+    ), [localLibraryCatalog, localSongs, t]);
     const [localSectionKey, setLocalSectionKey] = useState<typeof LOCAL_HOME_SECTIONS[number]['key']>('folders');
     const localSection = LOCAL_HOME_SECTIONS.find(section => section.key === localSectionKey) ?? LOCAL_HOME_SECTIONS[0];
     const localCards = useMemo(() => buildLocalHomeCards(localGroups[localSection.key] ?? []), [localGroups, localSection.key]);
@@ -287,8 +286,6 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     // 数值逐字照抄 grid/home/Grid3D.tsx，改那边时这里要一起改，否则两套界面的质感会对不上。
     const glassChromeStyle: React.CSSProperties = {
         backgroundColor: isDaylight ? 'rgba(215,215,215,0.42)' : 'rgba(40, 40, 40, 0.42)',
-        borderTop: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
-        borderBottom: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
         outline: '1px solid rgba(35,35,35,0.3)',
         boxShadow: '2px 2px 8px 2px rgba(40,40,40,0.4)',
     };

@@ -5,7 +5,7 @@ import { useActiveLibrarySuiteId } from './librarySuiteChoice';
 import { switchLibrarySuite } from './switchLibrarySuite';
 import { useGlass } from '@/shinoinject/useGlass';
 import { resolveReducedMotion, useMotionSettingsStore } from '../../stores/useMotionSettingsStore';
-import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
+import { useEffectivePlayerBarStyle } from '../../hooks/useEffectivePlayerBarStyle';
 import { DOCKED_PLAYER_BAR_HEIGHT_PX } from '../../components/docked-player/DockedPlayerBar';
 import { useIsBottomLayoutCompact } from '../../stores/useBottomDockStore';
 import { useDeviceSimulationStore } from '../../stores/useDeviceSimulationStore';
@@ -43,7 +43,8 @@ const DevLibraryRendererSwitch: React.FC<{ sessionKey: string; placement?: keyof
     useGlass();
     const reduceMotion = useMotionSettingsStore(state => resolveReducedMotion(state, 'uiMicroMotion'));
     // 底部播放器是停靠栏时它通栏压在最底下，这条浮层就得整体抬到栏上面去，否则两者叠在一起。
-    const isDockedPlayerBar = usePlayerChromeSettingsStore(state => state.playerBarStyle) === 'docked';
+    // 迷你档强制停靠，所以按实际生效的外观判断。
+    const isDockedPlayerBar = useEffectivePlayerBarStyle() === 'docked';
     const dockedClearance = DOCKED_PLAYER_BAR_HEIGHT_PX + 8;
     // 紧凑档（窗口窄于 960，progress-bar v3）底部只留进度条胶囊，这条挪到左上角（标题栏和墙的返回按钮下面）。
     const isCompact = useIsBottomLayoutCompact();

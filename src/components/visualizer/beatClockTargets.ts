@@ -26,7 +26,7 @@ export interface BeatClockSettings extends Partial<VisualizerTuningSettings> {
 
 /**
  * Whether the background is drawn under the mode on screen: not under one without (Still), not on a
- * see-through page, and not where the mode's tunings say so (雾笺 drawing its own night street).
+ * see-through page, and not where the mode's tunings say so (雾笺 drawing its own drizzle city).
  */
 export const backgroundOnScreen = (settings: BeatClockSettings): boolean => {
     const entry = getVisualizerRegistryEntry(settings.visualizerMode);

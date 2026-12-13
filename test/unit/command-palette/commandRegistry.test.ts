@@ -1,3 +1,4 @@
+// @builtin-sources
 import { describe, expect, it, vi } from 'vitest';
 import { PlayerState, type SongResult } from '../../../src/types';
 import { COMMAND_PALETTE_COMMANDS, getAvailableCommandPaletteCommands, getCommandPaletteMatches, getQueueSongMatches } from '../../../src/components/command-palette/commandRegistry';
@@ -69,6 +70,12 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             runAutoMatchBestLyric: vi.fn(async () => true),
             toggleCurrentSongPureMusicMark: vi.fn(async () => true),
             canToggleCurrentSongPureMusicMark: true,
+            canEditCurrentLocalSong: true,
+            canRestoreCurrentLocalSong: () => true,
+            openCurrentLocalSongEditor: vi.fn(() => true),
+            restoreCurrentLocalSongToFileMetadata: vi.fn(async () => true),
+            canOpenLyricMatch: true,
+            openLyricMatch: vi.fn(() => true),
             isHifiRoute: () => false,
             openHifiSignalPath: vi.fn(),
         },
@@ -117,6 +124,7 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             setLibraryWallWindowsPerBlock: vi.fn(),
             toggleLibraryWallStackEdges: vi.fn(),
             toggleLibraryWallCollectionTilt: vi.fn(),
+            toggleLibraryWallHomeFinite: vi.fn(),
             libraryWallSeamClear: vi.fn(() => false),
             toggleLibraryWallSeamClear: vi.fn(),
             libraryWallSeamStyle: vi.fn(() => 'paper' as const),
@@ -158,6 +166,7 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             toggleShuffleRoundNoRepeat: vi.fn(),
             toggleAlwaysShowMainWindowTitlebar: vi.fn(),
             togglePlayerHeaderBlur: vi.fn(),
+            toggleProgressBarChorusMarker: vi.fn(),
             toggleTitlebarSide: vi.fn(),
             toggleHideFullscreenButton: vi.fn(),
             toggleNativeMacFullscreenButton: vi.fn(),
@@ -166,15 +175,22 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             toggleHideCursorWhenIdle: vi.fn(),
             canAutoScanLocalLibrary: vi.fn(() => false),
             toggleLocalLibraryAutoScan: vi.fn(),
+            toggleLocalLibraryAutoMatch: vi.fn(),
+            canFillMissingLocalMetadata: vi.fn(() => true),
+            fillMissingLocalMetadata: vi.fn(async () => 0),
+            requestRestoreLocalMetadata: vi.fn(),
             canReportPlayback: vi.fn(() => false),
+            offersPlaybackReport: vi.fn(() => true),
             togglePlaybackReport: vi.fn(),
             toggleAutoAiLyricSegmentation: vi.fn(),
             toggleKeepProviderWordTiming: vi.fn(),
+            toggleLyricFallback: vi.fn(),
             voiceInputPauseSupported: false,
             modSystemEnabled: false,
             toggleVoiceInputPause: vi.fn(),
             togglePreventDisplaySleepDuringPlayback: vi.fn(),
             toggleBackgroundThrottling: vi.fn(),
+            toggleCommunityMods: vi.fn(),
             toggleUiZoom: vi.fn(),
             stepUiZoom: vi.fn(() => true),
             toggleWallpaperMode: vi.fn(),
@@ -236,8 +252,8 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             setVisualizerBackgroundMode: vi.fn(),
             setMonetBackgroundTuning: vi.fn(),
             setLatentBackgroundTuning: vi.fn(),
+            setNomandBackgroundTuning: vi.fn(),
             cycleNebbiaBehind: vi.fn(() => 'aquarium' as const),
-            cycleNebbiaGlass: vi.fn(() => 'dew' as const),
             toggleVideoLayer: vi.fn(),
             setSmartBeatMode: vi.fn(),
             toggleSmartBeat: vi.fn(),
@@ -533,7 +549,7 @@ describe('command palette registry', () => {
             .some(entry => entry.command.id === 'playback-clear-queue')).toBe(false);
     });
 
-    it('switches Nebbia\'s window scene and front glass, only while Nebbia is on screen', () => {
+    it('switches Nebbia\'s window scene, only while Nebbia is on screen (the glass and the beat effect follow it)', () => {
         const context = createContext({ visualizer: { visualizerMode: 'nebbia' } });
 
         const [scene] = getCommandPaletteMatches('切换窗外', context);
@@ -542,12 +558,10 @@ describe('command palette registry', () => {
         expect(context.visualizer.cycleNebbiaBehind).toHaveBeenCalled();
         expect(context.shared.setStatusMsg).toHaveBeenCalledWith({ type: 'success', text: 'Outside the window: aquarium' });
 
-        const [glass] = getCommandPaletteMatches('glass style', context);
-        expect(glass.command.id).toBe('visualizer-nebbia-glass-cycle');
-        expect(glass.command.execute(glass.input, context)).toBe(true);
-        expect(context.visualizer.cycleNebbiaGlass).toHaveBeenCalled();
-
+        // 玻璃没有单独的命令：它跟着窗外
         expect(getCommandPaletteMatches('切换玻璃', createContext())
+            .some(entry => entry.command.id === 'visualizer-nebbia-glass-cycle')).toBe(false);
+        expect(getCommandPaletteMatches('玻璃', createContext())
             .some(entry => entry.command.id === 'visualizer-nebbia-glass-cycle')).toBe(false);
     });
 
@@ -648,8 +662,43 @@ describe('command palette registry', () => {
     it('returns all search commands when context is not provided', () => {
         const matches = getCommandPaletteMatches('search');
         const searchMatches = matches.filter(m => m.command.group === 'search');
-        // search-current, search-local, search-navidrome, search-netease
-        expect(searchMatches.length).toBe(4);
+        // search-current, search-local, search-navidrome; the sources' own are installed at startup (below).
+        expect(searchMatches.length).toBe(3);
+    });
+
+    // Folium 2.0 方案 §7：没有默认平台，平台自己的搜索命令按已注册的音源生成；search-netease 这个存过的 id 留着。
+    it('installs one search command per registered source, in the registry order, and follows the sources', async () => {
+        const { installProviderSearchCommands } = await import('@/components/command-palette/providerSearchCommandsInstaller');
+        const { getOnlineMusicProvider, registerOnlineMusicProvider, unregisterOnlineMusicProvider } = await import('@/services/onlineMusic/providerRegistry');
+        const searchIds = () => COMMAND_PALETTE_COMMANDS.map(command => command.id).filter(id => id.startsWith('search-'));
+
+        installProviderSearchCommands();
+        // Folium 2.0: Bodian is a source mod now and registers when its client starts, after the platforms the host
+        // still registers at load; the registry keeps it in its place from before it moved (providerRegistry.ts).
+        expect(searchIds()).toEqual([
+            'search-current', 'search-local', 'search-navidrome',
+            'search-kugou', 'search-qq', 'search-bodian', 'search-ytm',
+            'search-spotify', 'search-appleMusic', 'search-fnmusic', 'search-lxmusic',
+        ]);
+        const kugou = COMMAND_PALETTE_COMMANDS.find(command => command.id === 'search-kugou')!;
+        expect(kugou.textSource).toBe('runtime');
+        // The source's own name, read when shown (with the zh-CN tests this is the same 搜索酷狗音乐 as before).
+        const { omni } = await import('@/services/onlineMusic/omni');
+        expect(kugou.title).toContain(omni.getProviderLabel('kugou'));
+        // Not offered in the app: search-current searches the source in force.
+        expect(kugou.isAvailable?.(createContext())).toBe(false);
+
+        const qq = getOnlineMusicProvider('qq')!;
+        unregisterOnlineMusicProvider('qq');
+        try {
+            expect(searchIds()).not.toContain('search-qq');
+        } finally {
+            registerOnlineMusicProvider(qq);
+        }
+        expect(searchIds()).toContain('search-qq');
+        // Taken out again, so that the tests after this one see the static list.
+        const { setProviderSearchCommands } = await import('@/components/command-palette/commandRegistry');
+        setProviderSearchCommands([]);
     });
 
     it('matches and executes color/theme-park command', () => {
@@ -865,6 +914,19 @@ describe('command palette registry', () => {
         expect(matchLatentFluid.command.id).toBe('background-latent-mesh');
         matchLatentFluid.command.execute('', context);
         expect(context.visualizer.setLatentBackgroundTuning).toHaveBeenCalledWith({ displayMode: 'mesh' });
+
+        const [matchAscii] = getCommandPaletteMatches('字符画');
+        expect(matchAscii.command.id).toBe('background-nomand-ascii');
+        void matchAscii.command.execute('', context);
+        expect(context.visualizer.setVisualizerBackgroundMode).toHaveBeenLastCalledWith('nomand');
+        expect(context.visualizer.setNomandBackgroundTuning).toHaveBeenCalledWith({ effect: 'ascii' });
+    });
+
+    it('opens the background page of the lyric style window', () => {
+        const context = createContext();
+        const command = getCommandPaletteMatches('背景设置').find(match => match.command.id === 'settings-visualizer-background')!.command;
+        void command.execute('', context);
+        expect(context.settings.openSettings).toHaveBeenCalledWith('options', 'visualizer', 'background');
     });
 
     it('matches and executes the Diorama visualizer command', () => {

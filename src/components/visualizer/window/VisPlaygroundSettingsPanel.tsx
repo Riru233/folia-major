@@ -6,10 +6,12 @@ import { StudioColumnBody } from '../../shared/StudioWindow';
 import { percent, SliderRow, ToggleRow } from '../panelRows';
 import { type VisualizerRegistryEntry } from '../registry';
 import { type VisPlaygroundEditSection } from './VisPlaygroundPreviewHotspots';
+import { VIS_PLAYGROUND_SECTION_LABEL_KEYS, VIS_PLAYGROUND_SECTIONS } from './visPlaygroundSections';
 import { FontTiles, type FontChoice } from './FontTiles';
 import SubtitleOverlayRowsSetting from './SubtitleOverlayRowsSetting';
 import type { StyleDraft } from './useTuningDrafts';
 import type { VisualizerTuningSettings } from '../tuningDefinition';
+import type { VisualizerTuningBundle } from '../tuningRegistry';
 import { FoliumTuningCards, tuningsRegistry } from '@/mods/folium/registries/tunings';
 import { backgroundsRegistry } from '@/mods/folium/registries/backgrounds';
 import { useFoliumRegistryEntries } from '@/mods/runtime/registry';
@@ -114,15 +116,6 @@ interface VisPlaygroundSettingsPanelProps {
     onSliderCommit?: () => void;
 }
 
-const SECTION_OPTIONS: VisPlaygroundEditSection[] = ['visualizer', 'background', 'common', 'subtitle', 'global'];
-
-const SECTION_LABEL_KEYS: Record<VisPlaygroundEditSection, string> = {
-    visualizer: 'options.previewVisualizerSettings',
-    background: 'options.previewBackgroundSettings',
-    common: 'options.previewCommonSettings',
-    subtitle: 'options.previewSubtitleSettings',
-    global: 'options.previewGlobalSettings',
-};
 
 // The window's own groups. A group without a heading still needs a name for assistive tech.
 const STYLE_NOTICE_GROUP: SettingsGroupDef = { id: 'vis-style-notice', titleKey: 'options.previewVisualizerGroup' };
@@ -272,11 +265,14 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
         onSliderPointerDown,
         onSliderCommit,
     });
+    // 动感效果按当前 tuning 只留画得出来的那几个（definition.ts 的 beatEffectOnScreen）；预览里页面不算透明
+    const beatEffectOnScreen = visualizerEntry.beatEffectOnScreen;
+    const shownBeatTunings = { [visualizerMode]: styleDraft.tuning } as VisualizerTuningBundle;
 
     return (
         <>
             <Tabs
-                tabs={SECTION_OPTIONS.map(section => ({ id: section, label: t(SECTION_LABEL_KEYS[section]) }))}
+                tabs={VIS_PLAYGROUND_SECTIONS.map(section => ({ id: section, label: t(VIS_PLAYGROUND_SECTION_LABEL_KEYS[section]) }))}
                 activeId={activeSection}
                 onSelect={id => onSectionChange(id as VisPlaygroundEditSection)}
                 label={t('options.lyricsStyleSettings')}
@@ -300,13 +296,14 @@ const VisPlaygroundSettingsPanel: React.FC<VisPlaygroundSettingsPanelProps> = (p
                             )}
                             {/* The style's own options: kit groups, stacked as they come. */}
                             <div key={visualizerMode} className="st-page-in">
-                                {/* Its 智能动感模式 effects, each named, switched and scaled on its own. */}
+                                {/* Its 智能动感模式 effects, each named, switched and scaled on its own; a mode whose effects draw only with some tunings (雾笺的窗外) lists just those. */}
                                 <BeatEffectsGroup
                                     t={t}
                                     effects={visualizerEntry.beatEffects}
                                     onSliderPointerDown={onSliderPointerDown}
                                     onSliderCommit={onSliderCommit}
                                     onOpenSmartBeat={() => onSectionChange('global')}
+                                    onScreen={beatEffectOnScreen ? id => beatEffectOnScreen(id, shownBeatTunings, false) : undefined}
                                 />
                                 {stylePanel}
                                 {/* Folium tunings other mods registered for this mode (registries.tunings): cards of the mods' own make. */}

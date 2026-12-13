@@ -121,6 +121,28 @@ export const collectVisualizerTunings = (settings: Record<string, unknown>): Vis
     return bundle;
 };
 
+/**
+ * A bundle that did not come through the settings store (an OBS link's appearance code) as whole tunings: each
+ * style's entry goes back through its own storage, so what one tuning derives from another lands right again
+ * (雾笺的玻璃按窗外定). An entry its storage cannot read is left out, and the style draws its defaults.
+ */
+export const normalizeVisualizerTunings = (bundle?: VisualizerTuningBundle): VisualizerTuningBundle | undefined => {
+    if (!bundle) return bundle;
+    const whole: Record<string, unknown> = { ...bundle };
+    adapters.forEach(adapter => {
+        const entry = whole[adapter.mode];
+        const read = adapter.storage?.read;
+        if (entry === undefined || !read) return;
+        try {
+            whole[adapter.mode] = read(entry);
+        } catch (error) {
+            console.warn('[visualizer] a tuning handed over from outside reads as nothing', error);
+            delete whole[adapter.mode];
+        }
+    });
+    return whole as VisualizerTuningBundle;
+};
+
 export const applyVisualizerTuningsToSettings = (
     settings: Record<string, unknown>,
     bundle: VisualizerTuningBundle,

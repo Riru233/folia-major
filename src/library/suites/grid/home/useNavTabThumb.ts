@@ -2,6 +2,7 @@ import type React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { animate, useMotionValue, useMotionValueEvent, useSpring, useTransform } from 'framer-motion';
 import {
+    DRAG_GROW_PX,
     SPEED_SAMPLE_MIN_MS,
     SPEED_SMOOTHING,
     STRETCH_IDLE_MS,
@@ -43,9 +44,8 @@ interface UseNavTabThumbOptions<K extends string> {
 
 /** 一条弹簧驱动所有滑行：中途改目标会带着当前速度接着走，连点不会「重新飞一遍」。 */
 const THUMB_SPRING = { stiffness: 320, damping: 32, mass: 0.9 } as const;
-/** 按住时放大到几倍（与页头摇杆一致）。 */
-const DRAG_SCALE = 2;
-const DRAG_SCALE_SPRING = { stiffness: 500, damping: 30 } as const;
+/** 按住时把基准盒子「宽 + DRAG_GROW_PX、高 + DRAG_GROW_PX」用的弹簧（增量在 thumbStretch.ts 定）。 */
+const DRAG_GROW_SPRING = { stiffness: 500, damping: 30 } as const;
 /** 越过这个位移才算拖动：没越过就仍是点击，页签自己的 click 照常触发。 */
 const TAP_MOVE_THRESHOLD_PX = 4;
 /** 松手吸附到位后等这样一拍再切页签：来回拖动时不会连发切页。 */
@@ -57,6 +57,11 @@ const STRETCH_CROSS = 0.24;
     按面积算，所以两个方向的线性尺寸乘的是它的平方根（√0.8 ≈ 0.894）。 */
 const COVER_AREA_RATIO = 0.8;
 const COVER_SCALE = Math.sqrt(COVER_AREA_RATIO);
+/** 触屏上按住不动这么久，整根竖栏展开：图标变大、每项下面露出文字，下面的东西跟着往下让。
+    鼠标不参与——它本来就有悬停标签，按住不动不该把栏撑开。 */
+const MAGNIFY_HOLD_MS = 420;
+/** 手指挪动超过这个距离就算在滑，不展开；展开之后手指再动也不再收起（松手才收）。 */
+const MAGNIFY_SLOP_PX = 6;
 
 const prefersReducedMotion = () => (
     typeof window !== 'undefined'
@@ -77,19 +82,22 @@ export const useNavTabThumb = <K extends string>({
     const thumbPos = useSpring(0, THUMB_SPRING);
     const thumbSize = useSpring(0, THUMB_SPRING);
     const thumbCross = useSpring(0, THUMB_SPRING);
-    // 按住时的基础放大（1 → DRAG_SCALE）与速度形变强度（-1 → 1）分开存，相乘得到两个轴的比例。
-    const dragScale = useSpring(1, DRAG_SCALE_SPRING);
+    // 按住时的基础放大是「宽高各加 DRAG_GROW_PX 像素」（0 → DRAG_GROW_PX 的弹簧），
+    // 与速度形变强度（-1 → 1）分开存：放大是加法、形变是乘法，先加再乘得到两个轴的盒子尺寸。
+    const dragGrow = useSpring(0, DRAG_GROW_SPRING);
     const stretchTarget = useMotionValue(0);
     const stretch = useSpring(stretchTarget, STRETCH_SPRING);
-    const alongRatio = useTransform([dragScale, stretch], ([grow, amount]: number[]) => (
-        grow * (1 + amount * STRETCH_ALONG)
-    ));
-    const crossRatio = useTransform([dragScale, stretch], ([grow, amount]: number[]) => (
-        grow * (1 - amount * STRETCH_CROSS)
-    ));
+    const alongRatio = useTransform(stretch, (amount: number) => 1 + amount * STRETCH_ALONG);
+    const crossRatio = useTransform(stretch, (amount: number) => 1 - amount * STRETCH_CROSS);
     // 尺寸直接写进 style（不走 transform: scale），圆角与玻璃位移图才不会被拉歪。
-    const boxAlong = useTransform([thumbSize, alongRatio], ([base, ratio]: number[]) => base * ratio);
-    const boxCross = useTransform([thumbCross, crossRatio], ([base, ratio]: number[]) => base * ratio);
+    const boxAlong = useTransform(
+        [thumbSize, dragGrow, alongRatio],
+        ([base, grow, ratio]: number[]) => (base + grow) * ratio,
+    );
+    const boxCross = useTransform(
+        [thumbCross, dragGrow, crossRatio],
+        ([base, grow, ratio]: number[]) => (base + grow) * ratio,
+    );
     // 沿轴：中心锚点（多出来的那一半往回补），再减掉滚动量。
     const scrollPos = useMotionValue(0);
     const boxAlongPos = useTransform(
@@ -106,10 +114,27 @@ export const useNavTabThumb = <K extends string>({
     const boxHeight = vertical ? boxAlong : boxCross;
 
     const [dragging, setDragging] = useState(false);
+    // 触屏长按展开态：按住不动一小会儿整根竖栏变宽变高、每项露出文字，松手才收起。
+    // 与 dragging 是两件事：点一下就走 dragging 的摇杆，按住不动才走到这里。
+    const [magnified, setMagnified] = useState(false);
+    const magnifiedRef = useRef(false);
+    const magnifyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const clearMagnifyTimer = useCallback(() => {
+        if (magnifyTimerRef.current !== null) {
+            clearTimeout(magnifyTimerRef.current);
+            magnifyTimerRef.current = null;
+        }
+    }, []);
+    const collapseMagnified = useCallback(() => {
+        clearMagnifyTimer();
+        if (!magnifiedRef.current) return;
+        magnifiedRef.current = false;
+        setMagnified(false);
+    }, [clearMagnifyTimer]);
     // 第一次量到尺寸之前不画摇杆：0 宽的方块在左上角闪一下很难看。
     const [ready, setReady] = useState(false);
 
-    // 拖动时被摇杆（放大到 DRAG_SCALE 的透镜）盖住的项。透镜常常同时压住两三格，所以是一组索引；
+    // 拖动时被摇杆（按下放大后的透镜）盖住的项。透镜常常同时压住两三格，所以是一组索引；
     // 只在集合真的变了才 setState——拖动过程中指针每秒上百个事件，逐帧重渲染会把这一块拖卡。
     // 松手不清空：高亮先钉在吸附到的落点，等页签真的切过去、高亮能交还给「选中项」时才清
     // （否则会先亮回原地、再跳到落点，闪一下）。
@@ -152,9 +177,10 @@ export const useNavTabThumb = <K extends string>({
         commitCovered(next);
     }, [boxAlong, commitCovered, thumbSize]);
 
-    // 按下后透镜是弹到 2 倍大的：指针不动时也要跟着重算盖住了谁（只在集合变化时提交）。
-    useMotionValueEvent(dragScale, 'change', () => {
-        if (!draggingRef.current) return;
+    // 按下后透镜会弹大一圈（宽高各 +DRAG_GROW_PX）：指针不动时也要跟着重算盖住了谁（只在集合变化时提交）。
+    // 展开态里高亮只认手指压着的那一项（由 ResizeObserver 那边提交），这里不掺。
+    useMotionValueEvent(dragGrow, 'change', () => {
+        if (!draggingRef.current || magnifiedRef.current) return;
         updateCovered(thumbPos.get());
     });
 
@@ -164,7 +190,9 @@ export const useNavTabThumb = <K extends string>({
     const positionedRef = useRef(false);
     const trackStartRef = useRef(0);
     const trackScaleRef = useRef(1);
-    const gestureRef = useRef<{ pointerId: number; start: number; moved: boolean } | null>(null);
+    const gestureRef = useRef<{ pointerId: number; start: number; x: number; y: number; moved: boolean } | null>(null);
+    /** 手指沿轴的位置：展开 / 收起时整栏在长，摇杆得照它重新落到手指下面那一项。 */
+    const pointerAlongRef = useRef<number | null>(null);
     const stretchSampleRef = useRef<{ pos: number; t: number } | null>(null);
     const stretchSpeedRef = useRef(0);
     const stretchIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -268,19 +296,49 @@ export const useNavTabThumb = <K extends string>({
         // eslint-disable-next-line react-hooks/exhaustive-deps -- itemsSignature 已经把 items 的 key / disabled 变化算进来，依赖数组里不需要 items 本体
     }, [measure, itemsSignature, vertical]);
 
+    /** 手指沿轴位置落在哪一项上（中心最近）：长按展开后整栏重排，摇杆要按这个重新落位。 */
+    const indexAtClient = useCallback((clientAlong: number) => {
+        const layout = layoutRef.current;
+        if (layout.length === 0) return -1;
+        const scale = trackScaleRef.current || 1;
+        const local = (clientAlong - trackStartRef.current) / scale;
+        let best = -1;
+        let bestDistance = Number.POSITIVE_INFINITY;
+        for (let index = 0; index < layout.length; index += 1) {
+            const center = layout[index].pos + layout[index].size / 2;
+            const distance = Math.abs(center - local);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = index;
+            }
+        }
+        return best;
+    }, []);
+
     // 字号、标签宽度、折行变化都要重量（当前项切粗体会改变宽度，直接 set 会打断吸附弹簧）。
     useEffect(() => {
         const track = trackRef.current;
         if (!track || typeof ResizeObserver === 'undefined') return undefined;
         const observer = new ResizeObserver(() => {
             measure();
+            // 长按展开 / 收起时整栏在长：摇杆跟着重新落回手指下面那一项，盒子也换成新的尺寸，
+            // 透镜于是跟着栏一起长大（还在原来那一格上），不会停在旧盒子上盖错项。
+            if (magnifiedRef.current) {
+                const along = pointerAlongRef.current;
+                const index = along === null ? -1 : indexAtClient(along);
+                if (index >= 0) {
+                    glideToIndex(index);
+                    commitCovered([index]);
+                }
+                return;
+            }
             if (draggingRef.current) return;
             glideToIndex(Math.max(0, itemsRef.current.findIndex(item => item.key === activeKeyRef.current)));
         });
         observer.observe(track);
         track.querySelectorAll('[data-home-tab]').forEach(button => observer.observe(button));
         return () => observer.disconnect();
-    }, [glideToIndex, measure, itemsSignature, trackRef]);
+    }, [commitCovered, glideToIndex, indexAtClient, measure, itemsSignature, trackRef]);
 
     // 选中项变了（点击、键盘、宿主切页签）：先重量再滑——当前项切粗体会让整行重排，
     // 用过期的盒子会从错误的位置起步。
@@ -378,6 +436,7 @@ export const useNavTabThumb = <K extends string>({
         stretchReturnRef.current?.stop();
         stretchReturnRef.current = null;
         if (stretchIdleTimerRef.current !== null) clearTimeout(stretchIdleTimerRef.current);
+        if (magnifyTimerRef.current !== null) clearTimeout(magnifyTimerRef.current);
     }, []);
 
     // 按下：摇杆平滑滑到指针下面并放大。此刻不夺指针、不阻止默认，纯点击仍会走页签自己的 click。
@@ -395,27 +454,46 @@ export const useNavTabThumb = <K extends string>({
                 : (track.offsetWidth > 0 ? rect.width / track.offsetWidth : 1))
             : 1;
         const along = vertical ? event.clientY : event.clientX;
-        gestureRef.current = { pointerId: event.pointerId, start: along, moved: false };
+        gestureRef.current = { pointerId: event.pointerId, start: along, x: event.clientX, y: event.clientY, moved: false };
+        pointerAlongRef.current = along;
         const target = pointerTargetPos(along);
         thumbPos.set(target);
         updateCovered(target);
-        dragScale.set(DRAG_SCALE);
+        dragGrow.set(DRAG_GROW_PX);
+        // 触屏（含笔）：按住不动一小会儿就展开整根竖栏。手指一挪就取消，交给下面的拖动。
+        if (event.pointerType !== 'mouse') {
+            clearMagnifyTimer();
+            magnifyTimerRef.current = setTimeout(() => {
+                magnifyTimerRef.current = null;
+                if (!draggingRef.current || !gestureRef.current || gestureRef.current.moved) return;
+                magnifiedRef.current = true;
+                setMagnified(true);
+            }, MAGNIFY_HOLD_MS);
+        }
         stretchAllowedRef.current = !prefersReducedMotion();
         if (!stretchAllowedRef.current) return;
         clearStretchIdleTimer();
         stretchSpeedRef.current = 0;
         stretchSampleRef.current = { pos: along, t: event.timeStamp };
-    }, [cancelPendingActivation, clearStretchIdleTimer, dragScale, pointerTargetPos, thumbPos, trackRef, updateCovered, vertical]);
+    }, [cancelPendingActivation, clearMagnifyTimer, clearStretchIdleTimer, dragGrow, pointerTargetPos, thumbPos, trackRef, updateCovered, vertical]);
 
     // 越过阈值才算真正拖动：这时才夺指针并阻止默认（否则页签的 click 会被吞掉）。
     const handlePointerMove = useCallback((event: React.PointerEvent<HTMLElement>) => {
         const gesture = gestureRef.current;
         if (!gesture || gesture.pointerId !== event.pointerId) return;
         const along = vertical ? event.clientY : event.clientX;
-        if (!gesture.moved && Math.abs(along - gesture.start) > TAP_MOVE_THRESHOLD_PX) {
-            gesture.moved = true;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            event.preventDefault();
+        pointerAlongRef.current = along;
+        if (!gesture.moved) {
+            // 手指在挪就不算长按，展开取消，后面照常走摇杆拖动。
+            if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > MAGNIFY_SLOP_PX) {
+                clearMagnifyTimer();
+            }
+            if (Math.abs(along - gesture.start) > TAP_MOVE_THRESHOLD_PX) {
+                gesture.moved = true;
+                clearMagnifyTimer();
+                event.currentTarget.setPointerCapture(event.pointerId);
+                event.preventDefault();
+            }
         }
         // 跟手用 jump（即时响应、不引入弹簧滞后），松手吸附才交给弹簧。
         const target = pointerTarget(along);
@@ -424,23 +502,30 @@ export const useNavTabThumb = <K extends string>({
         if (gesture.moved && stretchAllowedRef.current) {
             sampleStretchSpeed(along, event.timeStamp, isThumbAtEdge(target.pos, target.max));
         }
-    }, [pointerTarget, sampleStretchSpeed, thumbPos, updateCovered, vertical]);
+    }, [clearMagnifyTimer, pointerTarget, sampleStretchSpeed, thumbPos, updateCovered, vertical]);
 
     const endDrag = useCallback((event: React.PointerEvent<HTMLElement>) => {
         const gesture = gestureRef.current;
         if (!gesture || gesture.pointerId !== event.pointerId) return;
+        const magnifiedAtRelease = magnifiedRef.current;
+        const along = vertical ? event.clientY : event.clientX;
         gestureRef.current = null;
+        pointerAlongRef.current = null;
         draggingRef.current = false;
         setDragging(false);
+        clearMagnifyTimer();
         if (event.currentTarget.hasPointerCapture(event.pointerId)) {
             event.currentTarget.releasePointerCapture(event.pointerId);
         }
-        dragScale.set(1);
+        dragGrow.set(0);
         settleStretch();
         stretchSampleRef.current = null;
 
+        // 长按展开过：先按落点取整（展开态里手指也可能一路滑到别的项上，跟手那套一直有效），
+        // 再收起整栏——缩回去之后由 ResizeObserver 重新量一遍，摇杆自己滑回选中项。
+        if (magnifiedAtRelease) collapseMagnified();
+
         // 用松手时的指针位置取最近项：纯点击时吸附动画才刚开始，用当前 thumbPos 取整会选错。
-        const along = vertical ? event.clientY : event.clientX;
         const center = pointerTargetPos(along) + thumbSize.get() / 2;
         const target = nearestTabIndex(center);
         glideToIndex(target);
@@ -452,7 +537,7 @@ export const useNavTabThumb = <K extends string>({
         } else {
             commitCovered([]);
         }
-    }, [armActivationAfterSettle, commitCovered, dragScale, glideToIndex, nearestTabIndex, pointerTargetPos, settleStretch, thumbSize, vertical]);
+    }, [armActivationAfterSettle, clearMagnifyTimer, collapseMagnified, commitCovered, dragGrow, glideToIndex, nearestTabIndex, pointerTargetPos, settleStretch, thumbSize, vertical]);
 
     // 在导航外松手、拖出窗口、切走窗口：pointerup 不一定派发到这里，这里只负责收摊（不切页签）。
     useEffect(() => {
@@ -462,12 +547,14 @@ export const useNavTabThumb = <K extends string>({
             if (!gesture) return;
             if (event instanceof PointerEvent && event.pointerId !== gesture.pointerId) return;
             gestureRef.current = null;
+            pointerAlongRef.current = null;
             draggingRef.current = false;
             stretchSampleRef.current = null;
             setDragging(false);
-            // 在别处松手：没有落点可留，高亮直接交还给选中项。
+            // 在别处松手：展开态也一起收起，没有落点可留，高亮直接交还给选中项。
+            collapseMagnified();
             commitCovered([]);
-            dragScale.set(1);
+            dragGrow.set(0);
             settleStretch();
         };
         window.addEventListener('pointerup', release);
@@ -478,10 +565,12 @@ export const useNavTabThumb = <K extends string>({
             window.removeEventListener('pointercancel', release);
             window.removeEventListener('blur', release);
         };
-    }, [commitCovered, dragging, dragScale, settleStretch]);
+    }, [collapseMagnified, commitCovered, dragging, dragGrow, settleStretch]);
 
     return {
         thumbDragging: dragging,
+        /** 触屏长按展开态：整根竖栏变宽变高、每项露出文字；放下之前一直是 true。 */
+        thumbMagnified: magnified,
         /** 被摇杆盖住的项（索引与 items 同序）：拖动中实时变，松手后钉在落点直到页签真的切过去。 */
         thumbCovered: covered,
         thumbBoxLeft: boxLeft,

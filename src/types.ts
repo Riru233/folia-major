@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { LineRenderHints } from './utils/lyrics/renderHints';
 import type { LyricProviderSource } from './utils/lyrics/lyricSources';
 import type { MediaId, OnlineProviderId, PlaybackSourceRef, ProviderCatalogRef } from './types/onlineMusic';
+import type { LocalSongMetadataMatchState } from './types/localLibrary';
 
 export interface LyricRuby {
   text: string;
@@ -71,6 +72,8 @@ export interface LyricAgent {
   type?: string;
 }
 
+export type LyricChorusOrigin = 'source' | 'text';
+
 export interface Line {
   words: Word[];
   startTime: number;
@@ -88,6 +91,10 @@ export interface Line {
   renderHints?: LineRenderHints;
   isChorus?: boolean;
   chorusEffect?: 'bars' | 'circles' | 'beams';
+  // Where isChorus came from: 'source' when the lyric data said so (a platform's chorus ranges, a
+  // TTML songPart), 'text' when the host guessed it from repeated lines. Absent on lyrics marked
+  // before this was recorded, which count as not known.
+  chorusOrigin?: LyricChorusOrigin;
   // User-saved fine word boundaries for fullText, baked in upstream by the lyric setter.
   // join('') must equal fullText. When present it wins over every automatic segmentation.
   wordSegments?: string[];
@@ -99,6 +106,9 @@ export interface Line {
 
 export interface LyricData {
   lines: Line[];
+  // The chorus ranges a lyric source gave (seconds, lyric clock), kept when they marked lines here:
+  // a range can start inside a line, and the progress bar's chorus tick wants the range's own start.
+  sourceChorusRanges?: Array<{ startTime: number; endTime: number }>;
   title?: string;
   artist?: string;
   isWordByWord?: boolean;
@@ -163,7 +173,17 @@ export interface LyricRenderOverride {
   antialias: 'global' | 'on' | 'off';
 }
 
-export type HomeViewTab = 'playlist' | 'local' | 'albums' | 'navidrome' | 'radio' | 'explore' | 'welfare';
+/**
+ * 首页的一页。首页是两级页签：一级是组（Folia、当前在线音源、本地、Navidrome），二级是组里的页。这里的值是「页」，
+ * 组由页推出（library/core/home/homeSources 的 homeGroupOfTab）：在线组有四页（playlist / radio / albums / explore），
+ * 其余各组只有一页（本地与 Navidrome 的二级页签是各自的 section，不在这里）。旧版本存下的值都还是其中一页。
+ */
+export type HomeViewTab = 'folia' | 'playlist' | 'local' | 'albums' | 'navidrome' | 'radio' | 'explore' | 'welfare'
+    | 'videoRecommend' | 'videoExplore' | 'videoCategory' | 'videoFavorites';
+/** 在线组里的页。 */
+export type HomeOnlineViewTab = 'playlist' | 'radio' | 'albums' | 'explore';
+/** 在线视频组里的页（Shino 实验室开关打开时才出现）。 */
+export type HomeVideoViewTab = 'videoRecommend' | 'videoExplore' | 'videoCategory' | 'videoFavorites';
 
 export type PlaybackContext = 'main' | 'stage';
 export type StageSource = 'stage-api' | 'now-playing' | 'playercap';
@@ -471,6 +491,9 @@ export interface NowPlayingLyricPayload {
   karaokeLyric: string | null;
 }
 
+/** 流光的歌词文字材质：发光（原本的流光字）或琉璃（液态玻璃）。 */
+export type ClassicTextMaterial = 'glow' | 'glass';
+
 export interface ClassicTuning {
   enableWordRotation: boolean;
   breathingFloatMultiplier: number;
@@ -478,6 +501,14 @@ export interface ClassicTuning {
   wordSpacing?: number;
   /** Space the words by how far they are drawn when scaled, turned and offset, so none overlaps another. */
   avoidOverlap?: boolean;
+  /** 歌词文字材质：'glow' 发光（默认）、'glass' 琉璃。原来的「流光（琉璃）」独立样式并进来后只是这个选项。 */
+  textMaterial?: ClassicTextMaterial;
+  /** 流光（琉璃）的默认透明度：0 = 颜色最浓，1 = 完全透明（只剩玻璃）。与琉璃同一套含义。 */
+  glassBaseOpacity?: number;
+  /** 流光（琉璃）的高亮透明度：正在唱的那个词的颜色浓度，0 = 最浓。 */
+  glassHitOpacity?: number;
+  /** 流光（琉璃）的高亮光晕强度（0..1）：正在唱的那个词身后那圈强调色的光，0 = 没有光晕。 */
+  glassGlowStrength?: number;
 }
 
 export const DEFAULT_CLASSIC_TUNING: ClassicTuning = {
@@ -486,6 +517,10 @@ export const DEFAULT_CLASSIC_TUNING: ClassicTuning = {
   useLegacyLayout: false,
   wordSpacing: 0.7,
   avoidOverlap: false,
+  textMaterial: 'glow',
+  glassBaseOpacity: 0.75,
+  glassHitOpacity: 0.25,
+  glassGlowStrength: 0.6,
 };
 
 export interface CadenzaTuning {
@@ -602,12 +637,21 @@ export interface TiltTuning {
   splitProbability: number;
   tiltStyleProbability: number;
   colorScheme?: TiltColorScheme;
+  /**
+   * 琉璃专用：歌词字的默认透明度（0 = 颜色最浓，1 = 完全透明）。
+   * 倾诉不用玻璃，这两项不参与它的画面，只有琉璃的设置面板会写。
+   */
+  glassBaseOpacity?: number;
+  /** 琉璃专用：正在唱的那一个字的高亮透明度（0..1），通常比默认透明度小，字更浓。 */
+  glassHitOpacity?: number;
 }
 
 export const DEFAULT_TILT_TUNING: TiltTuning = {
   splitProbability: 0.75,
   tiltStyleProbability: 0.35,
   colorScheme: 'default',
+  glassBaseOpacity: 0.75,
+  glassHitOpacity: 0.25,
 };
 
 export interface PendoloTuning {
@@ -1107,7 +1151,8 @@ export type MonetBackgroundLayout = 'full-overlay' | 'half-pane-gradient';
 export type MonetBackgroundWashColorMode = 'theme' | 'custom';
 export type NomandBackgroundSource = 'cover-derived' | 'uploaded-global';
 export type NomandBackgroundDitheringType = '2x2' | '4x4' | '8x8';
-export type NomandBackgroundEffect = 'dithering' | 'fluted-glass' | 'paper-texture' | 'halftone-dots' | 'lens-distortion';
+// 'transparent' 是并入漫游的「透明」：原封面直接铺满，不套任何 shader、也不叠主题色。
+export type NomandBackgroundEffect = 'transparent' | 'dithering' | 'fluted-glass' | 'paper-texture' | 'halftone-dots' | 'lens-distortion' | 'ascii';
 export type LatentBackgroundDisplayMode = 'dithering' | 'mesh' | 'both';
 export type LatentBackgroundColorSource = 'cover-theme' | 'cover-only';
 export type MonetAudioStyle = 'bar' | 'line';
@@ -1166,6 +1211,12 @@ export interface NomandBackgroundTuning {
   lensDistortionSpread: number;
   lensDistortionBulge: number;
   lensDistortionDispersion: number;
+  /** ASCII effect: CSS pixels per glyph pixel (a glyph is 5×7), in half steps; drawn rounded to whole device pixels. */
+  asciiScale: number;
+  /** ASCII effect: how far the strokes sway; 0 holds them still. */
+  asciiMotion: number;
+  asciiOriginalColors: boolean;
+  asciiInverted: boolean;
   overlayEnabled: boolean;
   overlayOpacity: number;
 }
@@ -1254,6 +1305,10 @@ export const DEFAULT_NOMAND_BACKGROUND_TUNING: NomandBackgroundTuning = {
   lensDistortionSpread: 0.45,
   lensDistortionBulge: 0.3,
   lensDistortionDispersion: 0.65,
+  asciiScale: 2.5,
+  asciiMotion: 0.1,
+  asciiOriginalColors: true,
+  asciiInverted: false,
   overlayEnabled: true,
   overlayOpacity: 0.35,
 };
@@ -1363,7 +1418,10 @@ export interface StatusMessage {
   /** Keeps one loader mounted while its strokes morph into the result. */
   activityId?: number;
   type: 'error' | 'success' | 'info';
+  /** The main title. Stays fixed while the toast lives. */
   text: string;
+  /** The subtitle under the main title: a short, permanent second line. */
+  subtitle?: string;
   /** A second line under the text: what to do about it. */
   note?: string;
   /** Words quoted from outside the app (a platform's own answer), with their code. */
@@ -1451,6 +1509,16 @@ export interface SongResult {
   fee?: number;
   // Its audio is a music video's, which may hold an intro, a scene or another mix: rows tag it MV.
   isVideo?: boolean;
+  /**
+   * 在线视频（bilibili）的播放地址：一条 `folia-bili://` 的本机流。声音由播放链的 <audio> 读它，
+   * 画面由 VideoLayer 读同一条地址——两边读的是同一份字节流，所以进度天然对得上。
+   */
+  onlineVideoUrl?: string;
+  /**
+   * The kind of item it is, one its provider declares (`OnlineMusicProvider.itemKinds`, Folium 2 plan §4.4);
+   * a song when left out. What the host does with it is itemTraits.ts's.
+   */
+  itemKind?: string;
   noCopyrightRcmd?: NoCopyrightRecommendation | null;
   resourceState?: boolean;
   privilege?: SongPrivilege;
@@ -1509,6 +1577,7 @@ export interface LocalSong {
   titleOrigin: import('./types/localLibrary').LocalSongTitleOrigin;
   importedMetadata: import('./types/localLibrary').LocalSongImportedMetadata;
   onlineMetadata?: import('./types/localLibrary').LocalSongOnlineMetadata;
+  metadataMatchState?: LocalSongMetadataMatchState;
   trackNumber?: number;
   discNumber?: number;
   embeddedMetadataVersion?: number;
@@ -1581,18 +1650,11 @@ export interface LocalLibrarySnapshotNode {
 export interface LocalLibrarySnapshot {
   rootFolderName: string;
   ignoredFolderPaths?: string[];
+  /** Every .foliaignore the scan read, as root-prefixed paths like the tree's (`Root/sub/.foliaignore`). Absent in snapshots saved before it was recorded: read as none until the next scan. */
+  ignoreFilePaths?: string[];
   lyricFormatOrder?: import('./utils/lyrics/localLyricFormatOrder').LocalLyricFileFormat[]; // Sidecar lyric format order this scan used; undefined = default order
   scannedAt: number;
   tree: LocalLibrarySnapshotNode;
-}
-
-export interface LocalPlaylist {
-  id: string;
-  name: string;
-  songIds: string[];
-  createdAt: number;
-  updatedAt: number;
-  isFavorite?: boolean;
 }
 
 export type LocalLibraryGroupType = 'folder' | 'album' | 'artist' | 'playlist';
@@ -1632,6 +1694,9 @@ export interface UnifiedSong extends SongResult {
   // How many times the account played it, as its platform's listening ranking counts, where the song
   // was read from that ranking. Like collectionRowId it belongs to the row, not to the song.
   listenCount?: number;
+  // In a Folia playlist saved from a platform playlist: the key of the song this row stood for before
+  // it was swapped for another source's copy (the entry's originalKey). Belongs to the row as well.
+  foliaOriginalKey?: string;
   isLocal?: boolean;
   localRef?: import('./types/localLibrary').LocalSongReference;
   isNavidrome?: boolean;

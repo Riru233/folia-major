@@ -18,9 +18,11 @@ import {
 } from './nomandShaderAdjustments';
 import { useFirstFrameDrawn } from '../../styleTransition/firstFrame';
 import { PAPER_SHADER_CONTEXT_ATTRIBUTES } from '../../../../utils/paperShaderContext';
+import TransparentCoverBackground from '../common/TransparentCoverBackground';
+import NomandAsciiLayer from './NomandAsciiLayer';
 
 // src/components/visualizer/backgrounds/nomand/NomandBackgroundLayer.tsx
-// Renders the selected Paper image shader with the current theme palette.
+// Renders the selected Paper image shader, or the ASCII effect, with the current theme palette.
 
 interface NomandBackgroundLayerProps {
     coverUrl?: string | null;
@@ -28,6 +30,9 @@ interface NomandBackgroundLayerProps {
     tuning?: NomandBackgroundTuning;
     theme: Theme;
     isDaylight?: boolean;
+    /** The ASCII effect's sway stops while paused and holds still in static mode. */
+    paused?: boolean;
+    staticMode?: boolean;
 }
 
 
@@ -63,7 +68,20 @@ export const resolveNomandSourceUrl = (
         : coverUrl ?? monetBackgroundImage?.url
 );
 
-const NomandBackgroundLayer: React.FC<NomandBackgroundLayerProps> = ({
+/** The overlay that keeps lyrics readable over any effect. */
+const ReadabilityOverlay: React.FC<{ tuning: NomandBackgroundTuning; theme: Theme; }> = ({ tuning, theme }) => (
+    tuning.overlayEnabled && tuning.overlayOpacity > 0 ? (
+        <div
+            className="absolute inset-0"
+            style={{
+                backgroundColor: theme.backgroundColor,
+                opacity: tuning.overlayOpacity,
+            }}
+        />
+    ) : null
+);
+
+const NomandPaperLayer: React.FC<NomandBackgroundLayerProps> = ({
     coverUrl,
     monetBackgroundImage,
     tuning: tuningOverride,
@@ -72,8 +90,10 @@ const NomandBackgroundLayer: React.FC<NomandBackgroundLayerProps> = ({
 }) => {
     const tuning = { ...DEFAULT_NOMAND_BACKGROUND_TUNING, ...tuningOverride };
     const sourceUrl = resolveNomandSourceUrl(coverUrl, monetBackgroundImage, tuning);
+    // 「透明」不用 shader：原图直接铺满，所以也没有要等的 WebGL 首帧。
+    const plain = tuning.effect === 'transparent';
     const shaderRef = useRef<PaperShaderElement | null>(null);
-    useShaderDrawn(shaderRef, sourceUrl ? `${sourceUrl}:${tuning.effect}` : null);
+    useShaderDrawn(shaderRef, sourceUrl && !plain ? `${sourceUrl}:${tuning.effect}` : null);
 
     if (!sourceUrl) {
         return (
@@ -81,6 +101,16 @@ const NomandBackgroundLayer: React.FC<NomandBackgroundLayerProps> = ({
                 className="absolute inset-0 z-0"
                 style={{ backgroundColor: theme.backgroundColor }}
             />
+        );
+    }
+
+    // 并入漫游的「透明」：和独立的「透明」背景同一份实现——封面铺满、不套叠色、也不加任何处理，
+    // 只是换成漫游的一个效果，这样切效果时不会换掉整个背景模式。
+    if (plain) {
+        return (
+            <div className="absolute inset-0 z-0" style={{ pointerEvents: 'none' }}>
+                <TransparentCoverBackground coverUrl={sourceUrl} theme={theme} />
+            </div>
         );
     }
 
@@ -190,15 +220,30 @@ const NomandBackgroundLayer: React.FC<NomandBackgroundLayerProps> = ({
             style={{ backgroundColor: theme.backgroundColor, pointerEvents: 'none' }}
         >
             {renderShader()}
-            {tuning.overlayEnabled && tuning.overlayOpacity > 0 && (
-                <div
-                    className="absolute inset-0"
-                    style={{
-                        backgroundColor: theme.backgroundColor,
-                        opacity: tuning.overlayOpacity,
-                    }}
-                />
-            )}
+            <ReadabilityOverlay tuning={tuning} theme={theme} />
+        </div>
+    );
+};
+
+const NomandBackgroundLayer: React.FC<NomandBackgroundLayerProps> = props => {
+    const tuning = { ...DEFAULT_NOMAND_BACKGROUND_TUNING, ...props.tuning };
+    const sourceUrl = resolveNomandSourceUrl(props.coverUrl, props.monetBackgroundImage, tuning);
+    if (tuning.effect !== 'ascii' || !sourceUrl) return <NomandPaperLayer {...props} />;
+
+    return (
+        <div
+            className="absolute inset-0 z-0 overflow-hidden"
+            style={{ backgroundColor: props.theme.backgroundColor, pointerEvents: 'none' }}
+        >
+            <NomandAsciiLayer
+                sourceUrl={sourceUrl}
+                tuning={tuning}
+                theme={props.theme}
+                isDaylight={props.isDaylight}
+                paused={props.paused}
+                staticMode={props.staticMode}
+            />
+            <ReadabilityOverlay tuning={tuning} theme={props.theme} />
         </div>
     );
 };

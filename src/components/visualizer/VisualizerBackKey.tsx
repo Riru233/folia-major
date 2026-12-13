@@ -65,6 +65,7 @@ const VisualizerBackKey: React.FC<VisualizerBackKeyProps> = ({ onBack, isDayligh
     return (
         <motion.button
             data-glass data-glass-light
+            data-glass-bend="5"
             type="button"
             aria-label={t('ui.backToHome')}
             initial={false}
@@ -78,16 +79,11 @@ const VisualizerBackKey: React.FC<VisualizerBackKeyProps> = ({ onBack, isDayligh
                 event.stopPropagation();
                 onBack();
             }}
-            style={{
-                backgroundColor: isDaylight ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.4)",
-                color: isDaylight ? "#333a" : "#fffa",
-                borderTop: isDaylight ? "1px solid #fff6" : "1px solid #fff5",
-                borderBottom: isDaylight ? "1px solid #fff6" : "1px solid #fff5",
+            className={`absolute top-10 left-6 z-30 h-10 w-10 rounded-full flex items-center justify-center transition-colors backdrop-blur-md bg-black/20 hover:bg-white/10 text-white/60 pointer-events-auto`}
+            style={{ 
                 outline: "1px solid rgba(35,35,35,0.3)",
                 boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
-            }}
-            className="absolute top-6 left-6 z-30 h-12 w-12 rounded-full flex items-center justify-center transition-colors backdrop-blur-md bg-black/20 hover:bg-white/10 text-white/60 pointer-events-auto"
-        >
+             }}>
             <ChevronLeft size={20} />
         </motion.button>
     );

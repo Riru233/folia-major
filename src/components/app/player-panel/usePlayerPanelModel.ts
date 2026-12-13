@@ -10,6 +10,7 @@ import { useThemeSettingsStore } from '../../../stores/useThemeSettingsStore';
 import { useAudioSettingsStore } from '../../../stores/useAudioSettingsStore';
 import { useVisualizerSettingsStore } from '../../../stores/useVisualizerSettingsStore';
 import { usePlayerChromeSettingsStore } from '../../../stores/usePlayerChromeSettingsStore';
+import { useEffectivePlayerBarStyle } from '../../../hooks/useEffectivePlayerBarStyle';
 import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
 import { selectDisplayCoverUrl, selectDisplayLyrics, selectDisplayPlayerState, usePlaybackStore } from '../../../stores/usePlaybackStore';
 import type { LocalSong, SongResult } from '../../../types';
@@ -25,7 +26,7 @@ import { buildPlayerPanelModel, type PlayerPanelDeps, type PlayerPanelViewModel 
 /** What the ambient half still needs from App.tsx to be derived here rather than there. */
 type PlayerPanelModelInputs = PlayerPanelDeps & {
     /** Liked-state sources: local files answer from disk, the rest from the provider's set. */
-    isLocalSongLiked: (song: SongResult) => boolean;
+    isFoliaSongLiked: (song: SongResult) => boolean;
     /** Chrome flag computed by buildPlayerViewFlags; combined with the runtime hidden state here. */
     shouldHidePlayerRightPanelButton: boolean;
     localSongs: LocalSong[];
@@ -44,7 +45,7 @@ type PlayerPanelModelInputs = PlayerPanelDeps & {
  * createPlayerPanelCollectionEntries.ts.
  */
 export const usePlayerPanelModel = ({
-    isLocalSongLiked,
+    isFoliaSongLiked,
     shouldHidePlayerRightPanelButton,
     localSongs,
     localLibraryCatalog,
@@ -64,7 +65,8 @@ export const usePlayerPanelModel = ({
     const visualizerMode = useVisualizerSettingsStore(state => state.visualizerMode);
     const transparentPlayerBackground = usePlayerChromeSettingsStore(state => state.transparentPlayerBackground);
     const showOpenPanelCloseButton = usePlayerChromeSettingsStore(state => state.showOpenPanelCloseButton);
-    const playerBarStyle = usePlayerChromeSettingsStore(state => state.playerBarStyle);
+    // 实际生效的外观：迷你档里浮动被强制换成停靠栏，齿轮的收放要按真正画出来的那条栏判断。
+    const playerBarStyle = useEffectivePlayerBarStyle();
     const isPlayerView = useAppViewStore(state => state.view === 'player');
     const hidePlayerProgressBar = usePlayerChromeSettingsStore(state => state.hidePlayerProgressBar);
     const currentSong = usePlaybackStore(state => state.currentSong);
@@ -78,7 +80,7 @@ export const usePlayerPanelModel = ({
     const displayLyrics = usePlaybackStore(selectDisplayLyrics);
 
     // 冗余但保留的订阅：`omni.isSongLiked` 走 getState 读账号 store，读不到变化。今天 App 已经
-    // 通过 useOnlineProviderPlatform 订阅了整张 accounts 表，所以这里其实总会被重渲染带到；
+    // 订阅了整张 accounts 表，所以这里其实总会被重渲染带到；
     // 万一哪天那条链断了，这一行仍能保证收藏成功后心形当场更新。取值没有用处。
     const currentSongProviderId = getOnlineProviderIdForSong(currentSong);
     useOnlineProviderAccountStore(state => (
@@ -89,11 +91,11 @@ export const usePlayerPanelModel = ({
         currentSongProviderId ? state.accounts[currentSongProviderId]?.wantedLikes : undefined
     ));
 
-    // Recomputed every render, never memoised. `isLocalSongLiked` arrives through
+    // Recomputed every render, never memoised. `isFoliaSongLiked` arrives through
     // useStableActionSurface, so its identity is permanent (see the warning in
     // useStableCallbacks.ts) and a memo keyed on it answers with the first render's value forever:
     // favouriting a local song left this heart dark while the bottom bar's inline copy updated.
-    const isLiked = resolveSongLiked(currentSong, { isLocalSongLiked, starredNavidromeSongIds });
+    const isLiked = resolveSongLiked(currentSong, { isFoliaSongLiked, starredNavidromeSongIds });
 
     const collectionEntries = useMemo(() => createPlayerPanelCollectionEntries({
         currentSong,

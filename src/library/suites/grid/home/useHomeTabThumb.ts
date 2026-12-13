@@ -2,6 +2,7 @@ import type React from 'react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { animate, useMotionValue, useMotionValueEvent, useSpring, useTransform } from 'framer-motion';
 import {
+    DRAG_GROW_PX,
     SPEED_SAMPLE_MIN_MS,
     SPEED_SMOOTHING,
     STRETCH_IDLE_MS,
@@ -47,9 +48,8 @@ interface UseHomeTabThumbOptions<K extends string> {
 // re-targeting mid-flight steers the running generator with its analytical velocity, so rapid
 // re-targets (fast clicks, resize, drag release) stay velocity-continuous instead of restarting.
 const THUMB_SPRING = { stiffness: 320, damping: 32, mass: 0.9 } as const;
-const DRAG_SCALE = 2;
-// 按住时把基准盒子放大到 DRAG_SCALE 倍用的弹簧（现在放大落在 width / height 上，不再是 scale）。
-const DRAG_SCALE_SPRING = { stiffness: 500, damping: 30 } as const;
+// 按住时把基准盒子「宽 + DRAG_GROW_PX、高 + DRAG_GROW_PX」用的弹簧（增量本身在 thumbStretch.ts 定）。
+const DRAG_GROW_SPRING = { stiffness: 500, damping: 30 } as const;
 const TAP_MOVE_THRESHOLD_PX = 4;
 // 拖动时的速度形变（squash & stretch）的全部参数在 ./thumbStretch.ts，这里只负责采样和写入。
 // 松手把摇杆吸附到最近页签后不立刻切页面：等摇杆真的停下再等这样一拍，来回拖动时松手就不会
@@ -85,24 +85,31 @@ export const useHomeTabThumb = <K extends string>({
     const thumbLeft = useSpring(0, THUMB_SPRING);
     const thumbWidth = useSpring(0, THUMB_SPRING);
     const thumbHeight = useSpring(0, THUMB_SPRING);
-    // 按住时的基础缩放（1 → DRAG_SCALE）与速度形变强度（0 → 1）分开存，相乘后得到两个轴的比例：
-    // 松手时基础缩放回到 1、形变同时收回 0，两段互不干扰。这些都是 MotionValue，拖动期间不触发 React 重渲染。
-    const dragScale = useSpring(1, DRAG_SCALE_SPRING);
+    // 整条轨道的内容宽度：大类切换时页签集合变多/变少，外层胶囊容器据此平滑改宽度，
+    // 不再瞬间跳变。与摇杆共用同一组弹簧参数，两者节奏一致。
+    const trackWidth = useSpring(0, THUMB_SPRING);
+    // 按住时的基础放大是「宽高各加 DRAG_GROW_PX 像素」，存成 0 → DRAG_GROW_PX 的弹簧；
+    // 速度形变强度（0 → 1）另存，两者相乘／相加后得到两个轴的盒子比例：
+    // 松手时增量回到 0、形变同时收回，两段互不干扰。这些都是 MotionValue，拖动期间不触发 React 重渲染。
+    const dragGrow = useSpring(0, DRAG_GROW_SPRING);
     // 速度算出来的目标形变（0 → 1）先写进 stretchTarget，再由 stretch 这个弹簧追上去：
     // 拖动时形变因此有迟滞和轻微过冲，像被手指拖着甩的对象，而不是硬贴着速度缩放。
     const stretchTarget = useMotionValue(0);
     const stretch = useSpring(stretchTarget, STRETCH_SPRING);
-    const widthRatio = useTransform([dragScale, stretch], ([grow, amount]: number[]) => (
-        grow * (1 + amount * STRETCH_X)
-    ));
-    const heightRatio = useTransform([dragScale, stretch], ([grow, amount]: number[]) => (
-        grow * (1 - amount * STRETCH_Y)
-    ));
+    const widthRatio = useTransform(stretch, (amount: number) => 1 + amount * STRETCH_X);
+    const heightRatio = useTransform(stretch, (amount: number) => 1 - amount * STRETCH_Y);
+    // 放大是加法（基准 ± 增量），形变是乘法（比例），见 thumbStretch.ts 的两段公式。
     // 上面两个比例不进 transform，而是直接乘到宽高上——摇杆靠 width / height 长大和形变。
     // 锚点是摇杆中心：宽了就把 left 往回补「多出来的宽度的一半」，高了一样把 top 补「多出来高度的一半」，
     // 于是中心恒在 thumbLeft + 基准宽/2、基准高/2 上不动，只有两条边对称地往外/往里跑。
-    const thumbBoxWidth = useTransform([thumbWidth, widthRatio], ([base, ratio]: number[]) => base * ratio);
-    const thumbBoxHeight = useTransform([thumbHeight, heightRatio], ([base, ratio]: number[]) => base * ratio);
+    const thumbBoxWidth = useTransform(
+        [thumbWidth, dragGrow, widthRatio],
+        ([base, grow, ratio]: number[]) => (base + grow) * ratio,
+    );
+    const thumbBoxHeight = useTransform(
+        [thumbHeight, dragGrow, heightRatio],
+        ([base, grow, ratio]: number[]) => (base + grow) * ratio,
+    );
     const thumbBoxLeft = useTransform([thumbLeft, thumbWidth, thumbBoxWidth], ([left, base, box]: number[]) => (
         left - (box - base) / 2
     ));
@@ -121,6 +128,9 @@ export const useHomeTabThumb = <K extends string>({
     const trackHeightRef = useRef(0);
     // Live pointer gesture: stays null when idle. `moved` flips true past the tap threshold.
     const gestureRef = useRef<{ pointerId: number; startX: number; moved: boolean } | null>(null);
+    // 拖动中的指针位置（clientX）。宽度弹簧跟着指针所在页签变时，用它把摇杆中心重新钉回指针下，
+    // 不然弹簧改宽而 left 只在 pointermove 时更新，停住不动的那一帧中心会漂。
+    const dragPointerXRef = useRef<number | null>(null);
     // 形变的采样状态：上一次采样的位置/时间、平滑后的横向速度、停止计时器与正在跑的收回动画。
     const stretchSampleRef = useRef<{ x: number; t: number } | null>(null);
     const stretchSpeedRef = useRef(0);
@@ -163,7 +173,14 @@ export const useHomeTabThumb = <K extends string>({
         layoutRef.current = buttons.map(button => ({ left: button.offsetLeft, width: button.offsetWidth }));
         // 摇杆高度 = 轨道高度：所有页签一样高，宽度按页签量、高度整条轨道一个值。
         trackHeightRef.current = track.offsetHeight;
-    }, [trackRef]);
+        // 轨道的自然内容宽度（页签 right 的最大值）：外层胶囊容器拿它改宽度。用 set 而非 jump，
+        // 大类切换导致页签集合变化时容器宽度平滑过渡；首次定位时 jump，避免从 0 滑入。
+        const contentWidth = layoutRef.current.reduce((right, entry) => Math.max(right, entry.left + entry.width), 0);
+        if (contentWidth > 0) {
+            if (!positionedRef.current || prefersReducedMotion()) trackWidth.jump(contentWidth);
+            else trackWidth.set(contentWidth);
+        }
+    }, [trackRef, trackWidth]);
 
     // Glide onto a tab's measured box; used by every non-drag reposition so motion stays smooth.
     const glideToIndex = useCallback((index: number) => {
@@ -286,6 +303,35 @@ export const useHomeTabThumb = <K extends string>({
         return Math.min(activeKeyToIndex(itemsRef.current, activeKeyRef.current), Math.max(0, layout.length - 1));
     }, []);
 
+    // 指针位置落在哪个页签上——纯点击的「按下即吸附」和拖动时的基准宽度都用它，判定与松手一致。
+    // 中心换算沿用 pointerTarget 的 scale 处理；跳过不可用页签。
+    const indexAtClient = useCallback((clientX: number) => {
+        if (layoutRef.current.length === 0) return 0;
+        const scale = trackScaleRef.current || 1;
+        const localX = (clientX - trackRectLeftRef.current) / scale;
+        return nearestTabIndex(localX);
+    }, [nearestTabIndex]);
+
+    // 拖动中按指针所在位置取「最近页签」的基准宽度，让摇杆宽度经过哪个页签就像哪个页签。
+    const widthAtClient = useCallback((clientX: number) => {
+        const layout = layoutRef.current;
+        if (layout.length === 0) return thumbWidth.get();
+        return layout[indexAtClient(clientX)]?.width ?? thumbWidth.get();
+    }, [indexAtClient, thumbWidth]);
+
+    // 宽度弹簧因跟随指针而改变时，把 left 同步到「新宽度下仍让中心对齐指针」的位置。
+    // 只有真正拖动（moved）才需要这个补偿：left 平时由 pointermove 直接 jump，这里补上弹簧自己跑的那几帧。
+    // 纯点击阶段（按下还没越过阈值）不做——此时 left 的目标是「页签中心」，由 pointerdown 里的
+    // glideToIndex 统一负责；如果这里再把它拉回指针落点，就和 glideToIndex 抢目标，摇杆先滑到
+    // 落点、再滑到页签中心，变成两段式移动（点在页签非中心处尤其明显）。
+    useMotionValueEvent(thumbWidth, 'change', () => {
+        if (!draggingRef.current) return;
+        if (!gestureRef.current?.moved) return;
+        const clientX = dragPointerXRef.current;
+        if (clientX === null) return;
+        thumbLeft.jump(pointerTargetLeft(clientX));
+    });
+
     const clearStretchIdleTimer = useCallback(() => {
         if (stretchIdleTimerRef.current !== null) {
             clearTimeout(stretchIdleTimerRef.current);
@@ -340,9 +386,10 @@ export const useHomeTabThumb = <K extends string>({
             if (event instanceof PointerEvent && event.pointerId !== gesture.pointerId) return;
             gestureRef.current = null;
             draggingRef.current = false;
+            dragPointerXRef.current = null;
             stretchSampleRef.current = null;
             setDragging(false);
-            dragScale.set(1);
+            dragGrow.set(0);
             settleStretch();
         };
         window.addEventListener('pointerup', release);
@@ -353,7 +400,7 @@ export const useHomeTabThumb = <K extends string>({
             window.removeEventListener('pointercancel', release);
             window.removeEventListener('blur', release);
         };
-    }, [dragging, dragScale, settleStretch]);
+    }, [dragging, dragGrow, settleStretch]);
 
     // 拖动中每次移动采样一次横向速度，平滑后交给 stretchAmountForDrag：幅度由速度决定（有最小速度门槛），
     // 符号由「有没有触边」决定，不看拖动方向。结果写进目标形变，不进 React state；弹簧负责把目标化成形变。
@@ -394,8 +441,13 @@ export const useHomeTabThumb = <K extends string>({
         trackRectLeftRef.current = rect?.left ?? 0;
         trackScaleRef.current = track && rect && track.offsetWidth > 0 ? rect.width / track.offsetWidth : 1;
         gestureRef.current = { pointerId: event.pointerId, startX: event.clientX, moved: false };
-        thumbLeft.set(pointerTargetLeft(event.clientX));
-        dragScale.set(DRAG_SCALE);
+        dragPointerXRef.current = event.clientX;
+        // 按下即吸附到「落点所在页签」的完整几何（中心 + 宽度），一条弹簧直达目标页签。
+        // 之前这里只 set 到指针落点，等 pointerup 再 glide 到页签中心，两段式移动看起来一顿一顿；
+        // 直接 glideToIndex 后，纯点击从按下到松手目标始终是同一个页签中心，路径平滑不折返。
+        // 真正拖动时 pointermove 会立刻接管成跟手，不受这个初始吸附影响。
+        glideToIndex(indexAtClient(event.clientX));
+        dragGrow.set(DRAG_GROW_PX);
         // 系统开了「减少动态效果」就只保留放大、不做速度形变（与 data-glass-jelly 的处理一致）。
         stretchAllowedRef.current = !prefersReducedMotion();
         if (!stretchAllowedRef.current) return;
@@ -403,7 +455,7 @@ export const useHomeTabThumb = <K extends string>({
         clearStretchIdleTimer();
         stretchSpeedRef.current = 0;
         stretchSampleRef.current = { x: event.clientX, t: event.timeStamp };
-    }, [cancelPendingActivation, clearStretchIdleTimer, dragScale, pointerTargetLeft, thumbLeft, trackRef]);
+    }, [cancelPendingActivation, clearStretchIdleTimer, dragGrow, glideToIndex, indexAtClient, trackRef]);
 
     // 越过阈值才算真正拖动：这时才夺指针并阻止默认行为（否则点页签的 click 会被吞掉）。
     const handlePointerMove = useCallback((event: React.PointerEvent<HTMLElement>) => {
@@ -414,28 +466,33 @@ export const useHomeTabThumb = <K extends string>({
             event.currentTarget.setPointerCapture(event.pointerId);
             event.preventDefault();
         }
-        // 跟手用 jump 保持即时响应、不引入弹簧滞后；松手/吸附才交给弹簧。jump 会清掉正在跑的
-        // 弹簧，所以松手时 .set 会从当前指针位置重新起弹，不会「飞回来」。
+        dragPointerXRef.current = event.clientX;
+        // 越过阈值前的轻微漂移仍算纯点击：left 保持 pointerdown 设下的「页签中心」目标不动，
+        // 也不改宽度——否则每次微小移动都 retarget 一次，摇杆会在页签中心和指针落点之间来回抖。
+        if (!gesture.moved) return;
+        // 真正拖动才跟手：宽度跟着指针所在页签实时变（set 补间），change 监听把 left 补偿回指针下。
+        thumbWidth.set(widthAtClient(event.clientX));
         const target = pointerTarget(event.clientX);
         thumbLeft.jump(target.left);
         // 幅度跟着这一下的横向速度走，方向由「触没触边」定：顶到轨道两端时往上鼓，中间自由跟手时往两边甩。
-        if (gesture.moved && stretchAllowedRef.current) {
+        if (stretchAllowedRef.current) {
             sampleStretchSpeed(event.clientX, event.timeStamp, isThumbAtEdge(target.left, target.max));
         }
-    }, [pointerTarget, sampleStretchSpeed, thumbLeft]);
+    }, [pointerTarget, sampleStretchSpeed, thumbLeft, thumbWidth, widthAtClient]);
 
     const endDrag = useCallback((event: React.PointerEvent<HTMLElement>) => {
         const gesture = gestureRef.current;
         if (!gesture || gesture.pointerId !== event.pointerId) return;
         gestureRef.current = null;
         draggingRef.current = false;
+        dragPointerXRef.current = null;
         setDragging(false);
         if (event.currentTarget.hasPointerCapture(event.pointerId)) {
             event.currentTarget.releasePointerCapture(event.pointerId);
         }
 
-        // 松手：基础缩放回 1（弹簧），形变同时用 0.3s 收回拖动时的值；两段一起收，看起来就是一下弹回。
-        dragScale.set(1);
+        // 松手：宽高增量收回 0（弹簧），形变同时用 0.3s 收回拖动时的值；两段一起收，看起来就是一下弹回。
+        dragGrow.set(0);
         settleStretch();
         stretchSampleRef.current = null;
 
@@ -450,7 +507,7 @@ export const useHomeTabThumb = <K extends string>({
             armActivationAfterSettle(key);
         }
         if (!gesture.moved) onTapActive?.();
-    }, [armActivationAfterSettle, dragScale, glideToIndex, nearestTabIndex, onTapActive, pointerTargetLeft, settleStretch, thumbWidth]);
+    }, [armActivationAfterSettle, dragGrow, glideToIndex, nearestTabIndex, onTapActive, pointerTargetLeft, settleStretch, thumbWidth]);
 
     return {
         // 基准盒子（未放大、未形变）：位置与宽度仍是吸附/几何的唯一来源，一般不需要直接渲染。
@@ -463,6 +520,8 @@ export const useHomeTabThumb = <K extends string>({
         thumbBoxTop,
         thumbBoxWidth,
         thumbBoxHeight,
+        // 轨道内容宽度弹簧：给外层胶囊容器设 width，大类切换时平滑伸缩。
+        trackWidth,
         thumbHandlers: {
             onPointerDown: handlePointerDown,
             onPointerMove: handlePointerMove,

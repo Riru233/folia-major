@@ -2,14 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Command } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { COMMAND_PALETTE_COMMANDS } from '../command-palette/commandRegistry';
-import { readCommandFrequencyState } from '../command-palette/commandFrequency';
-import { getCommandTitle } from '../command-palette/commandText';
-import type { CommandPaletteCommand } from '../command-palette/types';
 import { openCommandPalette } from '../../stores/useAppViewStore';
+import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
 import { resolveCapsuleQuickActions } from './capsuleQuickActionSelection';
 import {
-    playerControlSlotActionForCommand,
     resolvePlayerControlSlot,
     type PlayerControlSlotActionId,
     type PlayerControlSlotContext,
@@ -17,8 +13,9 @@ import {
 import { useGlass } from '@/shinoinject/useGlass';
 
 // src/components/floating-player/CapsuleQuickActions.tsx
-// 胶囊上方浮出的一排命令：指针在胶囊上停一会儿才出现，挑哪几条见 capsuleQuickActionSelection。
-// 最右边固定一个打开命令面板的按钮，不受名单、上限和频次影响。
+// 胶囊上方浮出的一排控件（浮岛）：指针在胶囊上停一会儿才出现。放哪几个、什么顺序是用户在设置里摆的
+// （和右侧两个槽位共用一个控件池），此刻画哪几个见 capsuleQuickActionSelection。
+// 最右边固定一个打开命令面板的按钮，不受名单和上限影响。
 // 手指没有悬停：播放页上点开胶囊、或者暂停时，由 FloatingPlayerControls 直接浮出 4 秒。
 
 /** 胶囊悬停展开后再停这么久才浮出：路过的指针不该每次都带出一排按钮。 */
@@ -54,22 +51,6 @@ interface CapsuleQuickActionsProps {
     limit?: number;
 }
 
-/** 一条命令画成按钮要的东西。能放进槽位的命令借槽位的解析，喜爱的实心心、打乱的可用性才跟胶囊一致。 */
-const resolveButton = (command: CommandPaletteCommand, context: PlayerControlSlotContext) => {
-    const slotAction = playerControlSlotActionForCommand(command.id);
-    if (slotAction) {
-        const slot = resolvePlayerControlSlot(slotAction, context);
-        return { icon: slot.icon, filled: slot.filled, active: slot.active, disabled: slot.disabled, onActivate: slot.onActivate };
-    }
-    return {
-        icon: command.icon ?? Command,
-        filled: false,
-        active: false,
-        disabled: false,
-        onActivate: () => context.invokeCommandById(command.id),
-    };
-};
-
 const CapsuleQuickActions: React.FC<CapsuleQuickActionsProps> = ({
     slotPrimary,
     slotSecondary,
@@ -80,23 +61,15 @@ const CapsuleQuickActions: React.FC<CapsuleQuickActionsProps> = ({
     limit,
 }) => {
     const { t } = useTranslation();
-    // 频次只在放不下时用来取舍，浮出那一刻读一次就够，不跟着播放刷新。
-    const [counts] = useState(() => readCommandFrequencyState().counts);
+    const island = usePlayerChromeSettingsStore(state => state.playerCapsuleIsland);
     // 不可用的在截断之前就去掉：灰掉的按钮占着位置，还会把能用的挤出这一排。
-    const commands = useMemo(() => resolveCapsuleQuickActions({
-        commands: COMMAND_PALETTE_COMMANDS,
+    const actions = useMemo(() => resolveCapsuleQuickActions({
+        island,
         slots: [slotPrimary, slotSecondary],
-        canInvoke: commandId => {
-            if (!context.canInvokeCommandById(commandId)) {
-                return false;
-            }
-            const slotAction = playerControlSlotActionForCommand(commandId);
-            return !slotAction || !resolvePlayerControlSlot(slotAction, context).disabled;
-        },
-        counts,
+        isAvailable: id => !resolvePlayerControlSlot(id, context).disabled,
         touch,
         limit,
-    }), [context, counts, slotPrimary, slotSecondary, touch, limit]);
+    }).map(id => ({ id, ...resolvePlayerControlSlot(id, context) })), [context, island, slotPrimary, slotSecondary, touch, limit]);
     const buttonPadding = touch ? 'p-3' : 'p-2';
     const iconSize = touch ? 20 : 16;
     useGlass();
@@ -107,15 +80,21 @@ const CapsuleQuickActions: React.FC<CapsuleQuickActionsProps> = ({
             className={inline ? 'pointer-events-auto w-full' : 'pointer-events-auto pb-3'}
             data-testid="capsule-quick-actions"
             // 紧凑档的这一行由外面那层的 compact-reveal 淡入，这里不再叠一层。
-            initial={inline ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={inline ? undefined : { opacity: 0, y: 6 }}
+            // 这一层只做位移（y），不做透明度：祖先带了 opacity < 1 就成了 backdrop root，
+            // 里面的 backdrop-filter 只能取样到「这一小组自己」，背景一片空，玻璃在淡入的那 0.16s 里
+            // 等于不存在，等 opacity 落到 1 才突然出现。淡入淡出因此全部放在里面那层玻璃自己身上
+            // （元素自身的 opacity 不会切断它自己的取景，见下方注释）。
+            initial={inline ? false : { y: 6 }}
+            animate={{ y: 0 }}
+            exit={inline ? undefined : { y: 6 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
             onClick={event => event.stopPropagation()}
         >
             <motion.div
                 // 玻璃层和动画层必须是同一个元素：淡入淡出写在这一层，元素自身的 opacity 不参与
                 // 取样根判定（同 CommandPalette 的面板），所以第一帧就能取到背景、玻璃立刻可见。
+                // 反过来说，淡入淡出绝不能挪到外面那层：祖先 opacity < 1 会把它变成 backdrop root，
+                // 里面所有 backdrop-filter 都只能取样到这一小组（空背景），玻璃要等动画结束才出现。
                 // 紧凑档（inline）这一行已经长在展开的胶囊里，胶囊自己有玻璃：这里既不挂玻璃也不画底色，
                 // 只是贴在胶囊内壁上的一排图标，宽度回到桌面档时再把背景和玻璃一起挂回来。
                 data-glass={inline ? undefined : ''}
@@ -131,33 +110,25 @@ const CapsuleQuickActions: React.FC<CapsuleQuickActionsProps> = ({
                     ? 'flex w-full items-center gap-0.5'
                     : `flex items-center gap-0.5 rounded-full p-1`}
                 style={inline ? undefined : {
-                  backgroundColor: isDaylight
-                    ? "rgba(215,215,215,0.42)"
-                    : "rgba(40, 40, 40, 0.42)",
-                  borderTop: isDaylight
-                    ? "1px solid #fff6"
-                    : "1px solid #fff5",
-                  borderBottom: isDaylight
-                    ? "1px solid #fff6"
-                    : "1px solid #fff5",
-                  outline: "1px solid rgba(35,35,35,0.3)",
-                  boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
+                    backgroundColor: isDaylight
+                        ? 'rgba(215,215,215,0.42)'
+                        : 'rgba(40, 40, 40, 0.42)',
+                    outline: '1px solid rgba(35,35,35,0.3)',
+                    boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
                 }}
             >
                 {/* 紧凑档的这一行把命令在整行里匀开，不挤在左边；命令面板那一格连同分隔线留在最右，和最下一行的挂件位上下对齐。 */}
                 <div className={inline ? 'flex min-w-0 flex-1 items-center justify-between' : 'contents'}>
-                    {commands.map(command => {
-                        const button = resolveButton(command, context);
+                    {actions.map(button => {
                         const Icon = button.icon;
-                        const title = getCommandTitle(command, t);
+                        const title = t(button.labelKey);
                         return (
                             <button
-                                key={command.id}
+                                key={button.id}
                                 type="button"
-                                data-capsule-action={command.id}
-                                disabled={button.disabled}
-                                onClick={() => button.onActivate()}
-                                className={`rounded-full ${buttonPadding} transition-colors disabled:cursor-not-allowed disabled:opacity-25 ${
+                                data-capsule-action={button.id}
+                                onClick={event => button.onActivate(event.currentTarget.getBoundingClientRect())}
+                                className={`rounded-full ${buttonPadding} transition-colors ${
                                     button.active ? 'bg-current/12' : 'opacity-70 hover:bg-current/10 hover:opacity-100'
                                 }`}
                                 title={title}
@@ -168,7 +139,7 @@ const CapsuleQuickActions: React.FC<CapsuleQuickActionsProps> = ({
                         );
                     })}
                 </div>
-                {commands.length > 0 && (
+                {actions.length > 0 && (
                     <span aria-hidden="true" className={`h-4 w-px shrink-0 bg-current opacity-15 ${inline ? 'mx-2' : 'mx-0.5'}`} />
                 )}
                 {/* 固定在最右：不管上面挑出了几条，总有一条路通到完整的命令面板，从进度条原地长出来。 */}

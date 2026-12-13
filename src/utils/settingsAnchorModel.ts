@@ -41,6 +41,11 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
     // pages/LyricsPage
     localLyricFormatOrder: { section: 'lyrics' },
 
+    // pages/LocalLibraryPage; the folder watch group only where the browser can watch a folder.
+    localLibraryOnlineFill: { section: 'localLibrary' },
+    localLibraryWatch: { section: 'localLibrary' },
+    localLibraryIgnoreRules: { section: 'localLibrary' },
+
     // pages/PlaybackPage, pages/LyricsPage, and the listening report on pages/IntegrationPage
     queueSettings: { section: 'playback' },
     transitionSettings: { section: 'playback' },
@@ -77,12 +82,12 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
 
     // pages/StoragePage, and the sync server on pages/IntegrationPage
     cacheDetails: { section: 'storage' },
-    localLibraryWatch: { section: 'storage' },
     mediaCache: { section: 'storage' },
     r2Sync: { section: 'integration' },
 
     // pages/StoragePage (backup and import)
     importExportTitle: { section: 'storage' },
+    allSettingsTitle: { section: 'storage' },
 
     // pages/DesktopPage, and the update check on pages/GeneralPage
     desktopTrayBehavior: { section: 'desktop' },
@@ -93,6 +98,7 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
     // pages/RemotePage (desktop app only)
     remoteControl: { section: 'remote' },
     remoteLyrics: { section: 'remote' },
+    alphaVideoExport: { section: 'remote' },
 
     // pages/GraphicsPage; the render GPU row only in the Windows desktop app.
     graphicsPerformance: { section: 'graphics' },
@@ -100,6 +106,11 @@ export const SETTINGS_ANCHOR_DEFINITIONS = {
     liquidGlass: { section: 'graphics' },
     gpuPreference: { section: 'graphics' },
     lyricRenderScale: { section: 'graphics' },
+
+    // pages/SourcesPage (desktop app only)
+    sourceList: { section: 'sources' },
+    sourceInstall: { section: 'sources' },
+    sourceOther: { section: 'sources' },
 
     // pages/ModsPage
     modSystem: { section: 'mods' },

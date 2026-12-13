@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
 import { Play, Pause, Pin, ChevronRight } from 'lucide-react';
 import { MotionValue } from 'framer-motion';
 import ProgressBar from './ProgressBar';
@@ -15,7 +15,7 @@ import PlayerControlSlotSuggestion from './floating-player/PlayerControlSlotSugg
 import CapsuleQuickActions, { useCapsuleQuickActionsDwell } from './floating-player/CapsuleQuickActions';
 import { usePlayerControlSlotCustomization } from './floating-player/usePlayerControlSlotCustomization';
 import { usePlayerBottomBarBottomPx } from '../hooks/usePlayerBottomBarBottomPx';
-import { playerBottomBarLiveOffset } from '../stores/motionSignals';
+import { floatingCapsuleTopPx, playerBottomBarLiveOffset } from '../stores/motionSignals';
 import { usePlayerBottomBarLayoutStore } from '../stores/usePlayerBottomBarLayoutStore';
 import { usePlayerChromeSettingsStore } from '../stores/usePlayerChromeSettingsStore';
 import { openSettings } from '../stores/useSettingsModalStore';
@@ -34,7 +34,7 @@ import { HifiProgressRow } from './hifi/HifiBadge';
 import { useIsHifiRoute } from './hifi/useHifiSignalPath';
 import { selectWallLocate, useBottomDockStore, type DockCapsuleState } from '../stores/useBottomDockStore';
 import { COMPACT_CAPSULE_BASE_BOTTOM_PX } from '../utils/playerBottomBarLayout';
-import { CAPSULE_QUICK_ACTION_LIMIT } from './floating-player/capsuleQuickActionSelection';
+import { CAPSULE_ISLAND_MAX } from '../types/playerControlSlots';
 import {
     COMPACT_CAPSULE_RADIUS_PX,
     CompactCapsuleBorder,
@@ -106,10 +106,10 @@ const isOnSeekTrack = (target: EventTarget | null): boolean => (
 );
 /*
  * 模组可以通过公开变量 --folium-player-bar-extra 加宽胶囊，补回进度条两侧按钮占掉的长度。
- * 外层 max-width 已经加了一份 extra；收起的胶囊是外层的 80% / 60%，所以只再补 (1 - 比例) 份，
- * 外层顶到 max-width 时收起胶囊正好宽出 extra。
+ * 外层 max-width 已经加了一份 extra；桌面档收起的胶囊是外层的 60%，所以只再补 0.4 份，
+ * 外层顶到 max-width 时收起胶囊正好宽出 extra。这里不分断点：Dev 模拟 PC 时窄窗口也必须是桌面宽屏档。
  */
-const COLLAPSED_WIDTH_CLASS = 'w-[min(100%,calc(80%_+_var(--folium-player-bar-extra,0px)_*_0.2))] md:w-[min(100%,calc(60%_+_var(--folium-player-bar-extra,0px)_*_0.4))]';
+const COLLAPSED_WIDTH_CLASS = 'w-[min(100%,calc(60%_+_var(--folium-player-bar-extra,0px)_*_0.4))]';
 
 /**
  * 槽位上下文里由 App 提供的部分。循环模式、歌词时间轴和上一首/下一首的可用性
@@ -164,10 +164,10 @@ interface FloatingPlayerControlsProps {
  * 和按钮大小（手指 44、鼠标 32，各带 2px 间隔）算。只在这一行出现时按窗口宽度算一次，不量元素。
  */
 const resolveCompactQuickActionLimit = (touch: boolean): number => {
-    if (typeof window === 'undefined') return CAPSULE_QUICK_ACTION_LIMIT;
+    if (typeof window === 'undefined') return CAPSULE_ISLAND_MAX;
     const inner = Math.min(window.innerWidth - 24, 520) - 16;
     const button = (touch ? 44 : 32) + 2;
-    return Math.max(2, Math.min(CAPSULE_QUICK_ACTION_LIMIT, Math.floor((inner - button - 8) / button)));
+    return Math.max(2, Math.min(CAPSULE_ISLAND_MAX, Math.floor((inner - button - 8) / button)));
 };
 
 
@@ -258,7 +258,6 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
             jellyRearmRafRef.current = null;
         }
     }, []);
-    // const isDaylight = theme?.name === 'Daylight Default'; // Deprecated, passed as prop
     // 胶囊自己的描边和投影；换按钮的浮层、上方的浮动命令照这个底色做成 capsuleGlass，边沿另用面板那条线。
     const glassBgExpanded = isDaylight ? 'bg-white/60 border border-white/20 shadow-xl' : 'bg-black/40 border border-white/5';
     const glassBgCollapsed = isDaylight ? 'bg-white/40 border border-white/20 shadow-lg hover:bg-white/50' : 'bg-black/20 border border-white/5 hover:bg-black/30';
@@ -371,6 +370,33 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     const collapseTimeoutRef = useRef<number | null>(null);
 
     const bottomBarBottomPx = usePlayerBottomBarBottomPx(capsuleBaseBottomPx);
+    // 胶囊顶边只写 MotionValue：PC 端窗口缩窄时卡片贴它上方，展开 / 收起靠弹簧跟着腾位。
+    // 逐帧量高度不能进 React state（frontend-runtime-guardrails）；borderBoxSize 不受 layout 动画的
+    // transform 影响，量到的是胶囊自己的布局高度。
+    useLayoutEffect(() => {
+        const element = capsuleElementRef.current;
+        if (!element || typeof ResizeObserver === 'undefined') return;
+        let height = element.offsetHeight;
+        const publish = () => {
+            const top = bottomBarBottomPx.get() + height;
+            if (Math.abs(floatingCapsuleTopPx.get() - top) >= 0.5) floatingCapsuleTopPx.set(top);
+        };
+        const observer = new ResizeObserver(([entry]) => {
+            const next = entry.borderBoxSize.length > 0
+                ? entry.borderBoxSize[0].blockSize
+                : (entry.target as HTMLElement).offsetHeight;
+            if (Math.abs(next - height) < 0.5) return;
+            height = next;
+            publish();
+        });
+        observer.observe(element);
+        publish();
+        const unsubscribe = bottomBarBottomPx.on('change', publish);
+        return () => {
+            observer.disconnect();
+            unsubscribe();
+        };
+    }, [bottomBarBottomPx]);
     const isPositioning = usePlayerBottomBarLayoutStore(state => state.isPositioning);
     const commitPositioning = usePlayerBottomBarLayoutStore(state => state.commitPositioning);
     const cancelPositioning = usePlayerBottomBarLayoutStore(state => state.cancelPositioning);
@@ -853,7 +879,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                         // 紧凑档：两侧各留 12，最宽 520（再加模组的加宽量）；bottomDock.css 里挂件的位置按同一组数算。
                         ? 'max-w-[min(calc(544px_+_var(--folium-player-bar-extra,0px)),100vw)] px-3'
                         : currentView === 'home'
-                            ? 'max-w-[calc(100vw-120px)] md:max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),calc(100vw-120px))]'
+                            ? 'max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),calc(100vw-120px))]'
                             : 'max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),100vw)] px-4'}`}
                 style={{ bottom: bottomBarBottomPx }}
                 onUpdate={invalidateLayout}
@@ -967,12 +993,6 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                             backgroundColor: isDaylight
                             ? "rgba(255,255,255,0.4)"
                             : "rgba(0,0,0,0.4)",
-                            borderTop: isDaylight
-                            ? "1px solid #fff6"
-                            : "1px solid #fff5",
-                            borderBottom: isDaylight
-                            ? "1px solid #fff6"
-                            : "1px solid #fff5",
                             outline: "1px solid rgba(35,35,35,0.3)",
                             boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
                         }}
@@ -1119,7 +1139,15 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
 };
 
 /** 展开视图里进度那一行在网格中的位置；HiFi 路线和 Web 路线共用。 */
-const PROGRESS_ROW_CLASS = 'col-span-3 row-start-3 w-full px-2 sm:col-start-2 sm:col-span-1 sm:row-start-2';
+const PROGRESS_ROW_CLASS = 'col-start-2 col-span-1 row-start-2 w-full px-2';
+
+/** 播放键的「陀螺」：鼠标在圆钮里走到边缘时图标歪到的角度 / 挪开的距离。 */
+const PLAY_ICON_TILT_DEG = 15;
+const PLAY_ICON_SHIFT_PX = 1.4;
+/** 隐藏鼠标、图标跟随鼠标的范围：按钮的 1.2 倍，直角矩形（见按钮上的 before 层）。 */
+const PLAY_ICON_HIT_SCALE = 1.2;
+/** 弹簧松弛一点：指针滑动时图标是「荡」过去，不是硬跟。 */
+const PLAY_ICON_GYRO_SPRING = { stiffness: 260, damping: 22, mass: 0.5 };
 
 // 展开视图组件
 interface ExpandedViewProps {
@@ -1181,6 +1209,50 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
     const pinLabel = t(isPinned ? 'options.playerBarUnpin' : 'options.playerBarPin');
     const returnToPlayerLabel = t('home.backToPlayer');
     const isHifiRoute = useIsHifiRoute();
+
+    // 播放键的陀螺：图标朝指针在圆钮里的方位轻倾一点，指针移出就荡回正中。
+    // 只用鼠标跑——触屏没有 hover，歪着反而像图标没对齐。
+    const playIconTiltX = useSpring(useMotionValue(0), PLAY_ICON_GYRO_SPRING);
+    const playIconTiltY = useSpring(useMotionValue(0), PLAY_ICON_GYRO_SPRING);
+    const playIconShiftX = useSpring(useMotionValue(0), PLAY_ICON_GYRO_SPRING);
+    const playIconShiftY = useSpring(useMotionValue(0), PLAY_ICON_GYRO_SPRING);
+    const playIconGyroStyle = useMemo(
+        () => ({
+            rotateX: playIconTiltX,
+            rotateY: playIconTiltY,
+            x: playIconShiftX,
+            y: playIconShiftY,
+            transformPerspective: 200,
+        }),
+        [playIconShiftX, playIconShiftY, playIconTiltX, playIconTiltY],
+    );
+    const pointPlayIconGyro = useCallback(
+        (event: React.PointerEvent<HTMLButtonElement>) => {
+            if (event.pointerType !== 'mouse') return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            // 归一化按「按钮外扩 10% 的直角矩形」算，和隐藏光标 / 跟随的那块区域对齐：
+            // -1 是左/上边，+1 是右/下边；指针越靠边，图标歪得越多，出了这块区域就夹到边上。
+            const halfWidth = (rect.width * PLAY_ICON_HIT_SCALE) / 2;
+            const halfHeight = (rect.height * PLAY_ICON_HIT_SCALE) / 2;
+            const rawX = (event.clientX - (rect.left + rect.width / 2)) / halfWidth;
+            const rawY = (event.clientY - (rect.top + rect.height / 2)) / halfHeight;
+            const nx = Math.min(1, Math.max(-1, rawX));
+            const ny = Math.min(1, Math.max(-1, rawY));
+            playIconTiltY.set(nx * PLAY_ICON_TILT_DEG);
+            playIconTiltX.set(-ny * PLAY_ICON_TILT_DEG);
+            playIconShiftX.set(nx * PLAY_ICON_SHIFT_PX);
+            playIconShiftY.set(ny * PLAY_ICON_SHIFT_PX);
+        },
+        [playIconShiftX, playIconShiftY, playIconTiltX, playIconTiltY],
+    );
+    const restPlayIconGyro = useCallback(() => {
+        playIconTiltX.set(0);
+        playIconTiltY.set(0);
+        playIconShiftX.set(0);
+        playIconShiftY.set(0);
+    }, [playIconShiftX, playIconShiftY, playIconTiltX, playIconTiltY]);
+
     const progressBar = (
         <ProgressBar
             currentTime={currentTime}
@@ -1190,16 +1262,17 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
             secondaryColor={secondaryColor}
             trackColor={trackColor}
             disabled={controlsDisabled}
+            // 桌面宽屏档的展开胶囊在窄窗口里也保持圆角，不跟视口断点退回 rounded-sm。
+            roundedFull
         />
     );
 
     return (
-        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-            {/* Desktop Layout - responsive grid positions apply from the sm breakpoint */}
-            {/* Mobile Layout - base grid positions apply below the sm breakpoint */}
+        // 桌面档的内部分排不跟视口宽度走：Dev 模拟 PC 时窗口可以窄到 639 以下，那时要原封不动保持宽屏的
+        // 排布（播放键在左、标题居中、槽位在右），不能掉进 sm 以下那套窄屏网格。
+        <div className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2">
             {/* Row 1: Centered Title */}
-            {/* 窄屏上固定按钮占住标题行最右侧，所以标题右边留出它的位置（宽屏时按钮在右侧按钮组里，标题不挨着它）。 */}
-            <div className="col-span-3 row-start-1 min-w-0 pl-2 pr-10 sm:col-start-2 sm:col-span-1 sm:pr-2">
+            <div className="col-start-2 col-span-1 min-w-0 pl-2 pr-2">
                 {trackNavigation ? (
                     <TrackTitleNavigator
                         title={currentSong?.name || noTrackText}
@@ -1229,21 +1302,27 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                     e.stopPropagation();
                     onTogglePlay();
                 }}
+                onPointerMove={pointPlayIconGyro}
+                onPointerLeave={restPlayIconGyro}
+                onPointerCancel={restPlayIconGyro}
+                onBlur={restPlayIconGyro}
                 disabled={!canTogglePlay || controlsDisabled}
-                className={`col-start-2 row-start-2 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-none bg-(--text-primary) text-black shadow-lg transition-transform sm:col-start-1 sm:row-start-1 sm:row-span-2 ${controlsDisabled ? 'cursor-not-allowed opacity-45' : 'hover:scale-105'}`}
+                className={`col-start-1 row-start-1 row-span-2 relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-none bg-(--text-primary) text-black shadow-lg transition-transform before:absolute before:-inset-[10%] before:content-[''] ${controlsDisabled ? 'cursor-not-allowed opacity-45' : 'cursor-none hover:scale-105'}`}
                 style={{ backgroundColor: primaryColor, color: 'var(--bg-color)' }}
             >
-                {playerState === PlayerState.PLAYING ? (
-                    <Pause size={20} fill="currentColor" />
-                ) : (
-                    <Play size={20} fill="currentColor" className="ml-1" />
-                )}
+                <motion.span className="flex items-center justify-center" style={playIconGyroStyle}>
+                    {playerState === PlayerState.PLAYING ? (
+                        <Pause size={20} fill="currentColor" />
+                    ) : (
+                        <Play size={20} fill="currentColor" className="ml-1" />
+                    )}
+                </motion.span>
             </button>
 
             {/* 两个可自定义槽位。默认仍是循环模式 + 歌词时间轴，和改动前一致。 */}
             <div
                 data-ponder-slots
-                className="contents sm:col-start-3 sm:row-start-1 sm:row-span-2 sm:flex sm:items-center sm:gap-1"
+                className="col-start-3 row-start-1 row-span-2 flex items-center gap-1"
             >
                 <PlayerControlSlotButton
                     actionId={slotPrimary}
@@ -1251,7 +1330,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                     primaryColor={primaryColor}
                     isDaylight={isDaylight}
                     controlsDisabled={controlsDisabled}
-                    className="col-start-1 row-start-2 justify-self-end sm:justify-self-auto"
+                    className="justify-self-auto"
                     onCustomize={onCustomizePrimary}
                 />
 
@@ -1261,11 +1340,16 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                     primaryColor={primaryColor}
                     isDaylight={isDaylight}
                     controlsDisabled={controlsDisabled}
-                    className="col-start-3 row-start-2 justify-self-start sm:justify-self-auto"
+                    className="justify-self-auto"
                     onCustomize={onCustomizeSecondary}
                 />
-                {/* 固定按钮：固定后播放条不再收缩。窄屏上它占住标题行最右侧的空位，
-                    宽屏上它跟在两个槽位按钮后面。 */}
+                {/* 分隔符：两个可自定义槽位与右侧那组「固定 / 返回播放页」之间的竖线。 */}
+                <div
+                    aria-hidden="true"
+                    className={`mx-1 block h-5 w-px shrink-0 ${isDaylight ? 'bg-black/10' : 'bg-white/20'}`}
+                />
+
+                {/* 固定按钮：固定后播放条不再收缩，跟在两个槽位按钮后面。 */}
                 <button
                     type="button"
                     onClick={(e) => {
@@ -1274,7 +1358,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                     }}
                     disabled={controlsDisabled}
                     aria-pressed={isPinned}
-                    className={`col-start-3 row-start-1 justify-self-end rounded-full p-2 transition-colors sm:col-auto sm:row-auto sm:justify-self-auto ${
+                    className={`rounded-full p-2 transition-colors ${
                         isPinned
                             ? isDaylight
                                 ? "bg-black/10 text-black"
@@ -1289,12 +1373,11 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                 >
                     <Pin
                         size={20}
-                        className="sm:h-[18px] sm:w-[18px]"
+                        className="h-[18px] w-[18px]"
                         fill={isPinned ? "currentColor" : "none"}
                     />
                 </button>
-                {/* 返回歌词画报：从别的页面回播放页。窄屏上点胶囊本身就去播放页，
-                    这里放不下第四个按钮，所以它从 sm 起才画。 */}
+                {/* 返回歌词画报：从别的页面回播放页。 */}
                 {showReturnToPlayer && onReturnToPlayer && (
                     <button
                         type="button"
@@ -1303,14 +1386,14 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                             onReturnToPlayer();
                         }}
                         disabled={controlsDisabled}
-                        className={`hidden rounded-full p-2 transition-colors sm:flex ${
+                        className={`flex rounded-full p-2 transition-colors ${
                             isDaylight ? "hover:bg-black/5" : "hover:bg-white/10"
                         } ${controlsDisabled ? "cursor-not-allowed opacity-40" : "opacity-60 hover:opacity-100"}`}
                         style={{ color: primaryColor }}
                         title={returnToPlayerLabel}
                         aria-label={returnToPlayerLabel}
                     >
-                        <ChevronRight size={20} className="sm:h-[18px] sm:w-[18px]" />
+                        <ChevronRight size={20} className="h-[18px] w-[18px]" />
                     </button>
                 )}
             </div>
@@ -1359,6 +1442,7 @@ const CollapsedView: React.FC<CollapsedViewProps> = ({
                 trackColor={trackColor}
                 disabled={controlsDisabled}
                 collapsed
+                roundedFull
             />
         </div>
     );

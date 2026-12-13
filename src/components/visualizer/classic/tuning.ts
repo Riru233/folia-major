@@ -1,4 +1,4 @@
-import { DEFAULT_CLASSIC_TUNING, type ClassicTuning } from '../../../types';
+import { DEFAULT_CLASSIC_TUNING, type ClassicTextMaterial, type ClassicTuning } from '../../../types';
 import { defineVisualizerTuning, modNumber, MOD_SWITCH, type StoredTuningFields } from '../tuningDefinition';
 
 // src/components/visualizer/classic/tuning.ts
@@ -12,7 +12,25 @@ declare module '../tuningDefinition' {
 /** The float multiplier and the word spacing both run from 0 to 2. */
 const zeroToTwo = (value: number, fallback: number) => (Number.isFinite(value) ? Math.min(2, Math.max(0, value)) : fallback);
 
+/**
+ * 流光（琉璃）的两项透明度是 0..1 的比例：0 = 颜色最浓，1 = 完全透明（只剩玻璃）。
+ * 与琉璃共用这套含义（见 liuli/tuning.ts 的同名字段），所以夹取方式也一样。
+ */
+const zeroToOne = (value: number | undefined, fallback: number) => (
+    typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback
+);
+
 const DEFAULT_WORD_SPACING = DEFAULT_CLASSIC_TUNING.wordSpacing ?? 0.7;
+const DEFAULT_TEXT_MATERIAL = DEFAULT_CLASSIC_TUNING.textMaterial ?? 'glow';
+const DEFAULT_GLASS_BASE_OPACITY = DEFAULT_CLASSIC_TUNING.glassBaseOpacity ?? 0.75;
+const DEFAULT_GLASS_HIT_OPACITY = DEFAULT_CLASSIC_TUNING.glassHitOpacity ?? 0.25;
+const DEFAULT_GLASS_GLOW_STRENGTH = DEFAULT_CLASSIC_TUNING.glassGlowStrength ?? 0.6;
+
+const TEXT_MATERIALS: readonly ClassicTextMaterial[] = ['glow', 'glass'];
+/** 文字材质只有两档：存坏的、旧版本没有的都落回发光。 */
+const readTextMaterial = (value: unknown, fallback: ClassicTextMaterial): ClassicTextMaterial => (
+    TEXT_MATERIALS.includes(value as ClassicTextMaterial) ? value as ClassicTextMaterial : fallback
+);
 
 export default defineVisualizerTuning<ClassicTuning>({
     mode: 'classic',
@@ -39,6 +57,10 @@ export default defineVisualizerTuning<ClassicTuning>({
             useLegacyLayout: stored.useLegacyLayout ?? DEFAULT_CLASSIC_TUNING.useLegacyLayout,
             wordSpacing: zeroToTwo(stored.wordSpacing ?? DEFAULT_WORD_SPACING, DEFAULT_WORD_SPACING),
             avoidOverlap: stored.avoidOverlap ?? DEFAULT_CLASSIC_TUNING.avoidOverlap,
+            textMaterial: readTextMaterial(stored.textMaterial, DEFAULT_TEXT_MATERIAL),
+            glassBaseOpacity: zeroToOne(stored.glassBaseOpacity, DEFAULT_GLASS_BASE_OPACITY),
+            glassHitOpacity: zeroToOne(stored.glassHitOpacity, DEFAULT_GLASS_HIT_OPACITY),
+            glassGlowStrength: zeroToOne(stored.glassGlowStrength, DEFAULT_GLASS_GLOW_STRENGTH),
         }),
         merge: (held, patch) => ({
             enableWordRotation: patch.enableWordRotation ?? held.enableWordRotation,
@@ -52,6 +74,22 @@ export default defineVisualizerTuning<ClassicTuning>({
                 held.wordSpacing ?? DEFAULT_WORD_SPACING,
             ),
             avoidOverlap: patch.avoidOverlap ?? held.avoidOverlap,
+            textMaterial: readTextMaterial(
+                patch.textMaterial ?? held.textMaterial,
+                held.textMaterial ?? DEFAULT_TEXT_MATERIAL,
+            ),
+            glassBaseOpacity: zeroToOne(
+                patch.glassBaseOpacity ?? held.glassBaseOpacity,
+                held.glassBaseOpacity ?? DEFAULT_GLASS_BASE_OPACITY,
+            ),
+            glassHitOpacity: zeroToOne(
+                patch.glassHitOpacity ?? held.glassHitOpacity,
+                held.glassHitOpacity ?? DEFAULT_GLASS_HIT_OPACITY,
+            ),
+            glassGlowStrength: zeroToOne(
+                patch.glassGlowStrength ?? held.glassGlowStrength,
+                held.glassGlowStrength ?? DEFAULT_GLASS_GLOW_STRENGTH,
+            ),
         }),
         resetNotice: 'notifications.classicReset',
     },

@@ -1,8 +1,92 @@
 
 
 export default {
-  "appleMusic": {
-    "libraryPlaylistName": "All Media"
+  "sourcesSettings": {
+    "groupList": "Sources",
+    "groupNotices": "Takeovers and overrides",
+    "groupInstall": "Install",
+    "groupOther": "Other sources",
+    "searchStates": "Enabled, only for matching, disabled",
+    "listFoot": "A disabled source leaves the switcher, the sign-in window, search and the lyric sources; its songs stay in queues and playlists and come back when it is enabled. \"Only for matching\" just finds lyrics and details for local songs, signed out. The eraser clears data: it signs out and deletes the cache and mod data, after asking; disabling keeps data.",
+    "empty": "No sources were read.",
+    "stateEnabled": "Enabled",
+    "stateMatching": "Only for matching",
+    "stateDisabled": "Disabled",
+    "matchOnlyUnknown": "It has not run on this computer yet: enable it once to find out whether it can be used only for matching",
+    "tierHost": "Built into the app (not a mod yet)",
+    "tierBuiltin": "Built-in mod",
+    "tierOverride": "Override copy",
+    "tierUser": "Third-party mod",
+    "tierTakeover": "Takeover mod",
+    "runHost": "Its main-process part runs as usual",
+    "runHostHidden": "Only hidden in the interface; its main-process part runs as usual",
+    "run_starting": "Starting",
+    "run_stopped": "Not running",
+    "run_mod-off": "Its mod is off on the Mods page; this has no effect for now",
+    "runFailed": "Could not start: {{error}}",
+    "usage": "Data {{data}} · cache {{cache}}",
+    "hostNote": "This platform is not a source mod yet; the app registers it itself. Disabling it or keeping it only for matching only changes where it shows: its main-process part is not affected and runs as usual. Clearing its data comes once it is a mod; to remove the sign-in now, enable it again first, then sign out in the sign-in window.",
+    "selfSignedNote": "When it connects to a server you enter yourself (such as a NAS at home), it accepts that server's self-signed certificate.",
+    "clearData": "Clear data",
+    "clearDataTip": "Clear the data of {{name}}…",
+    "clearDone": "The data of {{name}} was cleared; the next time it runs it is signed out.",
+    "clearPartial": "The data of {{name}} was only partly cleared; what was left is in the runtime log.",
+    "clearFailed": "The data of {{name}} was not cleared: {{reason}}",
+    "externalMissing": "{{name}} · not installed",
+    "externalInstall": "Install the recommended mod",
+    "externalInstalling": "Installing…",
+    "externalFindMods": "Find source mods in the mod market",
+    "externalInstalledOff": "The recommended mod for {{name}} is installed but not switched on; you can switch it on in the Mods page.",
+    "switchFailed": "{{name}} was not switched: {{reason}}",
+    "noticeActionFailed": "\"{{name}}\" was not changed: {{reason}}",
+    "actionAssignClaim": "Let it take over…",
+    "actionConfirmOverride": "Confirm the override…",
+    "notice_claim-unconfirmed": "\"{{mod}}\" claims {{source}} but you have not confirmed it yet, so it runs under its own name. Once confirmed it uses the sign-in you already have on that platform.",
+    "notice_claim-taken": "\"{{mod}}\" also claims {{source}}, but \"{{other}}\" holds {{source}} now, so it was not loaded.",
+    "notice_claim-signature-invalid": "The files of \"{{mod}}\" changed after it was signed, so it cannot take over another source and runs under its own name only.",
+    "notice_claim-unknown-source": "{{source}}, which \"{{mod}}\" claims, is not in the trusted table of built-in sources; it cannot be taken over.",
+    "notice_claim-outside-row": "The old data \"{{mod}}\" claims goes beyond what {{source}} had; it cannot take it over.",
+    "notice_claim-not-official": "{{source}}, which \"{{mod}}\" claims, is no longer built in: only its officially signed archived version may take it over and use the old sign-in, so \"{{mod}}\" runs under its own name.",
+    "notice_override-unconfirmed": "The mods folder holds v{{version}} of \"{{mod}}\" (officially signed, newer than the built-in one); once confirmed it replaces the built-in copy.",
+    "notice_override-not-verified": "v{{version}} of \"{{mod}}\" in the mods folder did not pass the official signature check; the built-in copy stays.",
+    "notice_override-not-newer": "v{{version}} of \"{{mod}}\" in the mods folder is not newer than the built-in copy; the built-in copy stays.",
+    "notice_override-host-range": "v{{version}} of \"{{mod}}\" in the mods folder needs another Folia version; the built-in copy stays.",
+    "notice_override-superseded": "v{{version}} of \"{{mod}}\" was not loaded: \"{{other}}\" already replaces the built-in copy.",
+    "notice_bundled-source-missing": "The installation says it carries {{source}}, but its built-in copy is missing; the installation may be damaged, please reinstall Folia. \"{{mod}}\" was not loaded because of it.",
+    "notice_shadowed": "The built-in \"{{mod}}\" is replaced by \"{{other}}\" now.",
+    "notice_override-running": "\"{{mod}}\" runs v{{version}} from the mods folder in place of the built-in copy.",
+    "installLabel": "Install a source mod",
+    "installHint": "Installed source mods are managed with the other mods; you can also drop a zip onto the mod list.",
+    "installZipLabel": "Install a source mod from a zip",
+    "installZipHint": "While community mods are off, only officially signed source mods install.",
+    "installZipButton": "Choose zip",
+    "installButton": "Open Mods",
+    "navidromeLabel": "Navidrome",
+    "navidromeHint": "A music server you run yourself, not a source mod. Connect it in Settings → Connections.",
+    "navidromeButton": "Connect",
+    "openFromLyrics": "Open it in Sources",
+    "groupFallback": "Anonymous fallback",
+    "fallbackToggle": "Anonymous lyrics and details fallback",
+    "fallbackHint": "When a platform is not installed or not ready, fetch lyrics, song details and choruses anonymously from its web interface; what is sent is the title, artist, duration and the platform’s song id",
+    "fallbackStatus_source": "Provided by its source",
+    "fallbackStatus_fallback": "Fallback in use",
+    "fallbackStatus_switched-off": "You switched this platform off",
+    "fallbackStatus_paused": "Paused until {{time}} (rate-limited or unreachable)",
+    "fallbackStatus_not-in-build": "Not in this build",
+    "fallbackStatus_waiting": "Not started yet (waiting for the sources to start and the setup to be answered)",
+    "errors": {
+      "source-cannot-match-only": "This source cannot be used only for matching",
+      "source-not-found": "The source was not found",
+      "source-not-a-mod": "It is not a source mod yet, so its data cannot be cleared here",
+      "no-electron-bridge": "Only the desktop app can do this",
+      "mod-content-unverifiable": "The mod's files could not be read",
+      "claim-signature-invalid": "The signature does not match the files",
+      "claim-not-official": "only its officially signed archived version may take it over",
+      "mod-does-not-claim": "This mod does not claim it",
+      "source-is-carried": "The installation carries this source; no other mod can take it over",
+      "mod-system-disabled": "The mod system is off, so this cannot be cleared now",
+      "unknown": "Unknown reason"
+    }
   },
   "perfCheck": {
     "title": "Performance check",
@@ -69,7 +153,139 @@ export default {
     "offerConfirm": "Start the check",
     "offerLater": "Not now"
   },
+  "songNotes": {
+    "title": "Moments",
+    "hint": "Tag songs, write comments, leave marks on the timeline. Removing a song from the scratchpad keeps its comments.",
+    "idleHint": "Nothing is playing. Open a song you commented on recently, or play one to write about it.",
+    "recent": "Recent comments",
+    "empty": "No comments yet. Play a song and write a line, add a tag, or use \"Mark this moment\" in the command palette (it can also go in a button on the right of the player capsule) to mark a moment.",
+    "viewing": "Viewing",
+    "backToPlaying": "Back to now playing",
+    "tags": "Tags",
+    "addTag": "Tag",
+    "tagPlaceholder": "Type a tag, Enter to add",
+    "removeTag": "Remove tag \"{{tag}}\"",
+    "timeline": "Timeline notes",
+    "seekTo": "Jump to {{at}}",
+    "sortLabel": "Sort",
+    "sortWritten": "By time written",
+    "sortTimeline": "By timeline",
+    "commentCount_one": "{{count}} comment",
+    "commentCount_other": "{{count}} comments",
+    "timedCount_one": "{{count}} mark",
+    "timedCount_other": "{{count}} marks",
+    "tagsOnly_one": "Tags only · {{count}}",
+    "tagsOnly_other": "Tags only · {{count}}",
+    "markOnly": "Marked at {{at}}",
+    "markOnlyShort": "(mark only)",
+    "listLabel": "Comments",
+    "untimedGroup": "Not on the timeline",
+    "noComments": "No comments on this song yet. Write the first one below.",
+    "edit": "Edit",
+    "edited": "edited",
+    "delete": "Delete",
+    "confirmDelete": "Click again to delete",
+    "composerLabel": "Write a comment",
+    "composerPlaceholder": "Write something…",
+    "composerHint": "Enter to save · Shift + Enter for a new line",
+    "pinAt": "At",
+    "pinHint": "Attach this comment to the position when you press Save",
+    "pinUnavailable": "Only the playing song can take a timestamp",
+    "submit": "Save",
+    "pinNow": "Mark this moment",
+    "pinPlaceholder": "Add a line (optional)",
+    "pinKeys": "Enter to save · Esc keeps just the mark",
+    "pinDiscard": "Discard",
+    "markedAt": "Marked at {{at}}",
+    "overviewRemoveHint": "Delete comments on the Moments page",
+    "tooManyComments": "This song already has the most comments it can hold ({{count}})",
+    "tooManyTags": "This song already has the most tags it can hold ({{count}})",
+    "stageSong": "Songs from an external player can't take comments",
+    "catalogNumber": "No. {{number}}",
+    "untagged": "Untagged",
+    "searchPlaceholder": "Search titles, artists, tags, comments",
+    "searchEmpty": "Nothing found. Try another word.",
+    "playGroup": "Play this group",
+    "collectGroup": "Add this group to the scratchpad",
+    "manageTag": "Edit tag",
+    "tagEditorTitle": "Edit tag #{{tag}}",
+    "renameTag": "Rename",
+    "mergeAsk": "There is already a tag #{{tag}}. Merge into it?",
+    "merge": "Merge",
+    "cancel": "Cancel",
+    "moveTagEarlier": "Move earlier",
+    "moveTagLater": "Move later",
+    "deleteTag": "Delete tag",
+    "confirmDeleteTag": "Click again to delete (comments stay)",
+    "tagRenamed": "Renamed to #{{tag}}",
+    "tagMerged": "Merged into #{{tag}}",
+    "tagDeleted": "Deleted tag #{{tag}}",
+    "batchTag": "Tag",
+    "batchTagTitle_one": "Tag {{count}} song",
+    "batchTagTitle_other": "Tag {{count}} songs",
+    "batchTagPlaceholder": "Type a tag, Enter to add",
+    "batchTagApply": "Add",
+    "batchTagExisting": "Your tags",
+    "batchTagPresent": "Tags on these songs (click to remove)",
+    "removeTagFromSelection": "Remove #{{tag}} from the selected songs",
+    "taggedSongs_one": "Tagged {{count}} song #{{tag}}",
+    "taggedSongs_other": "Tagged {{count}} songs #{{tag}}",
+    "taggedSkipped_one": " ({{count}} not tagged: a song from an external player, or its tags are full)",
+    "taggedSkipped_other": " ({{count}} not tagged: songs from an external player, or their tags are full)",
+    "tagNoneTaken_one": "Could not tag {{count}} song: it is from an external player, or its tags are full",
+    "tagNoneTaken_other": "Could not tag any of the {{count}} songs: they are from an external player, or their tags are full",
+    "untaggedSongs_one": "Removed #{{tag}} from {{count}} song",
+    "untaggedSongs_other": "Removed #{{tag}} from {{count}} songs",
+    "alreadyTagged": "These songs already have #{{tag}}",
+    "removeFromTag": "Remove from this tag",
+    "openComments": "Comments and tags",
+    "tagCommandDescription_one": "See the {{count}} song with this tag in the scratchpad’s Moments",
+    "tagCommandDescription_other": "See the {{count}} songs with this tag in the scratchpad’s Moments",
+    "transferLabel": "Moments (song comments and tags)",
+    "transferHint": "Export them as one file and import it on another device. Importing only adds what is missing; your comments and tags stay as they are. Files exported by the Music Notes mod work too.",
+    "exportFile": "Export file",
+    "importFile": "Import file…",
+    "exporting": "Exporting…",
+    "importing": "Importing…",
+    "exportDone_one": "Exported the moments of {{count}} song",
+    "exportDone_other": "Exported the moments of {{count}} songs",
+    "exportDoneSkipped_one": "Exported the moments of {{count}} song; {{skipped}} were left out (local songs no longer in the library, or songs from an unknown source)",
+    "exportDoneSkipped_other": "Exported the moments of {{count}} songs; {{skipped}} were left out (local songs no longer in the library, or songs from an unknown source)",
+    "exportEmpty": "There are no moments to export yet",
+    "exportFailed": "Export failed: the moments could not be read",
+    "importModLabel": "Import from the Music Notes mod",
+    "importModHint_one": "The mod on this device has notes for {{count}} song. Notes become comments, bookmarks become timed comments, tags carry over; only what is missing is added.",
+    "importModHint_other": "The mod on this device has notes for {{count}} songs. Notes become comments, bookmarks become timed comments, tags carry over; only what is missing is added.",
+    "importModButton": "Import",
+    "importConfirmTitle": "Import moments",
+    "importConfirmBody": "Songs: {{songs}} · Comments: {{comments}} · Tags: {{tags}}. Anything already here is not added again.",
+    "importConfirmUnmatched_one": "{{count}} local song is not in the library and will not be imported: {{titles}}",
+    "importConfirmUnmatched_other": "{{count}} local songs are not in the library and will not be imported: {{titles}}",
+    "importConfirmInvalid_one": "{{count}} record could not be read and was skipped.",
+    "importConfirmInvalid_other": "{{count}} records could not be read and were skipped.",
+    "importConfirmLookup": "The mod kept only the names of online songs, so their details are looked up from each source while importing. This can take a moment.",
+    "importEmpty": "There are no songs in it to import",
+    "importDone": "Imported: {{added}} new songs, {{merged}} updated, {{comments}} comments, {{tags}} new tags",
+    "importDoneOverLimit": "Imported: {{added}} new songs, {{merged}} updated, {{comments}} comments, {{tags}} new tags; {{over}} over the limits were left out",
+    "importNothing": "Nothing new to add: everything in it is already here",
+    "importFailed": "Import failed; nothing was changed",
+    "fileErrorNotJson": "This is not a JSON file",
+    "fileErrorUnknownFormat": "Unknown file: it is neither a Folia moments file nor a Music Notes export",
+    "fileErrorNewerVersion": "This file was written by a newer Folia. Update Folia first",
+    "fileErrorDamaged": "The file is damaged and cannot be read",
+    "fileErrorTooLarge": "The file is too large",
+    "fileErrorUnreadable": "The file could not be read",
+    "modHint_one": "The Music Notes mod has notes for {{count}} song that you can import here.",
+    "modHint_other": "The Music Notes mod has notes for {{count}} songs that you can import here.",
+    "modHintImport": "Import",
+    "modHintDismiss": "Don’t show again",
+    "exportTooLarge": "There are too many moments for one file to be read back, so nothing was exported",
+    "importModUnreadable": "The Music Notes mod’s data could not be read",
+    "fileErrorModNewerVersion": "This file comes from a newer version of the Music Notes mod, which this Folia cannot read yet",
+    "saveFailed": "The comment wasn't saved (local storage is unavailable or full)"
+  },
   "scratchpad": {
+    "saveAllToPlaylist": "Save the whole scratchpad as a playlist…",
     "title": "Scratchpad",
     "count_one": "{{count}} song",
     "count_other": "{{count}} songs",
@@ -117,7 +333,6 @@ export default {
     "selectedCount_other": "{{count}} selected",
     "removeSelected": "Take out",
     "clearSelection": "Clear selection",
-    "mixedSourcesHint": "These songs come from different sources; a playlist takes one source only",
     "queue": "Queue",
     "queueHint": "The queue that is playing now. Click a song to play it; expand to select several and drag to reorder.",
     "queueEmpty": "The queue is empty.",
@@ -144,11 +359,15 @@ export default {
     "tipReorder": "reorder",
     "tipPlayKey": "Double-click",
     "tipPlay": "play",
+    "tipOpenKey": "Click card",
+    "tipOpen": "see its comments",
+    "tipTagKey": "Group header",
+    "tipTag": "edit the tag",
     "tipDeleteKey": "Delete",
     "tipDelete": "delete record",
     "tipEscKey": "Esc",
     "tipEsc": "clear selection",
-    "overview": "Three rows",
+    "overview": "Four rows",
     "crumbOverview": "{{title}} › Expanded",
     "overviewMore_one": "{{count}} more song",
     "overviewMore_other": "{{count}} more songs",
@@ -324,7 +543,7 @@ export default {
     "helpFilter": "Type to filter this page",
     "helpSearch": "Search online platforms (home)",
     "filterPlaceholder": "Filter this page",
-    "kind": {"track": "Song", "playlist": "Playlist", "album": "Album", "artist": "Artist", "folder": "Folder", "feed": "Radio"}
+    "kind": {"track": "Song", "playlist": "Playlist", "album": "Album", "artist": "Artist", "folder": "Folder", "feed": "Radio", "tag": "Tag"}
   },
   "wallTools": {
     "shuffle": "Shuffle the queue",
@@ -347,8 +566,8 @@ export default {
     "queueCount_other": "Play queue · {{count}} songs",
     "queueClear": "Clear the queue",
     "queueClearConfirm": "Click again to clear the queue",
-    "queueSave": "Save as local playlist",
-    "queueSaved": "Saved as the local playlist “{{name}}”",
+    "queueSave": "Save as playlist",
+    "queueSaved": "Saved as the playlist “{{name}}”",
     "queueSaveFailed": "Couldn’t save the playlist",
     "queueDragHandle": "Drag to reorder",
     "queueMoved": "Moved to position {{position}}",
@@ -505,6 +724,8 @@ export default {
   "notifications": {
     "shinoLabVideoOn": "Video playback is on",
     "shinoLabVideoOff": "Video playback is off",
+    "shinoLabOnlineVideoOn": "Online Video is on",
+    "shinoLabOnlineVideoOff": "Online Video is off",
     "shinoLabBilibiliOn": "Video background is on: pick “Video” among the background types",
     "shinoLabBilibiliOff": "Video background is off",
     "shinoLabBilibiliSignedIn": "Signed in to bilibili",
@@ -518,10 +739,14 @@ export default {
     "autoBestLyricOff": "Auto-use best lyrics disabled",
     "keepProviderWordTimingOn": "Platform word-timed lyrics kept",
     "keepProviderWordTimingOff": "Platform word-timed lyrics no longer kept",
+    "lyricFallbackOn": "Anonymous lyric fallback on",
+    "lyricFallbackOff": "Anonymous lyric fallback off",
     "autoAiLyricSegmentationOn": "Automatic AI segmentation on",
     "autoAiLyricSegmentationOff": "Automatic AI segmentation off",
     "lyricSourceChanged": "Preferred lyric source switched to {{source}}",
     "progressBarHidden": "Player bottom control bar hidden",
+    "progressBarChorusMarkerOn": "Progress bar now marks the chorus",
+    "progressBarChorusMarkerOff": "Progress bar chorus marker turned off",
     "progressBarShown": "Player bottom control bar shown",
     "subtitleHidden": "Bottom subtitle overlay hidden",
     "subtitleShown": "Bottom subtitle overlay shown",
@@ -570,7 +795,8 @@ export default {
     "backgroundThrottlingOff": "Background throttling off",
     "uiZoomChanged": "Interface zoom: {{percent}}%",
     "uiZoomOff": "Interface zoom off (100%)",
-    "visualizerSwitched": "Switched to {{mode}} visualizer",
+    "visualizerSwitchedTitle": "Lyrics",
+    "visualizerSwitched": "Switched to {{mode}}",
     "classicReset": "Classic tuning reset",
     "cadenzaReset": "Mindscape tuning reset",
     "partitaReset": "Partita tuning reset",
@@ -642,6 +868,7 @@ export default {
     "cardStyleCard": "Card style switched to Polaroid card",
     "selectImageFile": "Please select an image file",
     "unsupportedImageFormat": "Only png, jpg, jpeg, gif, webp, svg images are supported",
+    "themeTitle": "Theme",
     "appliedDefaultTheme": "Applied default theme: {{themeName}}",
     "savedCustomTheme": "Saved and applied custom theme: {{themeName}}",
     "appliedCustomTheme": "Applied custom theme: {{themeName}}",
@@ -670,8 +897,6 @@ export default {
     "unmarkedPureMusic": "Instrumental mark removed; lyrics will be matched automatically next time it plays",
     "bestLyricsMatchFailed": "Failed to match best lyrics",
     "noSongPlaying": "No song is playing",
-    "neteaseApiStartupFailed": "NetEase API failed to start. Some online features are unavailable.",
-    "neteaseApiStartupFailedDetail": "NetEase API failed to start, so some online features are unavailable: {{reason}}",
     "generatingTheme": "AI is dreaming up a theme...",
     "themeApplied": "Applied theme: {{themeName}}",
     "aiThemeUpdated": "AI theme updated: {{themeName}}",
@@ -685,9 +910,8 @@ export default {
     "dataSynced": "Data synced successfully",
     "syncFailed": "Sync failed",
     "loginExpired": "Login expired. Please sign in again",
+    "accountLimited": "Account limited",
     "songPreviewOnly": "This account can only play a preview",
-    "songWelfareBlgWorlds2026": "Welfare track: full playback without sign-in or VIP, to celebrate BLG winning the 2026 League of Legends World Championship",
-    "songVipFullUnavailable": "Third-party players can't get full VIP songs for now",
     "songSubscriptionRequired": "Paid {{provider}} account required",
     "songRegionRestricted": "Plays on mainland China networks only",
     "songRetrying": "Connection failed. Retrying…",
@@ -730,6 +954,8 @@ export default {
     "stageActionUnavailable": "This action is unavailable in Stage mode",
     "noPlayableSongs": "No playable songs in this list",
     "songUnavailableTag": "Unavailable",
+    "songSourceMissingTag": "Source not enabled",
+    "songSourceNotEnabled": "This song's source is not enabled. It plays again once the source is enabled.",
     "songVideoTag": "MV",
     "songVideoUnsupported": "The picture of this video cannot be decoded here; playing its sound instead",
     "queueShuffled": "Queue shuffled",
@@ -745,7 +971,7 @@ export default {
     "copyFailed": "Copy failed, please try again",
     "added_to_next_play": "Added to play next",
     "added_to_play_queue": "Added to play queue",
-    "matchingLyricsAndCover": "Matching lyrics and cover...",
+    "matchingLyrics": "Matching lyrics...",
     "localSongNotInLibrary": "The previously played local song is no longer in the library",
     "localFileReauthorize": "The local song file needs to be re-authorized. Please select it again from the local music list.",
     "localFilePlaybackError": "Cannot play local file (file may have been moved or permissions lost)",
@@ -790,6 +1016,15 @@ export default {
     "run": "Run",
     "recognized": "Recognized",
     "previewSearch": "Search {{source}} songs: {{query}}",
+    "searchProviderTitle": "Search {{provider}} songs",
+    "searchProviderDescription": "Search songs on {{provider}}",
+    "sourceEnableTitle": "Enable {{source}}",
+    "sourceEnableDescription": "Turn {{source}} on: it shows in the switcher, sign-in and search again",
+    "sourceMatchingTitle": "Use {{source}} only for matching",
+    "sourceMatchingDescription": "Keep {{source}} for lyric and song info matching only, out of the switcher and search",
+    "sourceDisableTitle": "Disable {{source}}",
+    "sourceDisableDescription": "Turn {{source}} off: nothing of it runs; its data and its songs in your lists stay",
+    "sourceSwitched": "{{source}}: {{state}}",
     "previewQueueSearch": "Search current queue: {{query}}",
     "previewQueueSearchEmpty": "Type a song name, artist, album, or queue index",
     "pickerFilterPlaceholder": "Type to filter, then click or press Enter",
@@ -929,7 +1164,6 @@ export default {
       "search-current": { "title": "Search songs", "description": "Search songs in the current source" },
       "search-local": { "title": "Search local songs", "description": "Search local library" },
       "search-navidrome": { "title": "Search Navidrome songs", "description": "Search Navidrome library" },
-      "search-netease": { "title": "Search NetEase songs", "description": "Search NetEase Cloud Music" },
       "queue": { "title": "Queue", "description": "Search the queue; use @ for metadata and -- for batch actions" },
       "playback-volume": { "title": "Volume", "description": "Adjust playback volume" },
       "playback-fm-mode": { "title": "Personal FM mode", "description": "Switch the Personal FM mode or scene" },
@@ -978,6 +1212,7 @@ export default {
       "desktop-toggle-lyric-api": { "title": "Lyrics API", "description": "Toggle the local unauthenticated lyrics endpoint" },
       "settings-obs-copy-css": { "title": "Copy OBS CSS", "description": "Copy the OBS Browser Source Custom CSS carrying uploaded assets" },
       "settings-storage": { "title": "Storage settings", "description": "Open cache and storage settings" },
+      "settings-all-settings": { "title": "All settings", "description": "Save every portable setting as one file, or take one" },
       "settings-r2-sync": { "title": "Sync server settings", "description": "Open sync server settings" },
       "sync-now": { "title": "Sync now", "description": "Sync AI themes" },
       "export-lyric-cache": { "title": "Export cached lyrics", "description": "Save every lyric on this device as .fia and enhanced LRC in one zip" },
@@ -985,8 +1220,19 @@ export default {
       "export-current-lyrics-lrc": { "title": "Export current lyrics as LRC", "description": "Save this song’s lyrics as an enhanced LRC other players can read" },
       "settings-local-library-watch": { "title": "Local folder watch settings", "description": "Open the auto scan settings for imported local folders" },
       "local-library-auto-scan-toggle": { "title": "Auto scan local folders", "description": "Turn automatic rescanning of imported local folders on or off" },
+      "settings-local-library": { "title": "Local library settings", "description": "Open the local library settings: online fill, local lyrics priority, folder watch and ignore rules" },
+      "settings-local-library-ignore": { "title": "Local folder ignore rules", "description": "View and edit the .foliaignore files of imported folders, and take ignored subfolders back in" },
+      "local-library-auto-match-lyrics-toggle": { "title": "Fill local song lyrics online", "description": "Turn on or off looking for lyrics online when a local song has none" },
+      "local-library-auto-match-title-toggle": { "title": "Fill local song titles online", "description": "Turn on or off filling in a title the file lacks from an online match" },
+      "local-library-auto-match-artists-toggle": { "title": "Fill local song artists online", "description": "Turn on or off filling in artists the file lacks from an online match" },
+      "local-library-auto-match-album-toggle": { "title": "Fill local song albums online", "description": "Turn on or off filling in an album the file lacks from an online match" },
+      "local-library-auto-match-cover-toggle": { "title": "Fill local song covers online", "description": "Turn on or off using an online cover for local songs with no cover of their own" },
+      "local-library-fill-missing": { "title": "Match all missing local metadata", "description": "Queue every local song that lacks a title, artist, album or cover whose switch is on" },
+      "local-library-restore-all": { "title": "Restore all local songs to file metadata", "description": "Open the confirmation to put back what automatic matching changed in titles, artists, albums and covers" },
       "settings-desktop": { "title": "Desktop settings", "description": "Open desktop app settings" },
+      "settings-sources": { "title": "Sources settings", "description": "Open the online sources: enable each, use it only for matching, or disable it" },
       "settings-remote": { "title": "Remote Control settings", "description": "Open the Remote Control window settings: its switches and lyric rows" },
+      "settings-alpha-video-export": { "title": "Transparent video export", "description": "Choose the ffmpeg the transparent video export uses and see which formats it can write" },
       "settings-update-channel": { "title": "Update channel", "description": "Choose the desktop app release channel" },
       "desktop-toggle-voice-input-pause": { "title": "Voice input pause", "description": "Toggle pausing playback during voice input" },
       "desktop-toggle-prevent-display-sleep": { "title": "Prevent display sleep during playback", "description": "Keep the display awake while music is playing" },
@@ -995,6 +1241,7 @@ export default {
       "ui-zoom-in": { "title": "Zoom interface in", "description": "Make the whole main window one step larger" },
       "ui-zoom-out": { "title": "Zoom interface out", "description": "Make the whole main window one step smaller" },
       "desktop-toggle-background-throttling": { "title": "Background throttling", "description": "Toggle throttling rendering and holding the lyric animation while Folia is minimised or hidden" },
+      "desktop-toggle-community-mods": { "title": "Community mods", "description": "Toggle installing and running mods other than official source mods" },
       "settings-graphics": { "title": "Graphics settings", "description": "Open static mode, frame rate cap, Linux glow fix and reduced motion" },
       "settings-gpu-preference": { "title": "Render GPU settings", "description": "Jump to the choice of graphics card the app renders on" },
       "gpu-preference-auto": { "title": "Render GPU: Auto", "description": "Let Windows choose the graphics card; applies after a restart" },
@@ -1002,18 +1249,18 @@ export default {
       "gpu-preference-low-power": { "title": "Render GPU: Power saving", "description": "Render on the integrated GPU; applies after a restart" },
       "settings-mods": { "title": "Mod settings", "description": "Open the mod system switch and the installed mods" },
       "settings-lab": { "title": "Player page interface", "description": "Jump to the switches that hide or pin parts of the player page" },
-      "settings-shino-lab": { "title": "Shino Lab", "description": "Open video playback and the experimental bilibili video background" },
+      "settings-shino-lab": { "title": "Experimental Features", "description": "Open video playback and the experimental bilibili video background" },
       "settings-player-bottom-bar-position": { "title": "Reposition bottom bar", "description": "Drag the player bottom bar and panel button to a new height (the song card follows unless it has its own position)" },
-      "settings-player-control-slots": { "title": "Player button slots", "description": "Choose which actions the two buttons beside the progress bar run" },
+      "settings-player-control-slots": { "title": "Player button slots", "description": "Arrange the two buttons beside the progress bar and the button island" },
       "video-layer-toggle": { "title": "Video layer behind lyrics", "description": "Show or hide the muted video layer behind the lyrics" },
       "video-layer-pick": { "title": "Video layer: pick a local video", "description": "Choose a local video to play behind the lyrics" },
       "visualizer-toggle-random-per-song": { "title": "Random visualizer for every song", "description": "Toggle a random lyric animation mode whenever the song changes" },
       "visualizer-machi-camera-bar": { "title": "Machi: Viewfinder", "description": "Show or hide Machi's viewfinder bar on the player page to set the view, focus, aperture and drift" },
-      "visualizer-nebbia-behind-cycle": { "title": "Nebbia: Switch window scene", "description": "Switch what is outside Nebbia's window: night street, Dream Sea Glow or the background; the front glass stays as it is" },
-      "visualizer-nebbia-glass-cycle": { "title": "Nebbia: Switch front glass", "description": "Switch the glass in front of Nebbia's window between rain, dew and snow" },
+      "visualizer-nebbia-behind-cycle": { "title": "Nebbia: Switch window scene", "description": "Switch what is outside Nebbia's window: drizzle city, Snowstorm Street, Dream Sea Glow or the background; the front glass and the beat effect follow the scene" },
       "visualizer-toggle-glow-blur-quantize": { "title": "Fix lyric animation freeze on Linux", "description": "Change how some lyric animations draw their glow, fixing occasional freezes after long playback on Linux" },
       "perf-check-run": { "title": "Run the performance check", "description": "Measure the lyric animation's frame rate with the analysis running, and try the frame cap, resolution and anti-aliasing" },
       "settings-visualizer": { "title": "Visualizer settings", "description": "Open lyrics animation workbench" },
+      "settings-visualizer-background": { "title": "Background settings", "description": "Open the background page: the background type and its effect settings" },
       "settings-theme-park": { "title": "Color", "description": "Open theme editor" },
       "settings-global-lyric-offset": { "title": "Global timing offset", "description": "Calibrate lyric timing against Bluetooth or device audio latency" },
       "settings-lyric-filter": { "title": "Lyric filter", "description": "Open lyric filter settings" },
@@ -1043,6 +1290,7 @@ export default {
       "bravais-fewer-windows": { "title": "Open fewer wall windows", "description": "Close one see-through window in every block of the library wall" },
       "navigate-lattice": { "title": "Lattice open", "description": "Show the play queue as a queue collage" },
       "browser-fullscreen": { "title": "Fullscreen", "description": "Toggle browser fullscreen" },
+      "home-folia": { "title": "Open Folia playlists", "description": "Open the Folia home tab" },
       "home-playlist": { "title": "Open playlists", "description": "Open playlist home tab" },
       "home-local": { "title": "Open local music", "description": "Open local music tab" },
       "home-albums": { "title": "Open albums", "description": "Open albums tab" },
@@ -1058,8 +1306,10 @@ export default {
       "grid-resync-folder": { "title": "Reimport this folder", "description": "Scan this local folder again and refresh its songs" },
       "grid-resync-all-folders": { "title": "Reimport every folder", "description": "Scan every local folder again and refresh the library" },
       "grid-organize-song-info": { "title": "Organize song info", "description": "Clean up the titles, artists and albums of this folder" },
-      "grid-reorder-playlist": { "title": "Reorder playlist songs", "description": "Edit the order of songs in this local playlist" },
-      "grid-export-playlist": { "title": "Export this playlist", "description": "Save this local playlist as an m3u8 file" },
+      "grid-reorder-playlist": { "title": "Reorder playlist songs", "description": "Edit the order of songs in this Folia playlist" },
+      "grid-export-playlist": { "title": "Export this playlist", "description": "Save this Folia playlist as a JSON or M3U8 file" },
+      "grid-save-to-folia": { "title": "Save as a Folia playlist", "description": "Save this platform playlist or album as a Folia playlist, optionally played through another source" },
+      "grid-refresh-from-origin": { "title": "Update from the original playlist", "description": "Read the original playlist again and add its new songs to this Folia playlist" },
       "grid-edit-entity": { "title": "Edit this album or artist", "description": "Open the local library entity editor for this collection" },
       "grid-set-cover": { "title": "Set collection cover", "description": "Choose a fixed cover for this local folder, album or playlist" },
       "grid-toggle-edit-mode": { "title": "Toggle edit mode", "description": "Enter or leave the mode that lets you remove songs from this collection" },
@@ -1069,7 +1319,7 @@ export default {
       "grid-shuffle-play-filtered": { "title": "Shuffle play these songs", "description": "Make this collection (only the filtered songs while filtering) the play queue in shuffled order and start from a random song" },
       "directory-play-selection": { "title": "Play selected cards", "description": "Play the songs of the cards selected on the map, in card order" },
       "directory-enqueue-selection": { "title": "Queue selected cards", "description": "Add the songs of the cards selected on the map to the queue" },
-      "directory-create-playlist": { "title": "New playlist from selection", "description": "Create a local playlist with the songs of the selected cards" },
+      "directory-create-playlist": { "title": "New playlist from selection", "description": "Create a Folia playlist with the songs of the selected cards" },
       "directory-remove-selection": { "title": "Remove selected from library", "description": "Ask to remove the selected folders and their songs from the local library" },
       "directory-select-all": { "title": "Select all filtered cards", "description": "Open the batch panel and select every card the filter shows" },
       "directory-clear-selection": { "title": "Clear selection", "description": "Deselect every card on the map" },
@@ -1101,6 +1351,7 @@ export default {
       "library-wall-look-picker": { "title": "Pick wall transparency", "description": "Choose how much of the visualizer shows through the library wall" },
       "library-wall-windows-picker": { "title": "Pick windows per block", "description": "Choose how many tiles in each wall block are windows" },
       "settings-bravais": { "title": "Bravais wall settings", "description": "Jump to the settings that only apply to the Bravais wall" },
+      "library-wall-home-finite-toggle": { "title": "Finite home wall", "description": "Lay the home wall out once without repeating, so dragging stops at its edges" },
       "library-wall-stack-edges-toggle": { "title": "Collection stack edges", "description": "Show or hide the page edges on album, playlist and folder tiles" },
       "library-wall-collection-tilt-toggle": { "title": "Collection tilt", "description": "Tilt or straighten the wall on playlist, album and artist pages" },
       "library-wall-seam-clear-toggle": { "title": "See-through info strip", "description": "Let the info strip show the visualizer behind the wall" },
@@ -1118,6 +1369,7 @@ export default {
       "netease-scrobble-toggle": { "title": "NetEase listening report", "description": "Turn reporting of finished NetEase plays on or off" },
       "auto-ai-lyric-segmentation-toggle": { "title": "Automatic AI lyric segmentation", "description": "Turn on or off segmenting each new song’s lyrics into words with AI by itself" },
       "keep-provider-word-timing-toggle": { "title": "Keep platform word-timed lyrics", "description": "Turn on or off keeping the word-timed lyrics a song’s own platform comes with" },
+      "lyric-fallback-toggle": { "title": "Anonymous lyric fallback", "description": "Turn on or off fetching lyrics, song details and choruses anonymously when a platform is not installed or not ready" },
       "settings-audio-output": { "title": "Audio output", "description": "Jump to the audio output device and format settings" },
       "hifi-toggle": { "title": "mpv playback engine", "description": "Switch local and Navidrome songs between Web Audio and mpv, which sends them straight to the output device" },
       "hifi-settings": { "title": "Playback engine settings", "description": "Open the playback engine settings: Web Audio or mpv, and mpv's output device, exclusive mode and DSD" },
@@ -1140,7 +1392,9 @@ export default {
       "panel-navi": { "title": "Panel: Navidrome", "description": "Open the Navidrome panel tab" },
       "panel-onlineLyrics": { "title": "Panel: lyrics", "description": "Open the online lyrics panel tab" },
       "lyric-segmentation": { "title": "Adjust lyric word segmentation", "description": "Fix how this song\u2019s lyrics are split into words, with AI or by hand" },
-      "mods": { "title": "Mods (Experimental)", "description": "Experimental: manage mods and export transparent lyric videos" },
+      "mods": { "title": "Mods", "description": "Manage mods and export transparent lyric videos" },
+      "mods-market": { "title": "Open the mod market", "description": "Browse, install and update mods" },
+      "mods-check-updates": { "title": "Check for mod updates", "description": "Read the mod market again and list the mods that have updates" },
       "playback-play": { "title": "Play", "description": "Start playback when paused" },
       "playback-pause": { "title": "Pause", "description": "Pause current playback" },
       "playback-toggle": { "title": "Play / Pause", "description": "Pause when playing, play when paused" },
@@ -1154,6 +1408,8 @@ export default {
       "scratchpad-collect-current": { "title": "Jot the current song into the scratchpad", "description": "Keep this song for later without touching the queue" },
       "scratchpad-handle-toggle": { "title": "Show or hide the scratchpad side tab", "description": "The tab on the right edge that opens the scratchpad" },
       "settings-scratchpad": { "title": "Scratchpad settings", "description": "Whether the side tab shows, and how high it sits" },
+      "song-notes-mark-moment": { "title": "Mark this moment", "description": "Leave a timeline mark on the current song at this position" },
+      "song-notes-write": { "title": "Write a comment", "description": "Open the Moments page of the scratchpad for the current song" },
       "playback-mute": { "title": "Mute", "description": "Silence playback, or bring the sound back" },
       "playback-volume-up": { "title": "Volume up", "description": "Raise the volume by 5%" },
       "playback-volume-down": { "title": "Volume down", "description": "Lower the volume by 5%" },
@@ -1164,8 +1420,11 @@ export default {
       "theme-quick-editor": { "title": "Quick theme editor", "description": "Quickly edit AI theme for the current song" },
       "theme-source-ai": { "title": "Theme source: AI inference", "description": "Generate song themes by having AI read the lyrics" },
       "theme-source-cover": { "title": "Theme source: cover colors", "description": "Generate song themes from the cover artwork palette" },
-      "playback-auto-match-best-lyric": { "title": "Match best lyrics", "description": "Run automatic best lyric matching for the current song" },
+      "playback-auto-match-best-lyric": { "title": "Auto-match best lyrics", "description": "Run automatic best lyric matching for the current song" },
       "playback-toggle-pure-music": { "title": "Mark or unmark as instrumental", "description": "Mark the current local song as instrumental so its lyrics are no longer matched automatically; run again to unmark" },
+      "playback-edit-local-song-info": { "title": "Match metadata for current song", "description": "Open the metadata match window of the current local song to change its title, artists, album or cover" },
+      "playback-restore-file-metadata": { "title": "Restore current song to file metadata", "description": "Put back the title, artists, album and cover from the file where automatic matching changed them; manual edits stay" },
+      "playback-match-lyrics": { "title": "Match lyrics for current song", "description": "Open the lyric match window of the current song to search each lyric source and save the one you pick" },
       "visualizer-picker": { "title": "Pick a visualizer", "description": "Browse lyric animation modes and click one to switch" },
       "background-picker": { "title": "Pick a background", "description": "Browse background layouts and click one to switch" },
       "visualizer-still": { "title": "Visualizer: Still", "description": "Switch to the static low-resource visualizer" },
@@ -1204,13 +1463,18 @@ export default {
       "background-monet-half-gradient": { "title": "Background: Monet Half Screen Gradient", "description": "Switch background to Monet half screen gradient layout" },
       "background-common": { "title": "Background: Common", "description": "Switch background to general layout" },
       "background-nomand": { "title": "Background: Nomand", "description": "Switch background to Paper image effects" },
+      "background-nomand-dithering": { "title": "Nomand: Dithering", "description": "Draw the Nomand picture as an ordered dither in theme colors" },
+      "background-nomand-fluted-glass": { "title": "Nomand: Fluted Glass", "description": "Show the Nomand picture through ribbed glass" },
+      "background-nomand-paper-texture": { "title": "Nomand: Paper Texture", "description": "Print the Nomand picture on textured paper" },
+      "background-nomand-halftone-dots": { "title": "Nomand: Halftone Dots", "description": "Print the Nomand picture as halftone dots" },
+      "background-nomand-lens-distortion": { "title": "Nomand: Lens Distortion", "description": "Bend the Nomand picture through a lens with color dispersion" },
+      "background-nomand-ascii": { "title": "Nomand: ASCII", "description": "Draw the Nomand picture as swaying ASCII glyphs" },
       "background-latent": { "title": "Background: Latent", "description": "Switch background to cover-colored audio-reactive shaders" },
       "background-latent-dithering": { "title": "Latent: Pixel", "description": "Show only the Dithering layer" },
       "background-latent-mesh": { "title": "Latent: Fluid", "description": "Show only the MeshGradient layer" },
       "background-latent-both": { "title": "Latent: Mixed", "description": "Show both shader layers" },
       "background-url": { "title": "Background: Embedded Background", "description": "Switch background to embedded webpage mode" },
       "background-sora": { "title": "Background: Sora", "description": "Switch background to Sora starfield" },
-      "background-transparent": { "title": "Background: Transparent", "description": "Switch background to a fully transparent layout" },
       "settings-toggle-transparent": { "title": "Toggle transparency", "description": "Toggle transparent player background" },
       "settings-toggle-daylight": { "title": "Toggle light/dark", "description": "Toggle theme daylight/midnight mode" },
       "settings-toggle-player-back-button": { "title": "Always show player back button", "description": "Toggle whether the player page back button stays visible" },
@@ -1230,6 +1494,7 @@ export default {
       "settings-toggle-track-switch-buttons": { "title": "Always show track switch arrows", "description": "Toggle whether the progress bar track switch arrows stay visible beside the title" },
       "settings-toggle-main-window-titlebar": { "title": "Always show window control buttons", "description": "Toggle whether the main window control buttons stay visible" },
       "settings-toggle-titlebar-side": {"title": "Switch window controls side", "description": "Move window controls between left and right"},
+      "settings-toggle-progress-chorus-marker": { "title": "Chorus marker on progress bar", "description": "Toggle the thin tick on the progress bar where the chorus starts, shown when the lyric source gives the chorus position" },
       "settings-toggle-player-header-blur": { "title": "Blurred player header", "description": "Toggle a frosted bar behind the window titlebar on the player page so its buttons stay readable" },
       "settings-toggle-fullscreen-titlebar-button": { "title": "Toggle fullscreen button visibility", "description": "Show or hide the fullscreen button in the desktop window controls" },
       "settings-toggle-native-mac-traffic-lights": { "title": "Native macOS traffic lights", "description": "Use the system traffic lights in place of the drawn minimize, maximize and close buttons; applies after a restart" },
@@ -1293,6 +1558,8 @@ export default {
     "generateAITheme": "Generate AI Theme",
     "libraryConfig": "Library & Config",
     "synced": "Synced",
+    "syncing": "Syncing…",
+    "reset": "Reset",
     "source": "Source",
     "lyricsMatchSearch": "Lyrics Match / Search",
     "songIdOrName": "Song ID or Name",
@@ -1315,6 +1582,7 @@ export default {
     "visualizerMonet": "Monet",
     "visualizerCappella": "Cappella",
     "visualizerTilt": "Tilt",
+    "visualizerLiuli": "Liuli",
     "visualizerCladdagh": "Claddagh",
     "visualizerDiorama": "Diorama",
     "visualizerPendolo": "Pendolo",
@@ -1391,7 +1659,14 @@ export default {
         "waiting": "Waiting for playback",
         "separating": "Separating",
         "ready": "Stems in effect",
-        "failed": "This song cannot be separated; playing it as recorded",
+        "failed": {
+          "notCached": "Can't read this song's audio: not cached, and no URL to read. Playing it as recorded; seek to try again",
+          "unreadable": "This song's audio URL or file could not be read. Playing it as recorded; seek to try again",
+          "preview": "Only a preview clip, not the whole song: not separated. Playing it as recorded",
+          "decode": "This song's audio could not be decoded. Playing it as recorded",
+          "gpu": "The GPU failed while separating this song. Playing it as recorded; seek to try again",
+          "player": "The mixer's playback module failed. Playing it as recorded"
+        },
         "notFollowing": "The playing source does not match the separated one; playing it as recorded",
         "tooLong": "Longer than 20 minutes; not separated"
       },
@@ -1442,7 +1717,6 @@ export default {
       "syncSettingsNoChange": "Visual settings are in sync, nothing to do."
     },
     "unsupportedFontFormat": "Only woff2, woff, ttf, otf font files are supported.",
-    "cloudDrive": "Cloud Drive",
     "noItems": "No items",
     "noItemsFound": "No items found",
     "clear": "Clear",
@@ -1450,6 +1724,8 @@ export default {
     "exitFullscreen": "Exit fullscreen",
     "maximizeWindow": "Maximize",
     "restoreWindow": "Restore window",
+    "pinWindowControls": "Pin window controls",
+    "unpinWindowControls": "Unpin window controls",
     "remoteControl": "Remote control",
     "seek": "Seek",
     "clearActiveCommand": "Clear active command",
@@ -1464,7 +1740,10 @@ export default {
     "controls": "Controls",
     "visualizer": "Lyrics Animation",
     "playlist": "Playlist",
-    "account": "Quality"
+    "account": "Quality",
+    "localSongEditTitle": "Edit song info (title)",
+    "localSongEditArtists": "Edit song info (artists)",
+    "localSongEditAlbum": "Edit song info (album)"
   },
   "lyricExport": {
     "exported": "Lyrics exported",
@@ -1548,9 +1827,145 @@ export default {
     "homeBackToLibrary": "Back to library",
     "homePageNavigation": "Home pages",
     "title": "Mod Manager",
-    "experimental": "Experimental",
-    "warning": "Mods are compatible with Folium v{{version}}. Mods marked Verified were reviewed and signed by Folium; all others are third-party and unreviewed. Verified or not, once enabled a mod runs with the full privileges of the app (including the Node.js runtime and any setting, such as the AI service URL and key). Only enable mods from trusted sources.",
+    "warning": "Each mod asks for confirmation before it is enabled. Mods marked Official have been reviewed by Folium; the rest come from third parties. Report a mod's problems to its author from its detail.",
     "market": "Mod market",
+    "openWindow": "Open",
+    "windowTitle": "Mods",
+    "marketRowDesc": "Installed mods and the mod market: install, update and uninstall",
+    "updatesTag": "Updates: {{count}}",
+    "view": {
+      "searchPlaceholder": "Search mods; filter with @installed, @updates…",
+      "clearSearch": "Clear search",
+      "filterMenu": "Filter",
+      "sortMenu": "Sort",
+      "more": "More actions",
+      "filter": {
+        "installed": "Installed",
+        "updates": "Updates",
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "builtin": "Built in",
+        "source": "Sources",
+        "beta": "Beta",
+        "awesome": "Awesome-Folia",
+        "expired": "Expired version range"
+      },
+      "sort": {
+        "updated": "Recently updated",
+        "name": "Name"
+      },
+      "section": {
+        "updates": "Updates",
+        "expired": "Expired version range",
+        "installed": "Installed",
+        "awesome": "Awesome-Folia · Elsewhere"
+      },
+      "categoryOther": "Other",
+      "noResults": "No mods match",
+      "refreshMarket": "Refresh the mod market",
+      "updateAll": "Update all",
+      "reloadMods": "Reload mods",
+      "autoCheck": "Check for mod updates automatically",
+      "openSite": "Open the mod market in the browser",
+      "marketLoading": "Reading the mod market…",
+      "marketUnavailable": "The mod market cannot be reached right now. Click to try again. Installed mods are not affected.",
+      "marketStale": "The mod market cannot be reached right now; showing the catalog read last.",
+      "install": "Install",
+      "update": "Update",
+      "updateTo": "Update to v{{version}}",
+      "uninstall": "Uninstall",
+      "enable": "Enable",
+      "disable": "Disable",
+      "tryLoad": "Try loading anyway",
+      "tryLoadAll": "Try loading all",
+      "revokeForced": "Stop forced loading",
+      "needsFolia": "Needs a newer Folia",
+      "enableCommunity": "Turn on community mods to install",
+      "communityShort": "Community",
+      "openRepository": "Open repository",
+      "installed": "Installed “{{name}}”",
+      "updated": "Updated “{{name}}”",
+      "uninstalled": "Uninstalled {{id}}; its folder is in the trash",
+      "phase": {
+        "download": "Downloading…",
+        "verify": "Checking…",
+        "install": "Installing…",
+        "done": "Done",
+        "error": "Failed"
+      },
+      "back": "Back to the list",
+      "repository": "Source",
+      "reportIssue": "Report a problem",
+      "reportToAuthor": "Report to the author",
+      "marketPage": "Market page",
+      "homepage": "Homepage",
+      "feedbackHint": "Report problems with a mod to its author, not to Folia's repository.",
+      "noFeedback": "This mod lists nowhere to report problems.",
+      "markExternal": "External",
+      "releaseNote": "From the author’s GitHub Release ({{tag}}, {{size}}). The file is not reviewed or signed by Folium; you will be asked again before it runs, and problems go to the author.",
+      "releaseManual": "Download it from GitHub by hand, then drop the zip on the mods list",
+      "markForced": "Forced",
+      "markExpired": "Range expired",
+      "betaNote": "Beta mods have only passed a security review; they may be incomplete or not work at all.",
+      "expiredNote": "This mod says it supports Folia {{range}} only. This version is outside that range, so it was not loaded. You can try loading it anyway; report any problems to its author.",
+      "expiredInstallNote": "This mod says it supports Folia {{range}} only, which has run out. You can still install it and then try loading it.",
+      "needsFoliaNote": "This mod needs Folia {{range}}. Update Folia first.",
+      "rangeOverriddenDetail": "It says it supports Folia {{range}} only; you let it load anyway. You can stop that under More actions.",
+      "tabReadme": "Details",
+      "tabSettings": "Settings",
+      "tabPermissions": "Permissions",
+      "tabRuntime": "Status",
+      "tabVersion": "Version",
+      "loading": "Loading…",
+      "noReadme": "This mod comes without a description.",
+      "permissionsHeading": "Permissions",
+      "noPermissions": "Asks for no permissions.",
+      "hasMain": "Has a background (Node.js) part, which runs with the app's full permissions.",
+      "embedHeading": "Sites it may embed",
+      "experimentalHeading": "Experimental interfaces it opts into",
+      "experimentalHint": "Experimental interfaces may change, so such mods break more easily when Folia updates.",
+      "compatHeading": "Compatibility",
+      "foliaRange": "Folia versions it supports: {{range}}",
+      "foliaAny": "Names no Folia version.",
+      "foliumVersion": "Uses the Folium {{version}} interface",
+      "installedVersion": "Installed",
+      "marketVersion": "In the market",
+      "where": "Installed in",
+      "channel": "Channel",
+      "originOfficial": "Official",
+      "originCommunity": "Community",
+      "signedAt": "Signed",
+      "updatedAt": "Updated",
+      "key": "Signing key",
+      "digest": "Signed digest",
+      "sha256": "Package SHA-256",
+      "copy": "Copy",
+      "tierBuiltin": "Built into the app",
+      "tierOverride": "Overrides a built-in mod",
+      "tierUser": "User mods folder",
+      "tierRepo": "Development folder",
+      "tierResources": "App resources",
+      "permissions": {
+        "filesystem_data": "Keep files in its own data folder",
+        "playback_read": "Read the playing song and position",
+        "playback_control": "Control playback (play, pause, skip, volume…)",
+        "playback_queue": "Replace the whole queue",
+        "equalizer_control": "Change your sound settings",
+        "visualizer_renderQuality": "Change the lyric canvas render quality",
+        "visualizer_mode": "Switch the lyric style",
+        "visualizer_tuning": "Change the built-in lyric styles' options",
+        "visualizer_beatEffects": "Switch and tune beat effects",
+        "visualizer_background": "Switch the player background",
+        "visualizer_animationIntensity": "Change the animation intensity",
+        "theme_write": "Lay its own theme over the song's",
+        "render_export": "Export videos",
+        "net_fetch": "Use the network",
+        "net_embed": "Embed web pages",
+        "stageLayers": "Draw layers over the player",
+        "platform_netease_read": "Read data with your NetEase account",
+        "platform_netease_write": "Change things with your NetEase account"
+      }
+    },
     "trustRevoked": "This mod's files changed since you last confirmed it, so it was disabled automatically. Check the source, then enable it again.",
     "devSourceHint": "Development source mod: once confirmed, editing its files keeps the approval (development builds only).",
     "platformReadHint": "Can read data on {{platforms}} with the account you signed in to Folia with, such as your listening records (experimental platform.raw).",
@@ -1567,6 +1982,12 @@ export default {
     "visualizerBeatEffectsHint": "Switches the beat effects of smart beat mode on or off and changes their strength; smart beat mode itself stays yours, but under On the effects switched on make the GPU analyse new songs.",
     "visualizerBackgroundHint": "Switches the background type of the player (each background's own pictures and options excepted).",
     "visualizerAnimationIntensityHint": "Changes the animation intensity of the lyrics and the background.",
+    "signatureBuiltin": "Built-in",
+    "signatureBuiltinDetail": "A built-in mod installed with the app: it carries no signature file and none is checked; the installation vouches for it.",
+    "kindSource": "Source",
+    "communityOffMark": "Needs community mods",
+    "sourceSwitchHint": "Its sources are each enabled, used only for matching, or disabled on their own.",
+    "sourceSwitchOpen": "Open Settings · Sources",
     "themeWriteHint": "Can lay its own theme over the song's theme; any theme you choose ends it.",
     "signatureVerified": "Verified",
     "signatureVerifiedDetail": "Carries a valid official Folium signature ({{key}}): its source and content were reviewed by Folium and have not changed since signing. Once enabled it still runs with the app's full privileges.",
@@ -1588,7 +2009,7 @@ export default {
     },
     "reload": "Reload",
     "ffmpegMissing": "ffmpeg not found",
-    "ffmpegMissingHint": "Transparent video export needs ffmpeg. Set FOLIA_FFMPEG_PATH or place ffmpeg in the ffmpeg-8.1.2 folder next to the app.",
+    "ffmpegMissingHint": "Transparent video export needs a full ffmpeg. Search for or choose one in Settings → Remote Control → Transparent video export, or set the FOLIA_FFMPEG_PATH environment variable.",
     "empty": "No mods discovered",
     "enabled": "Enabled",
     "disabled": "Disabled",
@@ -1676,16 +2097,41 @@ export default {
       "install-no-manifest": "No single manifest found; the zip is missing mod.json",
       "install-invalid-manifest": "Invalid mod.json: {{value}}",
       "mod-system-disabled": "The mod system is off. Turn it on in Settings → Mods → Mod system first.",
-      "install-too-large": "The mod package is over the size limit (64 MB max)",
+      "community-off": "This is a community mod. Turn on Settings → Mods → Community mods to enable it.",
+      "install-community-off": "This package is not an officially signed source mod. To install community mods, turn on Settings → Mods → Community mods first.",
+      "community-unavailable": "Could not switch community mods",
+      "install-too-large": "The mod package is over the size limit (96 MB max)",
       "install-too-many-files": "The mod package has too many files (2000 max)",
       "install-main-missing": "The package is missing the main file declared in mod.json",
       "install-client-missing": "The package is missing the client file declared in mod.json",
       "host-version-mismatch": "This mod uses internal APIs and does not support this Folia version",
+      "host-range-expired": "This mod says it supports Folia {{range}} only, and this version is outside that range. You can try loading it from its detail",
+      "no-expired-range": "No mod with an expired version range to let through",
+      "range-override-failed": "Could not let it through: {{value}}",
+      "uninstall-not-user-mod": "Only mods in the user mods folder can be uninstalled here",
+      "uninstall-trash-failed": "Could not remove the mod's folder from the mods folder. The mod is still installed; you can try deleting its folder yourself",
+      "uninstall-failed": "Uninstall failed: {{value}}",
+      "market-mod-not-found": "This mod is not in the mod market",
+      "market-checksum-mismatch": "The downloaded package does not match its checksum and was discarded",
+      "market-release-unreachable": "Could not download the author’s release from GitHub or the public proxies ({{value}})",
+      "market-release-reserved": "This is a built-in source’s id; it cannot be installed from an outside release",
+      "market-release-replaces-signed": "The installed copy is signed by Folium and is not replaced by an outside release; uninstall it first to use the author’s build",
+      "market-digest-mismatch": "The package's contents differ from what the market lists; refused",
+      "market-id-mismatch": "The package holds a different mod than the market lists; refused",
+      "market-version-mismatch": "The package holds another version than the market lists; refused",
+      "market-signature": "The package's signature does not match the market's channel ({{value}}); refused",
+      "market-signature-invalid": "The package's signature does not verify ({{value}}); refused",
+      "market-http": "The mod market answered with an error (HTTP {{value}})",
+      "market-offline": "Cannot reach the mod market",
+      "market-timeout": "The mod market took too long to answer",
+      "market-too-large": "The package is over the size limit",
+      "market-catalog-format": "The mod market's catalog is in a format this app does not read",
+      "market-readme-url": "This description is not on the mod market",
       "enable-failed": "Could not enable the mod: {{value}}",
       "mod-not-found": "Mod not found",
       "mod-content-unverifiable": "The mod's files could not be verified (too many or too large), so it will not be enabled",
       "install-failed": "Install failed: {{value}}",
-      "export-ffmpeg-not-found": "ffmpeg was not found; install it or set FOLIA_FFMPEG_PATH",
+      "export-ffmpeg-not-found": "No ffmpeg that can export transparent video was found; search for or choose one in Settings → Remote Control → Transparent video export",
       "export-already-running": "Another export is already running",
       "export-no-lyrics": "The current song has no lyrics to render",
       "export-invalid-duration": "Invalid export time range",
@@ -1693,6 +2139,10 @@ export default {
       "export-unsupported-platform": "Export is not supported on this platform",
       "export-capture-empty": "Frame capture failed; the render window returned an empty frame",
       "export-cancelled": "Export was cancelled",
+      "export-codec-unavailable": "The ffmpeg in use cannot write this transparent format",
+      "export-unavailable": "Export is not available right now",
+      "export-ffmpeg-failed": "ffmpeg failed to encode the video",
+      "export-page-not-ready": "The render window did not get ready",
       "storage-usage-failed": "Could not measure how much space this mod uses",
       "cache-clear-failed": "Could not clear the cache",
       "cache-clear-partial": "Part of the cache could not be cleared because the mod is using those files. Disable the mod and try again.",
@@ -1712,6 +2162,7 @@ export default {
     "guestMode": "Guest Mode",
     "loginOnHome": "Login on Home",
     "audioQuality": "Default Quality",
+    "videoQuality": "Default Video Quality",
     "qualityStandard": "Standard",
     "qualityExhigh": "Very High",
     "qualityUltra": "Ultra High",
@@ -1720,6 +2171,7 @@ export default {
     "vipOnly": "VIP Only"
   },
   "playlist": {
+    "lastUsed": "Last used",
     "play": "Play",
     "viewTracks": "View tracks",
     "locatePlaying": "Locate the playing song on this page",
@@ -1862,6 +2314,9 @@ export default {
     "choosePlatform": "Choose a platform",
     "searchPlatforms": "Search platforms",
     "noPlatformMatch": "No matching platform",
+    "noSourceEnabled": "No source is enabled. Turn one on in Settings → Sources.",
+    "noSourceInstall": "No source is available yet. Install a source mod, or turn one on in Settings → Sources.",
+    "installSourceMod": "Install a source mod",
     "rowSignedIn": "Signed in",
     "rowRanOut": "Sign-in expired",
     "rowChecking": "Checking sign-in…",
@@ -1932,7 +2387,9 @@ export default {
     "unreachable": "Cannot connect to {{provider}}",
     "localServiceStopped": "The local {{provider}} service is not running",
     "retryLater": "{{provider}}: try again later",
+    "retryLaterIn": "{{provider}}: try again in {{seconds}}s",
     "signInNeeded": "{{provider}} sign-in expired",
+    "signInRequired": "{{provider}}: sign in to play",
     "noAudio": "{{provider}} returned no audio",
     "audioUnplayable": "The audio cannot be played",
     "refused": "Request refused by {{provider}}",
@@ -1953,6 +2410,13 @@ export default {
     "openSetup": "Playback setup"
   },
   "home": {
+    "foliaEmpty": "No playlists yet. Create one, or add songs from any source with “Add to playlist”.",
+    "foliaSectionPlaylists": "Playlists",
+    "foliaSectionTags": "Tags",
+    "foliaTagsEmpty": "No tags yet. Tag songs on the scratchpad’s Moments page and they show up here.",
+    "foliaTagDescription": "Tag",
+    "foliaReorderPlaylists": "Reorder playlists",
+    "foliaPlaylist": "Folia playlist",
     "welcome": "Welcome to Folia",
     "lattice": "Queue collage",
     "latticeLabel": "Queue collage",
@@ -1990,52 +2454,12 @@ export default {
     "yourPlaylists": "Your Playlists",
     "searchPlaceholder": "Search for music...",
     "songs": "songs",
-    "loginTitle": "Scan with Netease App",
-    "loginNote": "Open Netease Music App > Discover > Scan QR",
-    "loginTitleKugou": "Scan with KuGou Music",
-    "loginNoteKugou": "Open KuGou Music and scan this QR code",
-    "loginTitleQq": "Scan to sign in to QQ Music",
-    "loginTitleQishui": "Sign in to Qishui Music with Douyin",
-    "loginNoteQishui": "Scan with the Douyin app and confirm authorization",
-    "loginTitleBodian": "Scan with Bodian Music",
-    "loginNoteBodian": "Scan this code with the Bodian Music app and confirm sign-in",
-    "loginTitleFnMusic": "Sign in to fnOS Music",
-    "loginNoteFnMusic": "Enter your fnOS Music server address and account to play your NAS music library",
-    "loginTitleYtm": "Sign in to YouTube Music",
-    "loginTitleAppleMusic": "Sign in to Apple Music",
-    "loginNoteAppleMusic": "Sign in using the Apple window. Your password stays with Apple.",
-    "appleMusicLinuxUnsupported": "Not supported on Linux yet",
-    "loginNoteYtmBrowser": "A separate browser window opens. Sign in to Google there, and close that window once YouTube Music shows your account.",
-    "loginNoteYtmBrowserMac": "A separate browser window opens. Sign in to Google there, and quit that browser (⌘Q) once YouTube Music shows your account.",
-    "loginNoBrowserYtm": "Signing in to YouTube Music needs Chrome (Beta, Dev or Canary also work), Edge, Chromium, Brave or Helium installed. On Windows, a portable Chrome, Edge or Brave set as the default browser also works (chrome.exe, msedge.exe or brave.exe itself, not a launcher).",
     "loginCodeWaiting": "Waiting for confirmation in your browser",
-    "loginTitleSpotify": "Sign in to Spotify",
-    "loginNoteSpotify": "Choose Agree on the Spotify page that opens in your browser",
-    "loginCaseSpotifyUnfinished": "Not confirmed within 10 minutes",
-    "loginCaseSpotifyDenied": "Choose Agree on the Spotify page",
-    "loginCaseSpotifyPort": "Port 5588 is already in use",
-    "loginCaseYtmUnfinished": "Sign in before closing the browser",
-    "loginCaseQqRestart": "Restart Folia, then try again",
-    "loginCaseQqWrongScanApp": "To scan with the QQ Music app, choose “QQ Music app scan” instead, or scan this code with mobile QQ",
-    "loginCaseQqWrongScanAppMobileOnly": "QQ scan here works with mobile QQ only: scan this code with mobile QQ",
-    "loginCaseQqDeviceLimit": "Open the QQ Music app, go to Settings, scroll to the bottom, tap Device Management and remove devices you no longer use, then scan again",
-    "loginCaseQqAccountBanned": "This account has been banned and cannot sign in",
-    "loginCaseQqAccountRestricted": "This account is restricted from signing in for now",
-    "loginCaseQqAccountBinding": "This account's linking has a problem: check it in the QQ Music app",
     "loginBrowserOpen": "Open the browser again",
     "loginBrowserLoading": "Opening your browser...",
     "loginBrowserRetry": "Sign in again",
-    "spotifyLikedSongs": "Liked Songs",
-    "spotifyNewReleases": "New from artists you follow",
-    "loginNoteQq": "Choose the sign-in method matching your account: QQ scan or WeChat scan",
-    "loginTitleQqAppScan": "Scan with QQ, WeChat, or QQ Music",
-    "loginNoteQqAppScan": "Supports 3 ways to scan: QQ, WeChat, and QQ Music",
-    "loginNoteQqWithApp": "Choose the sign-in method matching your account: QQ scan or WeChat scan, or use QQ Music app scan",
     "loginMethodTitle": "Choose sign-in method",
     "loginMethodPending": "Pick a sign-in method to generate the QR code",
-    "qqLoginMethodMobile": "QQ scan",
-    "qqLoginMethodWechat": "WeChat scan",
-    "qqLoginMethodQqMusic": "QQ Music app scan",
     "switchOnlineProvider": "Switch online music provider",
     "confirmOnlineProviderSwitch": "Switch to {{provider}}?",
     "onlineProvider": "Online music provider",
@@ -2185,21 +2609,6 @@ export default {
     "exploreRecent": "Recently played",
     "exploreAgain": "Play again",
     "exploreSimilar": "Similar to {{name}}",
-    "neteaseDailyPlaylists": "Daily playlists for you",
-    "neteaseCharts": "Charts",
-    "neteaseNewSongs": "New songs",
-    "neteaseNewAlbums": "New albums",
-    "neteaseHotPlaylists": "Popular playlists",
-    "qqRadar": "Song radar",
-    "qqNewSongs": "New songs",
-    "qqNewAlbums": "New albums",
-    "qqCharts": "Charts",
-    "qqFeedForYou": "For you",
-    "qqRecommendedPlaylists": "Recommended playlists",
-    "qqGuessYouLike": "Guess You Like",
-    "qqGuessYouLikeDescription": "QQ Music's Guess You Like radio; switch its listening mode while it plays",
-    "qqGuessYouLikeSuggested": "Suggested",
-    "qqGuessYouLikeOther": "Other",
     "personalFm": "Personal FM",
     "dailyRecommendations": "Daily Recommendations",
     "dailyRecommendationsDescription": "A daily mix made for you",
@@ -2228,7 +2637,71 @@ export default {
     "dailyStyleSaveFailed": "Couldn't switch to these styles. Please try again later",
     "dislikeRecommendationFailed": "This recommendation could not be replaced. Please try again later.",
     "removeTrackFailed": "Could not remove the song",
-    "stage": "Stage"
+    "stage": "Stage",
+    "foliaTab": "Folia",
+    "onlineGroup": "Online",
+    "onlineMusic": "Online Music",
+    "videoGroup": "Online Video",
+    "videoRecommend": "Recommended",
+    "videoExplore": "Explore",
+    "videoCategory": "Categories",
+    "videoFavorites": "Favorites",
+    "searchVideo": "Search videos",
+    "videoRefresh": "Refresh",
+    "videoShuffle": "Shuffle",
+    "videoPlaceholder": "Content coming soon",
+    "videoSwitchPlatform": "Switch online video platform",
+    "videoClose": "Close",
+    "videoDesktopOnly": "Online video is available in the desktop app only (bilibili blocks browser requests).",
+    "videoNeedRefresh": "bilibili verification expired, please try again shortly.",
+    "videoLoadFailed": "Could not load videos, please try again.",
+    "videoNoVideos": "No videos here yet",
+    "videoNoResults": "No videos found",
+    "videoLoginForFavorites": "Sign in to see your bilibili favorites",
+    "videoSignIn": "Sign in to bilibili",
+    "videoSignOut": "Sign out",
+    "videoSignedIn": "Signed in",
+    "videoNotSignedIn": "Not signed in",
+    "videoAccountStatus": "Account",
+    "videoAccountLabel": "Account: {{name}}",
+    "videoSearchResults": "Results for \"{{query}}\"",
+    "videoClearSearch": "Clear",
+    "videoLoadingStream": "Preparing video...",
+    "videoUnknownAuthor": "Unknown uploader",
+    "videoCategoryAll": "All",
+    "videoCategoryAnime": "Anime",
+    "videoCategoryMusic": "Music",
+    "videoCategoryGame": "Game",
+    "videoCategoryKnowledge": "Knowledge",
+    "videoCategoryTech": "Tech",
+    "videoExploreRecent": "Recently played",
+    "videoExploreAgain": "Play again",
+    "videoExplorePopular": "Popular",
+    "videoExploreWeekly": "Weekly picks",
+    "videoExploreWeeklyHint": "Weekly",
+    "videoExplorePrecious": "Must-watch",
+    "videoExploreRank": "Rankings",
+    "videoExploreBack": "Back",
+    "videoExploreNoHistory": "Videos you play in Folia show up here",
+    "videoWeeklyIssueNumber": "Issue {{number}}",
+    "videoRankBangumi": "Anime series",
+    "videoRankGuochuang": "Chinese animation",
+    "videoRankKichiku": "Kichiku",
+    "videoRankDance": "Dance",
+    "videoRankEntertainment": "Entertainment",
+    "videoRankFilm": "Film & TV",
+    "videoRankFood": "Food",
+    "videoRankLife": "Life",
+    "videoRankCar": "Cars",
+    "videoRankSports": "Sports",
+    "videoRankNews": "News",
+    "videoRankFashion": "Fashion",
+    "videoRankAnimal": "Animals",
+    "onlineTabsLabel": "Pages of {{source}}",
+    "noSourcesTitle": "No online source is enabled",
+    "noSourcesBody": "Enable one under Settings → Sources and its playlists, picks and albums show up here.",
+    "noSourcesAction": "Open source settings",
+    "foliaTitle": "Folia playlists",
   },
   "animation": {
     "calm": "calm",
@@ -2279,55 +2752,18 @@ export default {
     "sonolusWebsite": "Website",
     "version": "Version"
   },
-  "qishui": { "recentPlayed": "Recently played on Qishui", "recommended": "Recommended for you" },
   "listeningRank": {
-    "qqWeek": "Listening rank · This week",
-    "qqYear": "Listening rank · Year",
-    "qqWeekDescription": "QQ Music's ranking for this week, counted from Monday; a week not over yet counts up to today",
-    "qqYearDescription": "QQ Music's yearly ranking, counted over all of last year (1 January to 31 December)",
     "week": "Listening ranking · Last week",
     "all": "Listening ranking · All time",
     "description": "Songs ranked by this account's listening on the platform",
     "listenCount_one": "Played {{count}} time",
     "listenCount_other": "Played {{count}} times"
   },
-  "qqPreferences": {
-    "note": "Saved on your account; affects every song recommended to you",
-    "familiarity": "Song familiarity",
-    "familiarityExplore": "More new",
-    "keep": "Keep as is",
-    "familiarityFamiliar": "More familiar",
-    "mood": "Music mood",
-    "moodSad": "Sadder",
-    "moodHappy": "Happier",
-    "coverLive": "Covers & live",
-    "instrumental": "Instrumental",
-    "mandarin": "Mandarin",
-    "english": "English",
-    "japanese": "Japanese",
-    "korean": "Korean",
-    "cantonese": "Cantonese",
-    "ai": "AI songs"
-  },
   "lyricProvider": {
-    "qishui": "Qishui Music",
     "netease": "NetEase Cloud Music",
+    "amll": "AMLLDB",
     "qq": "QQ Music",
     "kugou": "Kugou Music",
-    "spotify": "Spotify",
-    "appleMusic": "Apple Music",
-    "amll": "AMLLDB",
-  },
-  "onlineProviderName": {
-    "appleMusic": "Apple Music",
-    "netease": "NetEase",
-    "kugou": "Kugou",
-    "qq": "QQ Music",
-    "bodian": "Bodian",
-    "ytm": "YT Music",
-    "spotify": "Spotify",
-    "qishui": "Qishui",
-    "fnmusic": "fnOS",
   },
   "globalLyricOffset": {
     "title": "Global Timing Offset",
@@ -2452,10 +2888,11 @@ export default {
     "verdictSummaryAbsorbed": "{{lines}} credit line(s) + {{absorbed}} absorbed, {{window}}s of intro, {{required}}s needed to show them all",
   },
   "replayGain": {
-    "off": "ReplayGain Off",
-    "track": "ReplayGain: Track Mode",
-    "album": "ReplayGain: Album Mode",
-    "auto": "ReplayGain: Smart Balance",
+    "off": "Off",
+    "track": "Track Mode",
+    "album": "Album Mode",
+    "auto": "Smart Balance",
+    "subtitle": "ReplayGain",
   },
   "settings": {
     "lyricMatchPriority": "Lyric match priority",
@@ -2525,6 +2962,7 @@ export default {
     "settingsPageHome": "Home & playlists",
     "settingsPagePlayback": "Playback",
     "settingsPageLyrics": "Lyrics",
+    "settingsPageLocalLibrary": "Local library",
     "settingsPageGeneral": "General",
     "settingsPageInteraction": "Shortcuts",
     "settingsPageIntegration": "Connections",
@@ -2534,8 +2972,9 @@ export default {
     "settingsPageRemote": "Remote Control",
     "settingsPageGraphics": "Motion & performance",
     "settingsPageMods": "Mods",
-    "settingsPageShinoLab": "Shino Lab",
+    "settingsPageSources": "Sources",
     "settingsPageDeveloper": "Developer",
+    "settingsPageShinoLab": "Experimental Features",
     "settingsHeadingTheme": "Theme",
     "settingsHeadingSongTheme": "Song themes",
     "settingsHeadingView": "View",
@@ -2684,6 +3123,8 @@ export default {
     "libraryWallWindowsOption": "{{count}} of 12 tiles ({{percent}}%)",
     "bravaisSettings": "Bravais wall",
     "bravaisSettingsDesc": "Settings that only apply while the library uses the Bravais wall.",
+    "bravaisHomeFinite": "Finite home wall",
+    "bravaisHomeFiniteDesc": "The home wall shows each card once, by rank, around the info strip, and stops when you drag to its edge, instead of repeating endlessly. The Explore page keeps its own layout. When off, the home wall loops as usual; filtering and batch mode always use the finite wall.",
     "bravaisStackEdges": "Collection stack edges",
     "bravaisStackEdgesDesc": "Albums, playlists and folders show a couple of offset page edges at the bottom right, like a stack of records. When off they look like ordinary posters; the track count stays in the label.",
     "bravaisCollectionTilt": "Collection tilt",
@@ -2716,10 +3157,10 @@ export default {
     "bravaisSeamDirectionVerticalDesc": "Opens between two block columns; the wall parts left and right.",
     "bravaisSeamDirectionHorizontal": "Horizontal",
     "bravaisSeamDirectionHorizontalDesc": "Opens between two block rows; the wall parts top and bottom.",
-    "homeTabsVisibility": "Top Capsule Entries",
+    "homeTabsVisibility": "Left Navigation",
     "rememberHomeCardPosition": "Remember home card position",
-    "rememberHomeCardPositionDesc": "Return to the last card in each section when switching tabs or leaving the player. Positions are kept until you close or reload the app.",
-    "homeTabsVisibilityDesc": "Customize the capsule entries shown at the top of the home page",
+    "rememberHomeCardPositionDesc": "Return to the last card in each section when switching entries in the left navigation or leaving the player. Positions are kept until you close or reload the app.",
+    "homeTabsVisibilityDesc": "Customize the entries shown in the left navigation on the home page",
     "scratchpadSettings": "Scratchpad",
     "scratchpadShowHandle": "Show the side tab",
     "scratchpadShowHandleDesc": "The tab on the right edge of the window. With it hidden, Ctrl / ⌘ + J or the command palette still opens the scratchpad.",
@@ -2736,6 +3177,9 @@ export default {
     "showHomeTabExplore": "Show Explore",
     "showHomeTabAlbums": "Show Albums",
     "showHomeTabLocal": "Show Local",
+    "homeOnlineTabsVisibility": "Pages of the Online Source",
+    "homeOnlineTabsVisibilityDesc": "With all of them off, the home page has no online group.",
+    "showHomeTabFolia": "Show Folia",
     "pinnedCommands": "Pinned commands",
     "pinnedCommandsDesc": "Shown below the command palette, up to three.",
     "pinnedCommandSlot": "Slot {{index}}",
@@ -2773,6 +3217,90 @@ export default {
     "localLibraryWatchLastScan": "Last auto scan",
     "localLibraryWatchNeverScanned": "No automatic scan has run yet.",
     "localLibraryWatchRecheck": "Re-check folders",
+    "localLibraryOnlineFill": "Online fill",
+    "localLibraryOnlineFillFoot": "Only what the file lacks is filled in: tags in the file and your own edits are never replaced by an online result. With all of them off, local songs never go online for lyrics or metadata.",
+    "localLibraryAutoMatchLyrics": "Lyrics",
+    "localLibraryAutoMatchLyricsDesc": "Looked up online when a playing song has no lyrics of its own",
+    "localLibraryAutoMatchTitle": "Title",
+    "localLibraryAutoMatchArtists": "Artists",
+    "localLibraryAutoMatchAlbum": "Album",
+    "localLibraryAutoMatchCover": "Cover",
+    "localLibraryAutoMatchMetadataDesc": "Filled in the background after import when the tags lack it and only the file name tells",
+    "localLibraryAutoMatchAlbumDesc": "Filled in the background after import when the tags have no album",
+    "localLibraryAutoMatchCoverDesc": "An online cover for songs with neither an embedded nor a folder cover",
+    "localLibraryAutoMatchOffNote": "Turned off, what automatic matching filled in here goes back to the file's value; your own edits stay.",
+    "localLibraryAllOff": "All off: local songs never go online for lyrics or metadata.",
+    "localLibraryFillRunning": "Filling in the background: {{running}} in progress, {{queued}} queued",
+    "localLibraryFillDone": "Last fill finished at {{time}}",
+    "localLibraryFillStopped": "Stopped at {{time}}",
+    "localLibraryFillUnreachable": "Sources out of reach: stopped at {{time}}",
+    "localLibraryFillCoversOnly": "Search done, still downloading covers",
+    "localLibraryFillPaused": "Several searches in a row failed: paused until {{time}}",
+    "localLibraryFillRate": "about {{rate}} songs a minute",
+    "localLibraryFillRateCalculating": "working out the speed",
+    "localLibraryFillCovers": "Covers: {{running}} downloading, {{waiting}} queued",
+    "localLibraryFillCoversFailed": "Covers that failed to download: {{count}}",
+    "localLibraryFillNever": "No background fill since the app started",
+    "localLibraryFillCancel": "Stop",
+    "localLibraryFillMissing": "Match all missing",
+    "localLibraryFillMissingDesc": "Queues every song missing a title, artist, album or cover whose switch is on, including ones not found before",
+    "localLibraryFillMissingAction": "Start",
+    "localLibraryFillMissingSwitchesOff": "Title, artists, album and cover are all off: nothing to fill",
+    "localLibraryFillMissingNoSource": "No source can match local songs right now",
+    "localLibraryFillQueued": "Queued {{count}} songs for filling",
+    "localLibraryFillNothingMissing": "No song is missing anything to fill",
+    "localLibraryFillMissingFailed": "Could not queue the songs",
+    "localLibraryRestoreAll": "Restore all to file metadata",
+    "localLibraryRestoreAllDesc": "Puts back what automatic matching set in titles, artists, albums and covers; your own edits stay",
+    "localLibraryRestoreAllAction": "Restore",
+    "localLibraryRestoreAllRunning": "Restoring…",
+    "localLibraryRestoreAllConfirm": "Every title, artist and album automatic matching set goes back to the file's tags, and online covers switched in automatically go back to the local cover. Your own edits are left alone and the stored online matches are kept. Nothing is filled in again right away: only once you click \"Match all missing\" or a file changes are the gaps in the files filled again. This cannot be undone.",
+    "localLibraryRestoreAllDone": "Restored {{count}} songs",
+    "localLibraryRestoreAllNothing": "No song was changed by automatic matching",
+    "localLibraryRestoreAllFailed": "Restore failed",
+    "localLibraryLyrics": "Lyrics",
+    "localLibraryIgnoreRules": "Ignore rules",
+    "localLibraryIgnoreSyntax": "Rules are written like .gitignore; see",
+    "localLibraryIgnoreSyntaxLink": "the local library guide",
+    "localLibraryIgnoreFiles": ".foliaignore files",
+    "localLibraryIgnoreFilesDesc": "The rule files the last scan read, by imported folder. Saving one rescans its folder.",
+    "localLibraryIgnoreLoading": "Reading…",
+    "localLibraryIgnoreNoFolders": "No local folder imported yet",
+    "localLibraryIgnoreNoFiles": "The last scan read no .foliaignore",
+    "localLibraryIgnoreNotRecorded": "Not listed yet: rescan this folder to list the rule files already in it",
+    "localLibraryIgnoreEdit": "Edit",
+    "localLibraryIgnoreClose": "Close",
+    "localLibraryIgnoreSave": "Save and rescan",
+    "localLibraryIgnoreSaving": "Saving…",
+    "localLibraryIgnoreChecking": "Working out which songs would leave…",
+    "localLibraryIgnorePlaceholder": "One rule per line, such as Cache/ or *.tmp.mp3",
+    "localLibraryIgnoreSaved": "Saved {{path}} and rescanned",
+    "localLibraryIgnoreSavedNoRescan": "Saved {{path}}, but the rescan did not finish",
+    "localLibraryIgnoreWriteDenied": "Not allowed to write to this folder; nothing was saved",
+    "localLibraryIgnoreReadDenied": "Not allowed to read this folder",
+    "localLibraryIgnoreUnavailable": "This folder cannot be reached; rescan it in the library first",
+    "localLibraryIgnoreReadFailed": "Could not read the file",
+    "localLibraryIgnoreWriteFailed": "Could not write the file",
+    "localLibraryIgnoreRemovalTitle": "Songs will leave the library",
+    "localLibraryIgnoreRemovalConfirm_one": "Saving and rescanning with these rules takes {{count}} song out of the library; {{inPlaylists}} of them is in playlists and will be removed from them. The files on disk are not touched.",
+    "localLibraryIgnoreRemovalConfirm_other": "Saving and rescanning with these rules takes {{count}} songs out of the library; {{inPlaylists}} of them are in playlists and will be removed from them. The files on disk are not touched.",
+    "localLibraryIgnoreRemovalConfirmNoPlaylists_one": "Saving and rescanning with these rules takes {{count}} song out of the library. None of them is in a playlist. The files on disk are not touched.",
+    "localLibraryIgnoreRemovalConfirmNoPlaylists_other": "Saving and rescanning with these rules takes {{count}} songs out of the library. None of them are in a playlist. The files on disk are not touched.",
+    "localLibraryIgnoreRemovalAction": "Save anyway",
+    "localLibraryIgnoreDiscardTitle": "Discard changes?",
+    "localLibraryIgnoreDiscardConfirm": "The open .foliaignore has changes that are not saved. They will be lost.",
+    "localLibraryIgnoreDiscardAction": "Discard",
+    "localLibraryIgnoreNew": "New in {{folder}}",
+    "localLibraryIgnoreNewPlaceholder": "Subfolder such as Album/CD1; empty for the top",
+    "localLibraryIgnoreNewCreate": "New .foliaignore",
+    "localLibraryIgnoreNewMissingFolder": "The last scan has no folder {{folder}}",
+    "localLibraryIgnoredFolders": "Folders ignored in the app",
+    "localLibraryIgnoredFoldersDesc": "Subfolders deleted from the library: skipped by scans, their files on disk untouched",
+    "localLibraryIgnoredFoldersNone": "None",
+    "localLibraryUnignore": "Take back in and rescan",
+    "localLibraryUnignoring": "Rescanning…",
+    "localLibraryUnignoreDone": "{{folder}} is back in",
+    "localLibraryUnignoreFailed": "Could not take the folder back in",
     "r2Sync": "Sync Server",
     "r2SyncEnableDesc": "Syncs appearance settings and AI themes through your own server.",
     "r2SyncDeployDocs": "Deployment guide",
@@ -2797,6 +3325,8 @@ export default {
     "updateCheckDisabled": "Disabled",
     "updateChecking": "Checking",
     "updateAvailable": "Found new version",
+    "updateFutureVersion": "Future/test build",
+    "futureVersionNotice": "This build (v{{version}}) is newer than the published release, so it is a future/test build and no update is offered.",
     "updateLatest": "Up to date",
     "updateCheckFailed": "Check failed",
     "updateUnsupported": "Unavailable",
@@ -2880,6 +3410,16 @@ export default {
     "autoUseBestLyricDescSpotify": "Automatically search NetEase, AMLLDB, QQ, Kugou, and Spotify lyrics, prioritizing word-by-word lyrics with perfect timing matches.",
     "lyricMatchPriority": "Lyric match priority",
     "lyricMatchPriorityDesc": "When multiple lyric sources have high-confidence matches, prefer this source first.",
+    "lyricPreferredSourceSkipped": "Preferred source {{source}} {{reason}}; lyrics are matched from {{next}} until it is back.",
+    "crossSourceSkipNotEnabled": "is not enabled",
+    "crossSourceSkipNotConfigured": "is not set up",
+    "crossSourceSkipRuntimeUnavailable": "is not available here",
+    "crossSourceSkipNeedsAccount": "needs you to sign in",
+    "crossSourceSkipMatchingOnly": "is used only for matching",
+    "crossSourceSkipFallbackOff": "cannot be used now and its anonymous fallback is off",
+    "crossSourceSkipFallbackPaused": "cannot be used now and its anonymous fallback is paused for a while",
+    "lyricSourceAnonymous": "Anonymous",
+    "lyricSourceAnonymousTip": "This source is served by the anonymous fallback right now: no sign-in, fetched from the platform’s web interface, so results may differ from a signed-in search.",
     "keepProviderWordTiming": "Keep platform word-timed lyrics",
     "keepProviderWordTimingDesc": "When an Apple Music song comes with word-timed lyrics, they are replaced only if the source chosen in Lyric match priority has word-timed lyrics too; no other source is searched. Turn off to pick among all sources by priority, like any other song.",
     "localLyricsPriority": "Local song lyrics priority",
@@ -2920,8 +3460,10 @@ export default {
     "useNativeMacTrafficLightsDesc": "Replace the drawn minimize, maximize and close buttons with the system traffic lights",
     "useNativeMacTrafficLightsNotice": "Takes effect after restarting Folia",
     "hidePlayerProgressBar": "Hide player bottom control bar",
+    "progressBarChorusMarker": "Chorus Marker on Progress Bar",
+    "progressBarChorusMarkerDesc": "Marks where the chorus starts with a thin tick on the progress bar. Shown only when the lyric source gives the chorus position; choruses guessed from repeated lines are not marked.",
     "playerBarStyle": "Bottom player style",
-    "playerBarStyleDesc": "Floating is the draggable glass capsule; docked is a full-width bar across the bottom with cover, track info, transport and a progress bar.",
+    "playerBarStyleDesc": "Floating is the draggable glass capsule; docked is a full-width bar across the bottom with cover, track info, transport and a progress bar. Below 600px of window height (mini size), the docked bar is always used to make the most of the tight space.",
     "playerBarStyle_floating": "Floating",
     "playerBarStyle_docked": "Docked",
     "playerBarAppearance": "Docked bar colours",
@@ -2935,7 +3477,7 @@ export default {
     "playerBottomBarReset": "Reset height",
     "playerBottomBarPositioningHint": "Drag the bar to set its height",
     "playerControlSlots": "Progress bar buttons",
-    "playerControlSlotsDesc": "The two buttons to the right of the progress bar. Defaults are loop mode and lyrics timeline.",
+    "playerControlSlotsDesc": "The two buttons to the right of the progress bar and the button island (it floats above the bar while the pointer rests on it) share one set of controls; each control sits in one place only. Drag one from below onto the island or onto a button. Drop it back below, or press its minus, to take it off. Dropping onto a button swaps the two. The command palette button always stays at the end of the island.",
     "playerControlSlotPrimary": "Left button",
     "playerControlSlotSecondary": "Right button",
     "playerBarPin": "Pin the player bar",
@@ -2951,10 +3493,52 @@ export default {
     "playerControlSlotAction_songWall": "Play queue (posters)",
     "playerControlSlotAction_sleepTimer": "Sleep timer",
     "playerControlSlotAction_locate": "Locate the playing song",
+    "playerControlSlotAction_markMoment": "Mark this moment",
+    "playerControlSlotsHint": "Drag to arrange the two buttons on the right and the button island",
+    "playerControlLayoutIsland": "Button island",
+    "playerControlLayoutCount": "{{count}} / {{max}}",
+    "playerControlLayoutFull": "The island holds at most {{max}}",
+    "playerControlLayoutIslandEmpty": "Drag here",
+    "playerControlLayoutIslandItem": "{{name}}, {{position}} of {{count}} on the island. Left and right arrow keys move it, Delete takes it off",
+    "playerControlLayoutRemove": "Take {{name}} off the island",
+    "playerControlLayoutSlot": "{{side}}: {{name}}. Choose another",
+    "playerControlLayoutPalette": "Command palette, always last",
+    "playerControlLayoutPool": "Controls not placed",
+    "playerControlLayoutPoolEmpty": "Every control is placed",
+    "playerControlLayoutPoolItem": "{{name}}. Add to the end of the island",
+    "playerControlLayoutReset": "Reset",
+    "playerControlSlotAction_addToPlaylist": "Add to a playlist",
+    "playerControlSlotAction_subtitles": "Subtitle settings",
+    "playerControlSlotAction_lyricStyle": "Lyric style",
     "hidePlayerTranslationSubtitle": "Hide bottom subtitle overlay",
     "hidePlayerTranslationSubtitleDesc": "Does not affect visualizer modes that render standalone subtitles.",
     "hidePlayerRightPanelButton": "Hide player right-side button",
     "transparentPlayerBackground": "Transparent player background",
+    "alphaExportGroup": "Transparent video export",
+    "alphaExportFfmpeg": "ffmpeg",
+    "alphaExportFfmpegHint": "Transparent export uses a full ffmpeg installed on this computer",
+    "alphaExportFfmpegNote": "When a transparent format is picked under \"Export video\" in the Remote Control window, Folia renders the lyrics frame by frame in the background and has this ffmpeg encode them into a video with an alpha channel (without sound). The automatic search looks on PATH, in winget, Scoop, Chocolatey and Program Files (Windows), Homebrew (macOS) and /usr/bin (Linux), and only uses a full build that reads raw frames and has an encoder with alpha. You can also choose the ffmpeg executable yourself.",
+    "alphaExportSearching": "Searching…",
+    "alphaExportSourceAuto": "Found · {{version}}",
+    "alphaExportSourceManual": "Chosen · {{version}}",
+    "alphaExportSourceNone": "Not found",
+    "alphaExportSearchAgain": "Search again",
+    "alphaExportChoose": "Choose…",
+    "alphaExportManualPath": "Chosen file",
+    "alphaExportUseSearch": "Use the search",
+    "alphaExportRejected": "The chosen file cannot be used: {{reason}}",
+    "alphaExportManualBroken": "The chosen file cannot be used now ({{reason}}); the search result is used instead.",
+    "alphaExportMissing": "No ffmpeg that can export transparent video was found. Install a full ffmpeg (for example winget install Gyan.FFmpeg, brew install ffmpeg, apt install ffmpeg) and search again, or choose the executable. The ordinary window recording is not affected.",
+    "alphaExportFormats": "Transparent formats",
+    "alphaExportFormatsHint": "Formats with alpha this ffmpeg can write",
+    "alphaExportFormatProres": "ProRes 4444",
+    "alphaExportFormatVp9": "VP9 Alpha",
+    "alphaExportFormatQtrle": "QuickTime Animation",
+    "alphaExportProblemNotFound": "the file does not exist",
+    "alphaExportProblemNotRunnable": "it cannot be run",
+    "alphaExportProblemNotFfmpeg": "it is not ffmpeg",
+    "alphaExportProblemNoRawvideo": "this is a stripped-down ffmpeg that cannot read raw frames",
+    "alphaExportProblemNoAlphaEncoder": "this ffmpeg has no encoder with alpha",
     "transparentPlayerBackgroundDesc": "Transparent window for OBS browser sources or chroma key overlays.",
     "enablePlayerPageNativeBlur": "Enable Player Page Native Blur",
     "enablePlayerPageNativeBlurHint": "System blur replaces the player backgrounds; uses more resources",
@@ -2992,6 +3576,8 @@ export default {
     "latticeWallForm_radio": "Radio wall",
     "latticeRadioHideUpcoming": "Keep upcoming songs hidden",
     "latticeRadioHideUpcomingDesc": "On the radio wall, songs not played yet stay face down until their turn. Personal FM always works this way.",
+    "latticeAutoFocusOnSongChange": "Auto-focus on track change",
+    "latticeAutoFocusOnSongChangeDesc": "When the track changes, bring the playing poster back to the center of the poster wall. When off, the wall stays where you are browsing; the radio wall is not affected.",
     "latticePosterTint": "Poster focus tint",
     "latticePosterTintDesc": "Colour inactive posters so the playing, focused, or hovered poster stands out.",
     "latticePosterTintCustomColor": "Force a custom colour",
@@ -3040,6 +3626,8 @@ export default {
     "remoteLyricSourceAuto": "Follow Subtitle Content",
     "remoteLyricSourceAutoHint": "Shows what the Subtitle Content setting picks",
     "remoteLyricSourceNone": "None",
+    "remoteControlOpen": "Open Remote Control",
+    "remoteControlOpenHint": "You can also open it from the app’s title bar",
     "hideRemoteControlTaskbarIcon": "Hide Remote Control taskbar icon",
     "hideRemoteControlTitlebar": "Hide Remote Control top floating bar",
     "hideRemoteControlTitlebarHint": "No window control bar when the cursor nears the top",
@@ -3071,7 +3659,9 @@ export default {
     "preventDisplaySleepDuringPlaybackDesc": "Keeps the display awake while music plays.",
     "enableModSystem": "Mod system",
     "enableModSystemDesc": "Loads mods and adds the Mods command; while off, no mod code is loaded",
-    "enableModSystemDescSub": "Mods run with the full privileges of the app, and each one is confirmed on its own before it runs. The API is not final and may change.",
+    "enableModSystemDescSub": "Mods run with the full privileges of the app.",
+    "enableCommunityMods": "Community mods",
+    "enableCommunityModsDesc": "Allow installing and running mods other than official source mods; while off, only officially signed source mods run",
     "showOpenPanelCloseButton": "Show panel close button",
     "showOpenPanelCloseButtonDesc": "Keep the floating close button visible after the song info card opens.",
     "showOpenPanelCloseButtonDescSub": "Turn this off for cleaner screen recordings. Mobile users may still prefer leaving it on.",
@@ -3132,7 +3722,7 @@ export default {
     "followSystemTheme": "Follow System Theme",
     "followSystemThemeDesc": "Automatically switch between light and dark themes with the system. Manual theme switching turns this off.",
     "lyricsRenderer": "Lyrics Animation",
-    "lyricsRendererDesc": "Choose the lyrics animation mode used on the playback page.",
+    "lyricsRendererDesc": "Choose the lyric animation mode; the background, fonts and subtitles are set here too.",
     "modVisualizerSettingsDesc": "Settings for the current mode. Applied live and saved automatically.",
     "modVisualizerSettingsReset": "Reset to defaults",
     "modVisualizerSettingsOn": "On",
@@ -3147,7 +3737,7 @@ export default {
     "modSecretSaveFailed": "Could not save it; see the developer log.",
     "foliumTuningDesc": "Added by a mod. Applied live and saved automatically.",
     "foliumMissingSelection": "Your saved choice comes from the mod \"{{modId}}\", which is not running. Showing the default until it is enabled again.",
-    "lyricsAnimationAdjust": "Lyrics Animation Adjust",
+    "lyricsAnimationAdjust": "Lyric Style & Background",
     "lyricsStyleSettings": "Lyrics Style",
     "lyricStyles": "Styles",
     "lyricStyleNoOptions": "This style has no options",
@@ -3163,9 +3753,7 @@ export default {
     "visualizerBackgroundModeLatent": "Latent",
     "visualizerBackgroundModeUrl": "Embed",
     "visualizerBackgroundModeSora": "Sora",
-    "visualizerBackgroundModeTransparent": "Transparent",
     "visualizerBackgroundModeVideo": "Video (experimental)",
-    "visualizerBackgroundModeTransparentDesc": "Fills the background layer with the song cover, with Monet's color wash and blur removed and nothing layered on top.",
     "urlBackgroundSettings": "Embedded Background",
     "urlBackgroundSettingsDesc": "Display a webpage as the player background. Note: some websites block being embedded in an iframe and may not display.",
     "urlBackgroundNotePlaceholder": "Note (for easy identification)",
@@ -3220,6 +3808,11 @@ export default {
     "subtitleOverlayUpcomingFallback": "Preview Upcoming Lyrics When Missing",
     "subtitleOverlayUpcomingFallbackDesc": "When a line has no translation or romanization to show, preview the coming lyrics instead. Turn off to show the subtitle only when the line has one.",
     "classicSettings": "Classic Tuning",
+    "classicTextMaterialSection": "Lyric Text Material",
+    "classicTextMaterial": "Material",
+    "classicTextMaterialHint": "Glow is the flat Luminous lettering; Liuli is a sheet of liquid glass that shows the picture through the words.",
+    "classicTextMaterialGlow": "Glow",
+    "classicTextMaterialGlass": "Liuli",
     "classicWordRotation": "Per-word Rotation",
     "classicBreathingFloatMultiplier": "Breathing Float Range",
     "classicLegacyLayout": "Layout Mode",
@@ -3280,6 +3873,10 @@ export default {
     "tiltColorSchemeSwap": "Dual 2",
     "tiltColorSchemeAccentAll": "Single 1",
     "tiltColorSchemePrimaryAll": "Single 2",
+    "liuliGlassSection": "Liuli Opacity",
+    "liuliBaseOpacity": "Default Opacity",
+    "liuliHitOpacity": "Highlight Opacity",
+    "liuliGlowStrength": "Highlight Glow",
     "claddaghSettings": "Claddagh Settings",
     "claddaghFocusScaleRatio": "Active Lyric Scale Ratio",
     "claddaghRadiusScale": "Orbit Radius Scale",
@@ -3374,6 +3971,12 @@ export default {
     "beatEffect_nebbiaDrizzleRideDesc": "Nebbia's rain and bus follow the song HTDemucs separates. The rain follows the voice: the louder the singing, the more small drops hit the glass, and a big drop lands on each sung syllable, away from the line being sung. The bus jolts on the kick drum instead of at random. Rain and jolts each have their own strength; at 0 there is no rain, or no jolts. Until the track is analysed, the rain follows the vocal range of the mix and the bus jolts at random.",
     "beatEffectPart_nebbiaRain": "Rain strength",
     "beatEffectPart_nebbiaBump": "Jolt strength",
+    "beatEffect_nebbiaSnowRide": "Snow Ride",
+    "beatEffect_nebbiaSnowRideDesc": "Nebbia's falling snow and bus follow the song HTDemucs separates. The snow follows the voice: the louder the singing, the more snow falls outside and the more sticks to the glass; the bus jolts on the kick drum instead of at random. Snowfall and jolts each have their own strength; at 0 there is no snow, or no jolts. Until the track is analysed, the snow follows the vocal range of the mix and the bus jolts at random. Only applies while the view outside is the snowy street.",
+    "beatEffectPart_nebbiaSnow": "Snowfall strength",
+    "beatEffect_nebbiaSnowRide": "Snow Ride",
+    "beatEffect_nebbiaSnowRideDesc": "Nebbia's snowy street follows the song HTDemucs separates, like Drizzle Ride: the snow follows the voice, so louder singing means more snow falling outside and sticking to the glass, and the bus jolts on the kick drum instead of at random. Snowfall and jolts each have their own strength; at 0 the voice adds no snow and the bus does not jolt (snow still falls and the bus still drives). Until the track is analysed, the snowfall is not boosted and the bus jolts at random.",
+    "beatEffectPart_nebbiaSnow": "Snowfall strength",
     "beatEffect_nebbiaAquaBeat": "Dancing Tide",
     "beatEffect_nebbiaAquaBeatDesc": "On the beats beat_this finds, with the aquarium outside: every jellyfish squeezes and darts up on each beat (lightly on a plain beat, hard on the downbeat), the seaweed sways to one side and springs back (alternating sides), a row of big bubbles rises from the sand (while it is on there are no random big bubbles), and the spotlight's pool swells and shrinks back. One strength for each; harder beats move them more. Does nothing with the street or the background outside, and no beats are analysed for it then.",
     "beatEffectPart_nebbiaJelly": "Jellyfish",
@@ -3548,14 +4151,16 @@ export default {
     "nebbiaScenery_cars": "Car lights",
     "nebbiaScenery_road": "Road",
     "nebbiaRain": "Rain outside",
-    "nebbiaRainHint": "The rain outside shows only inside the spotlight beams, where the glass is wiped clear; slanted rain leans with the bus speed. With snow glass there is no rain outside, so this has no effect.",
+    "nebbiaRainHint": "The rain outside shows only inside the spotlight beams, where the glass is wiped clear; slanted rain leans with the bus speed. On the snowy street or with snow glass there is no rain outside, so this has no effect.",
     "nebbiaRain_slant": "Slanted",
     "nebbiaRain_straight": "Straight",
     "nebbiaRain_off": "Off",
     "nebbiaBehind": "Outside the window",
-    "nebbiaBehindHint": "The street at night, Dream Sea Glow (an aquarium), or the shared background behind the fog. With the background the fog turns into a translucent mist (white with a daylight theme, dark with a night theme) and the wiped strokes show what is behind; a transparent player page always works this way and shows the desktop.",
+    "nebbiaBehindHint": "Drizzle City (follows the light/dark theme: an overcast daytime street in light mode, a rainy night in dark mode), Snowstorm Street, Dream Sea Glow (an aquarium), or the shared background behind the fog. The front glass and the beat effect follow the view: drizzle city is rain glass with Drizzle Ride, Snowstorm Street is snow glass with Snowstorm Ride, Dream Sea Glow is dew glass with Aqua Beat, and the shared background follows drizzle city. Snowstorm Street follows the light/dark theme: daytime snow in light mode, nighttime snow in dark mode; it keeps the street's buildings and lays down matte snow instead of a mirror-wet road, with a snowman by the road. Snow brightness is mapped per theme (dark 0-0.33, light 0.67-1); snow falls outside, some of it settles along the bottom sill (melting at the set snowmelt strength) and is shaken off when the bus jolts, while flakes land on the bus window and slowly melt. Choosing it also switches the front glass to snow. With the background the fog turns into a translucent mist (white with a daylight theme, dark with a night theme) and the wiped strokes show what is behind; a transparent player page always works this way and shows the desktop.",
     "nebbiaBehindTransparentHint": "While the player page is transparent the view outside always shows what is behind; this choice only sets what the drops refract (the street for the shared background), and is drawn as usual once transparency is off.",
-    "nebbiaBehind_night": "Night street",
+    "nebbiaBehind_night": "Drizzle City",
+    "nebbiaBehind_snowNight": "Snowstorm Street",
+    "nebbiaBehind_snowNight": "Snowy street",
     "nebbiaBehind_backdrop": "Background",
     "nebbiaBehind_aquarium": "Dream Sea Glow",
     "nebbiaJellies": "Jellyfish",
@@ -3566,13 +4171,17 @@ export default {
     "nebbiaGlass_rain": "Rain",
     "nebbiaGlass_dew": "Dew",
     "nebbiaGlass_snow": "Snow",
-    "nebbiaGlassHint": "Rain: drops of all sizes on the fog, with raindrops hitting the glass. Dew: a dense layer of tiny condensation beads that slowly seep out. Snow: snowflakes stick to the glass and slowly melt into drops that cling to the glass and only slide once they merge into big ones; the writing finger smears the snow away, and there is no rain outside. The glass is picked separately from the view outside; switching the view keeps the glass.",
+    "nebbiaGlassHint": "Rain: drops of all sizes on the fog, with raindrops hitting the glass. Dew: a dense layer of tiny condensation beads that slowly seep out. Snow: snowflakes stick to the glass and slowly melt into drops that cling to the glass and only slide once they merge into big ones; the writing finger smears the snow away, and there is no rain outside. The glass follows the view outside and cannot be picked on its own: drizzle city and the shared background use rain, Dream Sea Glow uses dew, Snowstorm Street uses snow. Its sliders below only shape the glass in use.",
     "nebbiaDew": "Dew amount",
     "nebbiaDewSize": "Dew size",
     "nebbiaDewGlint": "Dew glint",
     "nebbiaSnow": "Snow amount",
     "nebbiaSnowSize": "Snowflake size",
     "nebbiaSnowMelt": "Melt speed",
+    "nebbiaSnowGroundMelt": "Snowmelt strength",
+    "nebbiaSnowGroundLight": "Snow ground brightness",
+    "nebbiaSnowGroundMelt": "Ground snow melt speed",
+    "nebbiaSnowGroundLight": "Snow ground brightness",
     "nebbiaAquaScenery_spot": "Light from above",
     "nebbiaAquaScenery_buildings": "Rocks and weeds",
     "nebbiaAquaScenery_lights": "Glow on the weeds",
@@ -3910,7 +4519,11 @@ export default {
     "liquidGlassStrength": "Refraction Strength",
     "liquidGlassStrengthDesc": "How strongly the glass edges refract what sits behind them.",
     "liquidGlassBend": "Refraction Distance",
-    "liquidGlassBendDesc": "How far, in pixels, the refracted edge reaches from the border toward the centre. The larger it is, the smaller the flat area in the middle becomes.",
+    "liquidGlassBendDesc": "How far the refracted edge reaches from the border toward the centre. It can be pixels, or a percentage of the element's short side (50% reaches the centre); the larger it is, the smaller the flat area in the middle becomes.",
+    "liquidGlassBendUnitPx": "Pixels",
+    "liquidGlassBendUnitPercent": "Percent",
+    "liquidGlassThickness": "Glass Thickness",
+    "liquidGlassThicknessDesc": "How deep inside the refracted band samples its content, as a multiple of the refraction distance: 1× takes only what sits right at the refraction surface (no squeeze), and larger values reach deeper and squeeze the edges flatter. The depth is still limited by half the short side and the corner curvature.",
     "liquidGlassGamma": "Edge Falloff Curve",
     "liquidGlassGammaDesc": "How the refraction strength falls off from the edge toward the centre. Lower values widen the refracted band and soften the transition; higher values concentrate it at the border.",
     "liquidGlassBlur": "Blur",
@@ -4013,7 +4626,7 @@ export default {
     "customTheme": "Custom",
     "customThemeUnavailable": "No custom theme yet",
     "clearAll": "Clear All",
-    "confirmClearAll": "Are you sure you want to clear all cache?",
+    "confirmClearAll": "Are you sure you want to clear all cache? Song comments (tags, comments and timeline marks) are kept.",
     "cacheClearing": "Clearing...",
     "aiServiceProviders": "Provider and key",
     "aiServiceDesc": "Applies to every AI feature: AI theme generation and whatever asks for AI later.",
@@ -4051,11 +4664,15 @@ export default {
     "nomandBackgroundSettings": "Nomand Background",
     "nomandBackgroundSource": "Image Source",
     "nomandBackgroundEffect": "Effect",
+    "nomandBackgroundEffectTransparent": "Transparent",
     "nomandBackgroundEffectDithering": "Dithering",
     "nomandBackgroundEffectFlutedGlass": "Fluted Glass",
     "nomandBackgroundEffectPaperTexture": "Paper Texture",
     "nomandBackgroundEffectHalftoneDots": "Halftone Dots",
     "nomandBackgroundEffectLensDistortion": "Lens Distortion",
+    "nomandBackgroundEffectAscii": "ASCII",
+    "nomandBackgroundAsciiScale": "Glyph Size",
+    "nomandBackgroundAsciiMotion": "Sway",
     "nomandBackgroundDitheringType": "Dithering Pattern",
     "nomandBackgroundSize": "Grid Size",
     "nomandBackgroundColorSteps": "Color Steps",
@@ -4147,6 +4764,48 @@ export default {
     "monetGroupLayoutPosition": "Layout & Position",
     "monetGroupFiltersPostProcessing": "Filters & Post-processing",
     "monetGroupColorTintWash": "Color Tint & Wash",
+    "allSettingsGroupMods": "Mods",
+    "allSettingsGroupGraphics": "Performance",
+    "allSettingsGroupDesktop": "Desktop",
+    "allSettingsGroupStorage": "Storage",
+    "allSettingsGroupIntegration": "Integrations",
+    "allSettingsGroupGeneral": "General",
+    "allSettingsGroupInteraction": "Shortcuts",
+    "allSettingsGroupPlayback": "Playback",
+    "allSettingsGroupLyrics": "Lyrics",
+    "allSettingsGroupHome": "Home & Playlists",
+    "allSettingsGroupPlayer": "Player",
+    "allSettingsGroupAppearance": "Appearance",
+    "allSettingsImportReloadHint": "The page reloads once after they are written, so every setting takes effect.",
+    "allSettingsImportMods": "The file lists {{n}} mods. Importing settings installs nothing.",
+    "allSettingsImportSkipped": "{{n}} entries were left out: this build does not know them",
+    "allSettingsImportShowKeys": "Show the settings in this group",
+    "allSettingsImportGroupCount": "{{n}} settings",
+    "allSettingsImportPickNone": "Pick none",
+    "allSettingsImportPickAll": "Pick all",
+    "allSettingsImportSummary": "{{groups}} groups - {{n}} settings would change",
+    "allSettingsImportNothing": "The settings in this file match what is stored here.",
+    "allSettingsImportApply": "Apply {{n}} settings",
+    "allSettingsImportConfirmDesc": "Only the groups you pick are written. Credentials, models and endpoints are never in this file, but addresses such as the player host and the video layer link are.",
+    "allSettingsImportConfirmTitle": "Take these settings?",
+    "allSettingsImportNothingPicked": "Nothing picked, nothing changed",
+    "allSettingsImportApplied": "{{n}} settings written, reloading...",
+    "allSettingsImportFailed": "Import failed",
+    "allSettingsImportUnreadable": "That is not a Folia settings file",
+    "allSettingsDesktopStays": "Tray, wallpaper, window and mod switches stay on the machine they were set on: the main process holds them and writes them back on launch.",
+    "allSettingsExportFailed": "Could not save the settings file",
+    "allSettingsExported": "Settings file saved",
+    "allSettingsFileTooLarge": "That file is larger than 4 MB, too large to be a settings file",
+    "allSettingsChooseFile": "Choose File",
+    "allSettingsPreview": "Preview Changes",
+    "allSettingsImportPlaceholder": "Paste the JSON of a settings file here...",
+    "allSettingsCopyJson": "Copy JSON",
+    "allSettingsDownload": "Download File",
+    "allSettingsImportTitle": "Import All Settings",
+    "allSettingsImportReset": "reset to default",
+    "allSettingsGroupVisualConfig": "Look & feel (config code)",
+    "allSettingsExportTitle": "Export All Settings",
+    "allSettingsTitle": "All Settings",
     "importExportTitle": "Backup & Import",
     "importPlaceholder": "Paste a config code, JSON, or an OBS URL here...",
     "importBtn": "Import Config",
@@ -4233,6 +4892,17 @@ export default {
     "videoLayerFitCover": "Cover (crop)",
     "videoLayerFitContain": "Contain",
     "videoLayerNotInExport": "Not included in visual config import/export, and not shown in OBS sources: OBS runs its own browser and cannot open the local video picked here.",
+    "settingsPageVideo": "Video",
+    "shinoLabOnlineVideo": "Online Video (Experimental)",
+    "shinoLabOnlineVideoDesc": "Adds an Online Video group to the home screen and a Video section to settings. Videos stream as they play, and what has streamed is cached locally.",
+    "videoAddPlatform": "Add an online video platform",
+    "videoAddPlatformDesc": "Choose which video platforms to enable. bilibili is connected - sign in to see favorites.",
+    "videoPlatformBilibili": "bilibili",
+    "videoPlatformBilibiliDesc": "Video source · Connected",
+    "videoPlatformSoon": "Coming soon",
+    "videoPlatformNone": "No video platform added yet",
+    "videoPlatformAdded": "{{count}} video platform added",
+    "videoQuality": "Video quality",
     "shinoLabEarlyAccessNotice": "These features are planned for a future release and are still in early development, so parts of them may be unstable. Turn a feature on only if you want to try it early.",
     "shinoLabVideoSection": "Video playback (experimental)",
     "shinoLabBilibiliSection": "Video background · bilibili (experimental)",
@@ -4316,6 +4986,7 @@ export default {
     "linuxManualUpdateNotice": "Linux does not support automatic updates. Download the complete deb, rpm, or tar.gz package to upgrade manually; only stable AUR installations should upgrade folia-major-bin through the package manager.",
     "manualUpdateNotice": "Note: Automatic update is not supported on this platform. Please download the package manually.",
     "unofficialBuildNotice": "Unofficial build: this version was neither built by the Folia repository's CI nor deployed through a documented self-hosting setup (Docker, Vercel, Cloudflare), and may be modified or missing its backend services. Please contact whoever provided it first; official builds are on GitHub Releases.",
+    "deluxeBuildNotice": "This build comes from the deluxe branch of Riru233/folia-major.",
     "previewBuildNotice": "This is an early-preview build of Folia Shino 0.8.x: the interface has changed substantially from the previous release and some parts may still be unstable. The final interface and features are those of the official release.",
     "selfHostedBuildNotice": "Self-hosted: built and hosted by whoever deployed it, including the music platform backends. Please contact the deployer first, and report on GitHub once it is clearly a Folia problem.",
     "nowPlayingStatusHint": "Connects to ws://localhost:9863/api/ws/lyric. Start the now-playing service first.",
@@ -4331,703 +5002,110 @@ export default {
     "noDescription": "No description available",
   },
   "releaseNotes": {
-    "v0_7_0": {
-      "intro": "Here are the new features and improvements in version 0.7.0.",
-      "temperaVisualExpansion": {
-        "title": "A Much Broader Tempera Visual Language",
-        "description": "Tempera expands from 62 to 121 shot compositions with new soft, cutout, and monumental families, plus better alignment editing and resolution previews for custom images."
-      },
-      "commandPaletteWorkflows": {
-        "title": "Advanced Command Palette Workflows",
-        "description": "Search and operate on the queue with batch syntax, switch Personal FM modes with pinyin matching, and use queue shortcuts or Tab cycling from the player page."
-      },
-      "awlrcLyrics": {
-        "title": "AWLRC Word-Timed Lyrics",
-        "description": "Local lyrics can now load AWLRC containers while preserving word timing, translation, and romanization tracks."
-      },
-      "desktopWindowTools": {
-        "title": "Smoother Desktop Overlays and Exports",
-        "description": "A tray preset enables locked, transparent, always-on-top mode in one step, while video export handles high-DPI displays, multiple monitors, and resolution cropping more reliably."
-      }
-    },
-    "v0_7_1": {
-      "intro": "Welcome to 0.7.1, the Pleiades Update—a major release spanning playback, extensions, desktop integration, and visuals.",
-      "pleiadesAutomix": {
-        "title": "Folia Automix Smart Transitions",
-        "description": "Folia analyzes beats, tempo, key, loudness, and song sections to choose beat cuts, bass swaps, tail rides, or blends. Desktop users can download optional models for precise beat grids, stem handoffs, and Performance mode."
-      },
-      "modsPlatform": {
-        "title": "Forge-style Mods (Experimental)",
-        "description": "Desktop users can drop zip packages into the Mods panel and manage mod commands, visualizers, and exports with dependency, permission, and content-change checks. Mods are disabled by default and run with full app privileges, so only enable trusted sources."
-      },
-      "windowsWallpaper": {
-        "title": "Windows Desktop Wallpaper Mode",
-        "description": "Folia can now sit beneath desktop icons on Windows as a persistent lyrics wallpaper, with tray and command-palette controls, mouse forwarding, and automatic failure recovery. Keyboard input is unavailable in this mode."
-      },
-      "sleepTimer": {
-        "title": "Restart-safe Sleep Timer",
-        "description": "Set hours and minutes from the command palette, enter a minute count directly, or use --on and --off. The countdown survives restarts; expiry quits the desktop app and pauses playback on the Web."
-      },
-      "nowPlayingCard": {
-        "title": "Now Playing Card and Next-up Preview",
-        "description": "A clickable card on the lyrics page can be timed, persistent, hidden, or shown on Home. It previews the next track before automatic changes and moves Automix progress onto the card border."
-      },
-      "seamlessHandover": {
-        "title": "More Cohesive Track Handoffs",
-        "description": "Remote Control now follows the audible Automix/Crossfade handoff, adds loop-mode switching and hover previews for neighboring tracks, while Sonnet and Tempera gain smooth song-change transitions."
-      }
-    },
-    "v0_7_2": {
-      "intro": "Version 0.7.2 improves lyric handling, settings navigation, Tempera shots, and Automix visuals, with additional desktop and local-library fixes.",
-      "smartStaffCredits": {
-        "title": "Smarter Opening Credits in Lyrics",
-        "description": "Lyric filtering can now recognize opening staff credits and keep, retime, or hide them according to the intro length. You can also always show or hide them and preview custom matching rules live."
-      },
-      "sectionedSettings": {
-        "title": "Clearer Sectioned Settings",
-        "description": "Settings now has grouped navigation, an in-section table of contents, and quick chips on smaller screens. Lyric filtering has also moved under Playback settings."
-      },
-      "temperaWholeLines": {
-        "title": "Whole-line Shots for Tempera",
-        "description": "Tempera can keep a complete lyric line in one shot, automatically reducing the type size for long lines. Turn it off to retain the larger phrase-by-phrase compositions."
-      },
-      "independentAutomixVisuals": {
-        "title": "Independent Automix Visuals",
-        "description": "The center ring and Now Playing card border now have separate switches and previews, with better synchronization across navigation and mid-transition mounts. Transitions shorter than five seconds remain intentionally unanimated."
-      }
-    },
-    "v0_7_3": {
-      "intro": "Version 0.7.3 makes commands, lyric tuning, player controls, and Tempera assets more flexible, and adds optional playback resumption at launch.",
-      "commandPaletteUpgrade": {
-        "title": "A Faster, Global Command Palette",
-        "description": "Open the command palette from anywhere, find commands with fuzzy and pinyin matching, and reach frequent actions sooner. Grid filters and command options now open directly inside the palette."
-      },
-      "interactionControls": {
-        "title": "Custom Interaction Controls",
-        "description": "Choose whether grid gestures open filtering or commands, configure the S shortcut on grids, and record a global Alt+letter shortcut for an action you use often."
-      },
-      "lyricSegmentation": {
-        "title": "Per-song Lyric Segmentation",
-        "description": "Inspect and correct how the current song is split into words, either by hand or with AI. Saved adjustments take effect immediately in visualizers that use word segmentation."
-      },
-      "customPlayerControls": {
-        "title": "A Player Bar That Fits Your Layout",
-        "description": "Move the shared bottom-control baseline and choose the two buttons beside the progress bar from playback, favorite, queue, volume, lyrics, and timer actions."
-      },
-      "temperaImagePool": {
-        "title": "Portable Tempera Image Pools",
-        "description": "Manage custom images from a dedicated toolbar, then export the whole pool as a zip or import a backup by appending to or replacing the current pool."
-      },
-      "launchAutoplay": {
-        "title": "Optional Playback on Launch",
-        "description": "A new Lab switch can resume the last song automatically on desktop and installed PWAs. Ordinary browser tabs may still require one click because of autoplay policies."
-      }
-    },
-    "v0_7_4": {
-      "intro": "Version 0.7.4 adds the queue collage view, wallpaper mode on macOS, and automatic conversion of audio your browser cannot decode.",
-      "latticeQueueCollage": {
-        "title": "Queue Collage View",
-        "description": "Open it from the command palette or the button beside the progress bar to spread the whole play queue across a poster wall: pan it or move with the arrow keys, press Enter to expand a song and Enter again to play it, with running lyrics on the expanded poster. Auto-focus can recenter the playing poster on every track change, and the vignette and poster tint are adjustable. Ctrl/Cmd+B toggles it directly; not available in private FM mode."
-      },
-      "macWallpaperMode": {
-        "title": "Wallpaper Mode on macOS",
-        "description": "Mac can now sink Folia below the desktop icons as a lyric wallpaper, switching in place without relaunching, with an option to auto-hide the Dock while it is on. Mouse forwarding needs Folia enabled under System Settings → Privacy & Security → Input Monitoring; the keyboard stays unavailable in this mode."
-      },
-      "transcodeFallback": {
-        "title": "Undecodable Audio Plays Anyway",
-        "description": "The desktop app now ships FFmpeg and converts local or Navidrome tracks Chromium cannot decode, resuming playback in place without touching the original file. Results are cached, and the whole fallback can be turned off in playback settings."
-      },
-      "localFolderAutoScan": {
-        "title": "Imported Folders Rescan Themselves",
-        "description": "Turn it on and Folia watches your imported local folders, running an incremental scan whenever files are added, changed, or removed — no more manual re-import. It is off by default, and storage settings show the watch state per folder; some environments can only watch the top level of a folder."
-      },
-      "lyricFilterPersistence": {
-        "title": "Lyric Filter Patterns Stick Around",
-        "description": "Turning the per-line lyric filter off no longer erases the pattern you wrote. It is still there when you switch the filter back on, so comparing both states is easy."
-      },
-      "monetAudioVisibility": {
-        "title": "Hide the Monet Spectrum",
-        "description": "The Monet visualizer can now hide its audio spectrum, leaving just the lyrics and artwork."
-      }
-    },
-    "v0_7_5": {
-      "intro": "Version 0.7.5 gives you more control over where playback opens, brings grid and settings actions into the command palette, and improves desktop reliability.",
-      "playbackEntryChoice": {
-        "title": "Choose Where Playback Opens",
-        "description": "Choose whether pressing Play opens the visualizer player or the Lattice queue collage. Folia asks once after the release notes, and the choice remains available in Interface settings. Personal FM still opens the standard player because Lattice cannot host it."
-      },
-      "commandPaletteGridActions": {
-        "title": "Grid Actions in the Command Palette",
-        "description": "Run the actions available on the current grid—sorting, panels, rescans, metadata cleanup, playlist export, and editing—from the keyboard. Settings commands now jump to exact sections, and --play or --add can act on filtered songs."
-      },
-      "localFolderRecovery": {
-        "title": "Ignore and Restore Local Subfolders",
-        "description": "Removing a subfolder from an imported local library now keeps it ignored on later scans without removing the rest of the root folder. The folder tree keeps a recoverable entry so you can restore and rescan it when needed."
-      },
-      "neteaseScrobble": {
-        "title": "Optional NetEase Listening Reports",
-        "description": "Signed-in NetEase users can opt in to report an online NetEase track after at least 30 seconds of real playback. Local files, cloud-drive tracks, and other providers are never reported; this account-writing feature remains off unless you enable it."
-      },
-      "desktopReliability": {
-        "title": "Clearer Desktop Updates and Crash Reports",
-        "description": "macOS and Linux builds can now check for new versions and lead you to a full installer or AUR, while Windows keeps automatic updating. When Folia crashes it saves a diagnostic log and can open its folder; the Windows uninstaller can also remove user data on request."
-      },
-      "visualizerRefinements": {
-        "title": "Lighter, Clearer Visualizers",
-        "description": "Tempera and Sonnet now adjust render resolution around GPU texture boundaries to reduce avoidable memory use. Monet and Lattice titles avoid clipping, and the bottom subtitle can show upcoming non-translation lyrics without blur."
-      }
-    },
-    "v0_7_7": {
-      "intro": "Version 0.7.7 restores reliable QQ Music playback, improves embedded local lyrics and covers, and reduces Lattice artwork overhead.",
-      "qqPlaybackReliability": {
-        "title": "More Reliable QQ Music Playback",
-        "description": "QQ Music playback now uses additional CDN selection and a faster fallback path to reduce failures caused by current upstream rate limits."
-      },
-      "localLibraryCovers": {
-        "title": "Local Covers Survive Missing Album Tags",
-        "description": "Embedded artwork now remains available throughout the player and queue even when a local file has no album name. Local list views also request a smaller, appropriate thumbnail."
-      },
-      "embeddedLyricTracks": {
-        "title": "Cleaner Embedded Translation and Romanization",
-        "description": "Embedded bilingual and trilingual lyrics now keep aligned translation and romanization tracks instead of mixing them into the main lyrics or dropping romanization."
-      },
-      "latticeArtworkEfficiency": {
-        "title": "Lighter Lattice Artwork Loading",
-        "description": "Lattice now loads cover sizes suited to each poster and prewarms larger artwork when opening a song, reducing unnecessary image decoding while keeping expansion transitions clear."
-      }
-    },
-    "v0_7_8": {
-      "intro": "Version 0.7.8 introduces Ponder interactive tutorials and a collection-opening transition, lets you tone down motion per surface, extends wallpaper mode to multiple monitors, and lets QQ Music read your private playlists.",
-      "ponderTutorials": {
-        "title": "Ponder: Interactive Tutorials",
-        "description": "Rest the pointer on a supported control to see a hold-G hint; release to play an animated walkthrough. Ctrl+G explains the whole current page, and the Help page includes a Ponder index sorted by category. On touch devices, tap the lightbulb in the top-right corner. Hint behavior and the touch button can be adjusted or turned off in Settings."
-      },
-      "collectionOpenMorph": {
-        "title": "Collection Opening Transition",
-        "description": "Opening a playlist or album from a grid or artist page now morphs the card's cover into the detail view while the surrounding cards scatter, and going back flies the cover home. Large playlists start the animation immediately instead of waiting for artwork to decode."
-      },
-      "motionControls": {
-        "title": "Per-Surface Motion Controls",
-        "description": "Folia now plays its full animations by default instead of collapsing them into instant jumps when the system animation setting is off. A new Reduce motion section in Lab settings lets you tone down the queue lattice, automix transitions, the collection opening transition, Monet background drift, interface micro-motion, and smooth scrolling in Settings individually. Turn on Follow system setting if you prefer the previous behavior."
-      },
-      "wallpaperMultiMonitor": {
-        "title": "Wallpaper Mode on Any Monitor",
-        "description": "On Windows, wallpaper mode now covers the monitor the main window is on instead of always using the primary display, and mouse clicks land correctly on mixed-scaling setups. To switch monitors, exit wallpaper mode, move the window, and turn it back on."
-      },
-      "qqPrivatePlaylists": {
-        "title": "Private QQ Music Playlists",
-        "description": "When signed in, your own private playlists now load their songs, with real paging. Self-hosted backends must run qq-music-api 3.1.2 or later; older backends fall back automatically, and a playlist that cannot be read now says it is not public instead of silently showing as empty."
-      }
-    },
-    "v0_7_29_1": {
-      "intro": "Welcome to 0.7.29S, a fix release that follows 0.7.29, the Feynman Update. The player background a fresh install starts with is now pure fluid Latent, the grid layout's side info panel has its border back, and the compact layout's search box brings up its history again.",
+    "v27_0_1": {
+      "intro": "27.0.1, Cryogel Update - a major update where glaze and winter snow intertwine: glaze visuals for lyrics, truly gradient glass borders, richer Nebbia rain/snow and day/night scenes, and notifications on the right.",
       "banner": {
-        "alt": "Folia Shino 0.7.29S · Fluid Update"
+        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
       },
-      "fluidDefault": {
-        "title": "Fluid-only starting background",
-        "description": "A fresh install opens on Latent with only its fluid layer: no pixel layer, no mix, colors taken from the cover and the theme, and the readability overlay off. Base speed 0.1, audio response up to 2, distortion 2, swirl 1."
+      "glazeText": {
+        "title": "Glaze text",
+        "description": "New glaze visual effects now cover both the Glaze and Flowing Light lyric styles."
       },
-      "railEdges": {
-        "title": "The side info strip has its border back",
-        "description": "The grid layout's side info panel is outlined again, so it reads as the same kind of surface as the panels beside it."
+      "glassMaterial": {
+        "title": "Glass material tweaks",
+        "description": "Borders now use a true gradient for a more natural look."
       },
-      "compactLayout": {
-        "title": "Search in the compact layout",
-        "description": "With the search field slid out in the compact layout, clicking the field no longer collapses it, and the search history shows again — with the same liquid glass as the desktop field, and as wide as the field it belongs to."
+      "glassRefraction": {
+        "title": "Liquid glass refraction fix",
+        "description": "Straight edges now refract perpendicular and rounded corners diagonally, and the refraction band shows squeezed content; the corner swirl and the crease along the band are gone."
+      },
+      "nebbia": {
+        "title": "Better Nebbia",
+        "description": "Rain, snow and day/night make the scenes richer."
+      },
+      "rightToast": {
+        "title": "Toasts on the right",
+        "description": "Top notifications moved to the right, with a discreet countdown at the bottom for more detail."
+      },
+      "otherUpdates": {
+        "title": "Other updates",
+        "description": "Gradient blur in the settings header, touch adjustments, and fixes."
       }
     },
-    "v0_7_29": {
-      "intro": "Welcome to 0.7.29, the Feynman Update—a major update. Personal FM gets its own radio wall, there is a new lyric style called Metaphor, and a performance check tells you how much visual quality this computer can handle. To mark BLG winning the 2026 League of Legends World Championship, the library also gains a Welfare tab where League of Legends songs play in full without signing in.",
+    "v0_8_2": {
+      "intro": "0.8.2 focuses on a smoother, more stable experience, and brings bravais back.",
+      "fluidity": {
+        "title": "Smoother and more stable",
+        "description": "Reduced stutter and animation breaks for everyday actions, and tightened startup and background work so the app runs more reliably."
+      },
+      "bravaisReturn": {
+        "title": "bravais is back",
+        "description": "The second library interface is available again: the bravais wall can once more be picked from Settings, the command palette and first-run setup."
+      }
+    },
+    "v0_8_1": {
+      "intro": "0.8.1, Severance Update SP1—a hotfix for 0.8.0. It fixes installs in certain folders quitting right at startup, explains what to do when security software blocks the start, and keeps QQ Music Personal FM and taken-down songs from stalling playback.",
+      "installerPermissions": {
+        "title": "No more quitting right after install",
+        "description": "For per-user and custom-directory installs, the installer grants the install folder read access to All Application Packages and All Restricted Application Packages, so the sandbox process can read icudtl.dat instead of crashing repeatedly and taking the app down. Electron is also updated to 43.8.13. The crash-log folder is not left readable by every AppContainer."
+      },
+      "blockedStartupHint": {
+        "title": "A clear hint when startup is blocked",
+        "description": "When security software such as Kaspersky blocks the renderer, the crash dialog now says why, how to check it, and offers a Quit Folia button; the report records the same hint. In wallpaper mode it is logged without a dialog."
+      },
+      "qqMusicFixes": {
+        "title": "QQ Music Personal FM and taken-down songs",
+        "description": "Personal FM advances a page each time it fetches more songs and retries a failed page later. Taken-down songs are marked and offered in a playable version, and links are resolved only from the requested song's own entry."
+      }
+    },
+    "v0_8_0": {
+      "intro": "Welcome to 0.8.0, the Severance Update—a major update. The whole interface is new: the home layout is rebuilt into the Deluxe layout, Settings has been redesigned with a blurred header, and liquid glass reaches many more places. Every music source is now a mod you can switch on and off, alongside a mod market, Folia playlists that mix songs from any source, Moments, and a stem mixer.",
       "banner": {
-        "alt": "Congratulations to BLG on winning the 2026 League of Legends World Championship",
-        "hint": "Open the Welfare tab"
+        "alt": "Folia Shino 0.8.0 · Severance Update"
       },
-      "radioWall": {
-        "title": "Lattice radio wall",
-        "description": "In Personal FM, Lattice becomes a ring of cards: upcoming songs are question-mark cards that flip over when their turn comes. Regular queues can use it too via Wall form in Settings."
+      "deluxeLayout": {
+        "title": "A new home layout: the Deluxe layout",
+        "description": "Home is regrouped into first-level tabs (online music, online video, local, Folia collections) with the second level folded into the header capsule; the card rails, search bar, player bar and library grid all share one set of margins and layers."
       },
-      "metaphor": {
-        "title": "New lyric style: Metaphor",
-        "description": "Ink blobs, halftone dots and physics line drawings laid out like a page, with hard cuts on the beat. Smart motion adds an annihilation-collision effect, and instrumentals change the picture section by section."
+      "settingsRenewal": {
+        "title": "Settings, redesigned",
+        "description": "Settings now uses a two-level layout: colourful groups on the left, the section on the right, with the content stretched full height. The header gained a progressive blur, so content fades out underneath it as you scroll while the title and tabs stay on top."
       },
-      "perfCheck": {
-        "title": "Performance check and faster analysis",
-        "description": "The first row of Motion & performance measures your frame rate with analysis running and recommends resolution, anti-aliasing and frame-rate limits. Vocal and drum separation on Windows is much faster and no longer drags the visuals down."
+      "liquidGlass": {
+        "title": "Liquid glass in more places",
+        "description": "Beyond the player bar, header and sheets, buttons, floating controls, the guide and release notes, status toasts and empty-state actions are liquid glass too: they spring when pressed and catch light as they move, with the glass strength still adjustable."
       },
-      "blgWelfare": {
-        "title": "BLG championship welfare songs",
-        "description": "A new Welfare tab in the library, on both the grid and the Bravais wall: League of Legends songs play in full — no sign-in, no provider preview clip. Click a cover to play; the queue is the whole group. Welfare song data now lives in the local music folder; if it cannot be loaded the app still starts and the Welfare tab hides itself, and paid welfare songs stay preview-only for users who are not signed in."
+      "sourceMods": {
+        "title": "Music sources are mods now",
+        "description": "All ten built-in sources are now source mods: turn each on or off, see its storage and clear its data in Settings → Sources. On first launch Folia asks which platforms you use. The new LX Music source lets you import a custom source script."
       },
-      "shuffleSearch": {
-        "title": "Shuffle and search history",
-        "description": "Albums, playlists and an artist’s top songs get a shuffle button next to Play all, and Playback has a new Shuffle in rounds option. Search boxes and the command palette list your past searches."
+      "modMarket": {
+        "title": "Mod market",
+        "description": "Browse, install, update and uninstall mods in the Mods window. The mod system is on by default; third-party community mods need their switch turned on in the Mods page first."
       },
-      "deluxePolish": {
-        "title": "Deluxe edition polish",
-        "description": "The grid home cards have refined corner radii and edges, and the liquid glass material looks more detailed. Welfare song data moved into the local music folder: a load failure no longer blocks startup and simply hides the Welfare entry, while paid welfare songs remain preview-only without an account. Packaged builds ignore Ctrl+Shift+I so the developer tools cannot be opened by accident. Some songs and images are now closed-source assets and are no longer shipped with the installer."
+      "foliaPlaylists": {
+        "title": "Folia playlists",
+        "description": "One playlist can hold songs from different sources. Save a platform playlist or album as a Folia playlist, update it from the original later, and export or import it. Your old local playlists have moved in, and home tabs now come in two levels."
       },
-      "moreDetails": {
-        "title": "More improvements",
-        "description": "AI settings have their own AI service page. The remote control window has its own settings page and can show two lyric lines. In click-through mode an always-on-top button sits next to the lock. Cover accent colors look better. Songs you uploaded to Apple Music now play."
-      }
-    },
-    "v0_7_28": {
-      "intro": "Welcome to 0.7.28, the Mimiambol Update—a major update. It adds the cinema hall scene and Shino Lab, a docked bottom player bar, a refreshed library grid, a new app icon, window controls on either side, and new options for several lyric styles.",
-      "scenes": {
-        "title": "Scene: Cinema (Beta)",
-        "description": "The player page can become a cinema hall, with your lyric style and background on its screen; drag to look around. Turn it on in the Scene row of the Appearance page. On desktop, Sound tracing makes the music sound like it is playing in the hall."
+      "moments": {
+        "title": "Moments",
+        "description": "The scratchpad has a fourth page, Moments: tag songs, write comments and leave marks on the timeline, which show up on the progress bar. Comments can be exported and imported."
       },
-      "shinoLab": {
-        "title": "Shino Lab",
-        "description": "Video playback has moved into Settings → Shino Lab, next to the bilibili video background; both master switches start off. Turn on video playback and the video a track ships with shows on the player page; turn on the bilibili background and the background picker gains a Video option that matches the song's MV, takes a hand-typed BV id, offers a quality choice and a picture/sound offset. bilibili requests are blocked by CORS in the browser build, so this part is desktop only."
-      },
-      "newLook": {
-        "title": "New icon and loading animations",
-        "description": "A new app icon: an F built from four blocks. The splash screen now shows sliding colour blocks; switching songs and loading lyrics show the same loading dots, and startup tells you while it checks your sign-in."
-      },
-      "gridRefresh": {
-        "title": "Refreshed grid page",
-        "description": "The library directory grid has a new header: the back and panel buttons share one row of glass circles, the title and subtitle sit beside them, and a gradient at the top keeps text readable over the cards. The side panel and those buttons are liquid glass."
-      },
-      "dockedBar": {
-        "title": "Docked bottom bar",
-        "description": "Besides the floating glass capsule, the player can dock to the bottom edge as a full-width bar with cover, song info, transport keys and the progress bar. The docked bar comes in two colours, Dreamcore and Monet."
-      },
-      "windowControls": {
-        "title": "Window controls",
-        "description": "Window controls can sit on the left or the right. On macOS you can use the native traffic lights, and the Dock menu can control playback."
-      },
-      "styleOptions": {
-        "title": "New lyric style options",
-        "description": "Monet can be mirrored, hide the portrait and show a custom description. Pendolo's dial can tilt, split into layers and switch to a hub view. Claddagh can be moved and shows translations along the ring."
+      "stemMixer": {
+        "title": "Stem mixer",
+        "description": "Audio effects has a new stem mixer: your GPU splits the song live into drums, bass, other and vocals, each with its own level, with one-tap karaoke and vocals-only presets."
       },
       "moreDetails": {
         "title": "More improvements",
-        "description": "Sharper covers. Repeat one now works with Soloist and Apple Music. iOS Safari keeps playing in the background. Apple Music accounts from other regions play full songs on mainland China networks. The narrow-screen bottom bar is now a single capsule. Fixed a half-second freeze about 10 seconds after startup."
-      }
-    },
-    "v0_7_27": {
-      "intro": "Welcome to 0.7.27. Spotify gains Soloist playback, so accounts that cannot get audio keys can still play; Apple Music’s volume and mute now work, the library gets All Media, and its built-in word-timed lyrics give way to your preferred lyric source; and fnOS Music can sign in from outside your LAN with an FN ID.",
-      "soloist": {
-        "title": "Spotify: Soloist playback",
-        "description": "Some Spotify accounts (often ones created after late 2024) never receive audio keys, so Folia’s own playback cannot play them. When signing in you can now choose between Standard and Soloist: Soloist is Spotify’s official playback program, downloaded separately, and needs an API key generated with a Premium account. With Standard, Folia checks after sign-in whether the account can get keys and suggests Soloist if it cannot. A setup checklist walks you through installing the program, entering the key and pairing; open it from the account page, Platform playback setup in the command palette, or a playback failure notice. Soloist sends its sound straight to the system output, so Folia’s equalizer, Automix and video export do not apply to it. Also fixed: on Linux the whole app could freeze the first time Spotify played."
-      },
-      "amUpdate": {
-        "title": "Apple Music improvements",
-        "description": "The volume slider and mute now control Apple Music’s sound. Your library’s playlists gain All Media, for browsing every song you have saved. Startup shows your last account right away instead of a blank wait, and on desktop the playing song no longer stops when the window is rebuilt (for example when toggling window transparency)—the new window carries on. When a song has built-in word-timed lyrics, Folia switches to the source chosen in Lyric match priority (QQ Music by default) if it also has word-timed lyrics, so you no longer swap in translated lyrics by hand for every song. A new lyric setting, Keep platform word-timed lyrics, can be turned off to let Apple Music songs pick the best lyrics from all sources like any other song."
-      },
-      "fnConnect": {
-        "title": "fnOS Music: sign in with an FN ID",
-        "description": "The fnOS Music server address can now be just an FN ID (such as mynas): Folia reaches your fnOS device through the FN Connect relay, so you can sign in and play outside your local network. Addresses with a scheme, port or path still connect directly, and relayed connections always use HTTPS."
-      },
-      "moreDetails": {
-        "title": "More improvements",
-        "description": "Lines without itunes:key in local .ttml lyrics are no longer dropped, so TTML converted by other tools displays properly. Fixed Kugou accounts breaking (and songs failing to load) after opening someone else’s public playlist. The Scratchpad panel now uses an info strip on top and slim paper strips at the bottom, cards in the full-page view are a size larger, and narrow phone screens no longer crowd. On macOS, pinning Ponder and opening a song’s platform page from its title now use ⌘, with hints shown per platform. Nebbia’s aquarium no longer blows out to white under the spotlights, and with beat motion its plants sway only to the beat. Bravais album posters no longer overflow when there are many artists or a long blurb, long artist lists can be expanded, and text on the tilted poster is no longer blurry."
-      }
-    },
-    "v0_7_26": {
-      "intro": "Welcome to 0.7.26, the Fawkes Update—a major update. This version adds the Scratchpad, a drawer that slides out from the left to hold songs on the fly; Nebbia gets new views and glass, with an aquarium, dew and snow; Apple Music and fnOS Music join as new platforms; songs from different platforms can share one queue, and search now finds albums and playlists too; the progress capsule offers your common commands, and its right-hand buttons can be swapped in place; and recommendations grow, with style recommendations in NetEase Daily and the Guess You Like radio and music preferences for QQ Music.",
-      "scratchpad": {
-        "title": "Scratchpad",
-        "description": "The new Scratchpad is a song drawer that slides out from the left; press Ctrl+J to open it. Hover a song card, a search result, the Explore page or the Lattice cover wall to add a song to the Scratchpad or save it to a playlist. Saved songs are grouped by source, and a group can open into a canvas where you arrange and box-select cards and add the whole group to a playlist—dragging works on touch screens too. The drawer also has History and Queue pages: History lists what you played from local files, Navidrome and every platform, and the queue can open into a canvas of cards. The side tab’s visibility and height are in Settings."
-      },
-      "nebbiaScenes": {
-        "title": "Nebbia: new views and glass",
-        "description": "Nebbia now lets you choose the view outside and the glass in front separately. Besides the rainy street, the view can be the shared background or the aquarium “Dream Sea Glow”, and the street’s rain can fall slanted, straight, or not at all. The glass adds Dew—tiny droplets with drifting fireflies—and Snow, where snow drifts onto the glass from afar, glows like ice against the light, and droplets left alone slowly freeze. With a transparent player page, the fog follows the theme’s day and night and the droplets refract the view behind them. The command palette adds Switch window scene and Switch front glass."
-      },
-      "newPlatforms": {
-        "title": "Apple Music and fnOS Music",
-        "description": "Two new platforms. Apple Music works on macOS 14 or later and on Windows (which needs the WebView2 runtime, built into Windows 11), with an Apple Music subscription: sign in through Apple’s own page, then search and play full songs, browse your library’s playlists and albums as well as artist and album catalog pages, listen to personal and live radio stations, and get lyrics. It isn’t supported on Linux yet. fnOS Music connects to the music library on an fnOS device—enter its address and your account in the sign-in window to browse and play."
-      },
-      "crossPlatform": {
-        "title": "Cross-platform queue and new search",
-        "description": "Songs from different platforms can now share one play queue: switching platforms no longer clears the player or the queue, and signing out of a platform only removes that platform’s songs. The search page has a new flat composition and finds albums and playlists as well as songs (NetEase, Kugou, QQ Music and YouTube Music; Qishui searches playlists only). You can search the current platform, any signed-in platform, local files or Navidrome, and switching platforms keeps your results."
-      },
-      "playerCapsule": {
-        "title": "Commands on the progress capsule",
-        "description": "Rest the pointer on the progress capsule and a row of common commands rises above it: shuffle, like, add to playlist, volume, lyric animation style and subtitles; on phones it appears when you tap the capsule or pause. The command palette now grows out of the capsule. Right-click or long-press a button on the capsule’s right to swap in another action, and commands you use often are suggested for those spots. A new Subtitles panel adjusts the secondary subtitle, opacity, scale and next-line blur, and tapping the volume panel’s icon mutes."
-      },
-      "recommendations": {
-        "title": "More ways to discover",
-        "description": "NetEase Daily adds recommendations By style—another 30 songs picked by the genres, moods and scenes you choose—switchable on the daily wall. QQ Music adds the Guess You Like radio with Explore, Familiar and scene modes, account music preferences, past days of Daily 30 and “Not interested” for songs; a self-hosted backend needs qq-music-api 3.3.6 or later. Account playlists on NetEase, Kugou and QQ Music now include Listening ranking, listing the songs you play most over a chosen period."
-      },
-      "moreDetails": {
-        "title": "More improvements",
-        "description": "Machi supports a transparent player page, no longer stalls when switching, and lowers its quality automatically by refresh rate to stay smooth; without smart motion its neon and big screen flash to a steady beat, which you can turn off with Simulated beat. The lyric canvas has resolution and antialiasing settings. Global shortcuts let you pick your own modifier keys and keys. With click-through on the desktop, previous, play/pause and next sit beside the lock. Artist pages add All Media, and an album’s artist can be opened from its page. Right-to-left lyrics are laid out in the right direction. A new Automatic AI segmentation option is available. NetEase requests being cut off on some IPv6 networks are fixed."
-      }
-    },
-    "v0_7_25": {
-      "intro": "Welcome to 0.7.25, Rainy Update SP1—a hotfix for 0.7.24 that fixes the performance problems of the Nebbia lyric style: switching to it no longer stalls, and it plays at a higher frame rate with less load. Switching the theme source on the control page back to Default now really restores the default theme, too. Everything else is still the Rainy Update: two rainy-night lyric styles—Nebbia, which writes the lyrics on the fogged-up window of a bus, and Machi, a 3D miniature town; bottom subtitles in one to three rows; and a desktop remote control window that can expand to show the play queue.",
-      "nebbia": {
-        "title": "Nebbia",
-        "description": "New lyric style Nebbia: on a bus on a rainy night, a fingertip writes the lyrics on the fogged-up window. Chinese characters are written stroke by stroke in stroke order, each stroke wiping the fog clear onto the city outside; beads gather along the strokes and run down, the fog slowly creeps back, and two spotlights from the street follow the word being sung. Lines can be handwritten, fade in, or be written after a breath on the glass, and leave by fogging over or being wiped away by a finger; after the last line, the song title and artist are written on the glass. In Smart beat mode, Drizzle Ride makes raindrops hit the glass with the vocals and the bus jolt on the kick drum."
-      },
-      "machi": {
-        "title": "Machi",
-        "description": "New 3D lyric style Machi: miniature dioramas of a Japanese town whose signs carry the lyrics—the current line lights up word by word on an LED screen, the next line runs along an LED ticker, the song title sits on the shop signs, and the theme's colors and icons repaint the chain store. Scenes include a convenience store, a gas station and a walled-city bar; time of day (day, dusk, night) and weather (clear, rain, snow, fog) can each be left on Auto. In the rain the street turns glossy with long reflections, and thunder rolls at the start of each chorus. Drag to turn the view and keep a custom view for each scene; the camera drifts slowly, and aperture, focus and tilt-shift can be adjusted from the framing bar on the player page. In Smart beat mode the neon swells in waves on the beats, kicks ring ripples across the wet ground, and the lyric screen glows up on the snare."
-      },
-      "subtitleRows": {
-        "title": "Subtitle Rows",
-        "description": "The bottom subtitles can be one, two or three rows: a single row shows the current line, the translation or the romanization; with more rows, the first is the current line and each row after it can show the next line, the translation or the romanization. Set it in the lyric style window's subtitle settings—it no longer follows Subtitle Content, and your old setting converts to the matching layout. Between lines, the subtitles stay on the line just sung. Lattice's expanded song card now shows harmony subtitles too."
-      },
-      "remoteQueue": {
-        "title": "Remote Control Queue",
-        "description": "The desktop remote control window gains a queue button that expands it to show the play queue, centered on the current song and searchable; each song can be played, played next, moved to the end or removed. The window expands downward or upward depending on the room left on the screen, folds back a few seconds after the pointer leaves, and Esc clears the search first, then folds it."
-      },
-      "moreDetails": {
-        "title": "More Improvements",
-        "description": "Bravais's info strip direction gains Automatic (reversed), which picks the opposite orientation from Automatic. Current Output Device now also applies to playback that goes through Web Audio, instead of playing from the system default. When a Qishui VIP song falls back to its preview clip, the notice now says third-party players can't get the full VIP song for now; when Spotify won't provide audio, the notice now calls it an official restriction. Hovering the last row of the platform list in the login window no longer blanks the interface."
-      }
-    },
-    "v0_7_24": {
-      "intro": "Welcome to 0.7.24, the Rainy Update—a major release. It brings two rainy-night lyric styles: Nebbia, which writes the lyrics on the fogged-up window of a bus, and Machi, a 3D miniature town. The bottom subtitles can now be laid out in one to three rows, and the desktop remote control window can expand to show the play queue.",
-      "nebbia": {
-        "title": "Nebbia",
-        "description": "New lyric style Nebbia: on a bus on a rainy night, a fingertip writes the lyrics on the fogged-up window. Chinese characters are written stroke by stroke in stroke order, each stroke wiping the fog clear onto the city outside; beads gather along the strokes and run down, the fog slowly creeps back, and two spotlights from the street follow the word being sung. Lines can be handwritten, fade in, or be written after a breath on the glass, and leave by fogging over or being wiped away by a finger; after the last line, the song title and artist are written on the glass. In Smart beat mode, Drizzle Ride makes raindrops hit the glass with the vocals and the bus jolt on the kick drum."
-      },
-      "machi": {
-        "title": "Machi",
-        "description": "New 3D lyric style Machi: miniature dioramas of a Japanese town whose signs carry the lyrics—the current line lights up word by word on an LED screen, the next line runs along an LED ticker, the song title sits on the shop signs, and the theme's colors and icons repaint the chain store. Scenes include a convenience store, a gas station and a walled-city bar; time of day (day, dusk, night) and weather (clear, rain, snow, fog) can each be left on Auto. In the rain the street turns glossy with long reflections, and thunder rolls at the start of each chorus. Drag to turn the view and keep a custom view for each scene; the camera drifts slowly, and aperture, focus and tilt-shift can be adjusted from the framing bar on the player page. In Smart beat mode the neon swells in waves on the beats, kicks ring ripples across the wet ground, and the lyric screen glows up on the snare."
-      },
-      "subtitleRows": {
-        "title": "Subtitle Rows",
-        "description": "The bottom subtitles can be one, two or three rows: a single row shows the current line, the translation or the romanization; with more rows, the first is the current line and each row after it can show the next line, the translation or the romanization. Set it in the lyric style window's subtitle settings—it no longer follows Subtitle Content, and your old setting converts to the matching layout. Between lines, the subtitles stay on the line just sung. Lattice's expanded song card now shows harmony subtitles too."
-      },
-      "remoteQueue": {
-        "title": "Remote Control Queue",
-        "description": "The desktop remote control window gains a queue button that expands it to show the play queue, centered on the current song and searchable; each song can be played, played next, moved to the end or removed. The window expands downward or upward depending on the room left on the screen, folds back a few seconds after the pointer leaves, and Esc clears the search first, then folds it."
-      },
-      "moreDetails": {
-        "title": "More Improvements",
-        "description": "Bravais's info strip direction gains Automatic (reversed), which picks the opposite orientation from Automatic. Current Output Device now also applies to playback that goes through Web Audio, instead of playing from the system default. When a Qishui VIP song falls back to its preview clip, the notice now says third-party players can't get the full VIP song for now; when Spotify won't provide audio, the notice now calls it an official restriction. Hovering the last row of the platform list in the login window no longer blanks the interface."
-      }
-    },
-    "v0_7_23": {
-      "intro": "Welcome to 0.7.23. The desktop app adds an mpv playback engine that sends local and Navidrome songs to your output device as they are; ReplayGain gains Smart balance, which adjusts by measured loudness; lyric filtering becomes a list of rules; Tempera gets a new drum effect, Sumizome Depth; and the interface is now available in Vietnamese.",
-      "hifi": {
-        "title": "HiFi Bit-Perfect Playback",
-        "description": "Desktop gains a Playback engine choice at the top of Settings → Playback: local files and Navidrome can switch to mpv, which sends audio to the output device in the source file's own format, with exclusive mode on Windows and macOS and gapless transitions when the next song also plays through mpv. On Windows and macOS mpv downloads in one click (falling back to a mirror when GitHub is unreachable, with cloud-drive links for manual download); Linux uses the mpv installed on the system. A badge beside the progress bar and the signal path panel show whether a song is bit-perfect and which conversions happen on the way. With mpv, these songs skip the equalizer, audio effects, ReplayGain, fades, smart transitions, the spectrum and lyric video export; online songs always use Web Audio."
-      },
-      "smartBalance": {
-        "title": "Smart Volume Balance",
-        "description": "ReplayGain gains a Smart mode: it measures each song's loudness, turns loud songs down and lifts quiet ones as far as they can go without clipping, with no gain tags needed in the files. It learns as songs play and adjusts at most once per play; what it measures is stored separately and can be cleared under Smart Balance Data on the Storage page."
-      },
-      "lyricFilter": {
-        "title": "Lyric Filtering Rules",
-        "description": "Lyric filtering is now a list of rules: starts with, contains, whole line, ends with, word list and expression. While editing you can see which lines each rule removes from this song and from songs you've played; hand-written expressions are tried in the background first, and one that runs too long won't take effect. Old filter settings convert automatically, and closing the window with unsaved changes asks first."
-      },
-      "temperaInk": {
-        "title": "Tempera: Sumizome Depth",
-        "description": "Tempera's Smart beat mode adds Sumizome Depth: on every kick and snare, a blot of ink in the theme color blooms across the scene, leaving a faint stain on the paper between hits. The scene also gains depth: the watermark and back images sit behind with a light blur, echo lyrics and front images float in front, near and far layers move at different speeds as the camera pans, and lyrics take their depth from their size. Depth of field, camera pan and lyric depth each have a strength slider in the style settings."
-      },
-      "vietnamese": {
-        "title": "Vietnamese Interface",
-        "description": "The interface is now available in Vietnamese (Tiếng Việt), translated by a community contributor; switch to it in the language setting or the command palette. Follow system now picks the current system language on every launch, so a change of system language applies the next time you start Folia, and the macOS app no longer shows English on a Chinese system."
-      },
-      "moreDetails": {
-        "title": "More Improvements",
-        "description": "When signed in to YouTube Music, official music videos in lists show and play as the official audio versions, and videos without a match are marked MV. The song card on the player page can be dragged to a new position. Local folders, albums and playlists can have a fixed custom cover: a poster.png in the folder, an uploaded image, or the cover of one of their songs. Lyric style and theme park previews can switch to Live to show the song that's playing. Desktop adds a Blurred Player Header setting (off by default); the remote control window remembers where you left it, and the text shade on its transparent background is now optional. QQ Music playlists no longer resync every time you open them, and the Linux RPM package no longer conflicts with other Electron apps."
-      }
-    },
-    "v0_7_22": {
-      "intro": "Welcome to 0.7.22, the Sparkle Update—a major release. It adds Qishui Music; brings Hanabi, a Japanese fireworks lyric style; lets you choose which styles the per-song random style picks from; gives the desktop app global playback shortcuts; and lets AI settings pick a provider and model directly.",
-      "qishui": {
-        "title": "Qishui Music",
-        "description": "Qishui Music arrives on desktop: sign in from the login window by scanning with Douyin. Search, play (standard quality), read word-synced lyrics and artists' top songs, and open your own playlists and \"Recently played on Qishui\"; the recommendation feed and scene stations play as Personal FM, and the scene cards on the home screen start playing in one tap. You can like songs, add and remove songs in playlists you created, and use Dislike in Personal FM. Songs without a directly playable source can't be played, and browsing albums, creating playlists and saving playlists aren't supported yet. Local songs matched to a Qishui song can fetch its lyrics too."
-      },
-      "hanabi": {
-        "title": "Hanabi",
-        "description": "A new lyric style in the look of a Japanese lyric PV: each line enters character by character on blocks of color, firework-like ornaments bloom along the text, and between shots the whole scene spins and rises with the launching fireworks, with film strips, stickers and tape as collage decor and a glow that lifts during the chorus. Fireworks, text, decor and colors are adjustable in the style settings, with quality tiers; in Smart beat mode a firework bursts in the night sky on every beat and the camera pushes in with it."
-      },
-      "randomStyles": {
-        "title": "Choose Your Random Styles",
-        "description": "The lyric style picker gains Random: tick some or all built-in styles to form a random pool, and each song switches to one of them, never the same twice in a row, each with its own saved settings. From the player panel you can redraw a style for the current song or edit the pool; the pool is included in config import, export and sync."
-      },
-      "globalShortcuts": {
-        "title": "Global Playback Shortcuts",
-        "description": "Desktop gains Shortcuts → Global shortcuts: control playback even when Folia isn't in front, with Ctrl+Alt+Shift (Control+Option+Shift on macOS) plus a letter or digit. Bind play/pause, previous, next, volume up and down, mute, repeat and shuffle, as well as commands provided by mods; combinations taken by another app are marked. Under native Wayland, one button registers them with your desktop environment, where you assign the keys. The command palette also gains play/pause and volume up/down."
-      },
-      "aiProviders": {
-        "title": "AI Providers and Models",
-        "description": "AI settings on desktop now let you pick a provider: Gemini, DeepSeek, Xiaomi MiMo, Alibaba Cloud Qwen, Tencent Cloud TokenHub, OpenAI, Anthropic, Kimi, Zhipu GLM, or a custom compatible endpoint. Built-in providers need no URL; enter a key to fetch the model list, choose from a dropdown, and start with a recommended model prefilled. Thinking, temperature and similar parameters are handled per provider and model, and retired models are flagged. After switching songs, an unfinished AI theme from the previous song no longer lands on the new one."
-      },
-      "moreDetails": {
-        "title": "More Improvements",
-        "description": "Sign-ins on every platform are no longer cleared after a restart just because the network or server was down. Smart beat mode gains an \"Analysed only\" setting, and its main switch moves to a new Global page in the lyric style window; local and Navidrome songs now get automix transition analysis too; local scanning supports DSD (.dsf and .dff). Windows gains a Render GPU setting, and Performance & motion adds Background throttling (off by default), which holds the lyric animation while the window is minimized or hidden. Bravais' info bar can be automatic, vertical or horizontal, and its Explore wall now includes recently played. The mod API moves up to Folium 1.7."
-      }
-    },
-    "v0_7_21": {
-      "intro": "Welcome to 0.7.21, the Sabbat-of-the-witch Update—a major release. The desktop app adds Spotify and YouTube Music, and every platform now signs in through one login window; the home screen gains an Explore tab; Sonnet, Diorama and Pendolo get Smart beat mode, moving with the beats and drums; QQ Music can sign in with the QQ Music app, and the interface is now available in Traditional Chinese.",
-      "newPlatforms": {
-        "title": "Spotify and YouTube Music",
-        "description": "Two new platforms on desktop. Sign in to Spotify through your system browser to search, browse, like, save and edit playlists; playback needs Spotify Premium, goes up to 320k, and isn't available on Intel Macs yet. YouTube Music searches and plays without signing in; to sign in, Folia opens Chrome, Edge, Chromium or Brave on your computer for your Google account, and Premium members can pick a higher quality. Both platforms bring line-synced lyrics only, and neither is available on the web version yet."
-      },
-      "loginWindow": {
-        "title": "One Login Window",
-        "description": "NetEase Cloud Music, QQ Music, Kugou, Bodian, Spotify and YouTube Music all sign in from the same window: platforms and their sign-in state on the left, the QR or browser steps on the right, and when something fails it says why and when you can retry. You can stay signed in to several platforms at once, and switch or sign out here (signing out clears the queue). Open it from the Sign in button on the home screen or the platform pill in the bottom-right corner."
-      },
-      "explore": {
-        "title": "Explore",
-        "description": "The home screen has a new Explore tab with recommended playlists, charts, new songs and new albums from NetEase Cloud Music, QQ Music, Spotify and YouTube Music, plus your recent plays and \"Play it again\" kept on this device, with a button to bring in a new batch. Bravais gets an Explore tab too, and opening Lattice from Explore lays it all out as a poster wall. You can turn it off in Settings → Home & playlists; QQ Music's Explore needs qq-music-api 3.3.3 or later on the backend."
-      },
-      "smartBeat": {
-        "title": "Smart Beat Mode",
-        "description": "Lyric styles on desktop gain Smart beat mode: Sonnet pushes the camera in on every beat and tears with light on the first beat of a bar, Diorama's particles ripple on the beat while the word being sung hops, and Pendolo's dial swells with the separated kick, snare and cymbals. Each effect has its own switch and strength, and the whole mode can be toggled from the command palette. It needs a GPU with WebGPU; a song is analysed for a moment the first time it plays and remembered afterwards. The models now ship with the installer, so automix no longer needs a separate model download either."
-      },
-      "qqMusic": {
-        "title": "QQ Music: App Sign-in and More",
-        "description": "QQ Music can now sign in by scanning with the QQ Music app (on desktop, Docker and Node, the same code also works with mobile QQ and WeChat); on the web version with a Serverless backend, sign-in renews itself for up to 30 days. Signed-in search is steadier, and when the platform refuses a search you see an error instead of \"no results\". New: the music cloud drive (only songs that can play), membership level, playlist play counts and creating empty playlists; when no full-length source is available, Folia plays the preview and says so. These need qq-music-api 3.3.3 on the backend."
-      },
-      "moreDetails": {
-        "title": "More Improvements",
-        "description": "The interface can switch to Traditional Chinese; Settings is regrouped into Interface, Music, App and Advanced, and sync moved to Connections. New \"Hide the cursor when idle\", and \"Locate the playing song\" in the command palette; the remote control window is redesigned and can keep its idle cover from expanding; during an automix transition, Monet and the remote control window change songs along with the mix. With several displays you can choose which one wallpaper mode uses, and dragging in Windows wallpaper mode follows the mouse more closely. Linux ARM64 packages are new, and the mod API moves to Folium 1.6."
-      }
-    },
-    "v0_7_20": {
-      "intro": "0.7.20 fills in QQ Music with recommendations, likes, favorites and playlist editing; adds \"Skip songs that can't be played\"; makes desktop video export reliable for large files and on Linux; brings stem separation to Intel Macs; and lets mods add their own pages to the home screen.",
-      "qqMusic": {
-        "title": "QQ Music Catches Up",
-        "description": "Signed in to QQ Music, you now get daily recommendations, Personal FM and recommended playlists (recommended playlists work without signing in too). You can like songs, save playlists and albums, and add or remove songs in playlists you created; removing a song from \"Liked\" unlikes it. When a failed song may be blocked by membership or region, Folia says so as a likely cause. QQ doesn't support \"dislike\" yet, so the Personal FM trash button is greyed out."
-      },
-      "autoSkip": {
-        "title": "Skip Songs That Can't Be Played",
-        "description": "A new \"Skip songs that can't be played\" switch (off by default) sits in the queue card of the playback settings. When on, songs that need membership or purchase, are preview-only, are blocked in your region, or fail for an unknown reason count down and skip to the next track, just like removed songs. Songs that need you to sign in and network problems still stop and wait for you. It can also be toggled from the command palette."
-      },
-      "videoExport": {
-        "title": "More Reliable Video Export",
-        "description": "Desktop video export now writes to disk while recording, so large files such as 4K no longer fail at the last step. It also records Folia's own page directly: Linux (including Wayland) no longer fails to find a capture source, covered windows still record correctly, and 4K recording runs at a much higher frame rate. Exported MP4 files now show the right duration."
-      },
-      "automixIntelMac": {
-        "title": "Stem Separation on Intel Macs",
-        "description": "The stem separation model used by automix now runs on Intel Macs (macOS 13 or later), and separation is slightly faster on other platforms."
-      },
-      "modHomePages": {
-        "title": "Mods Can Add Home Pages",
-        "description": "Folium 1.5: mods can add their own pages to the home screen, next to the built-in tabs. They can read and change volume, mute and loop mode, view and play from the queue, and react to playback failures. The mod panel shows how much space each mod uses and can clear its cache; dropdowns in mod settings now match the rest of Folia. Mods from the community Beta channel are marked in purple and warn you before you enable them."
-      },
-      "stabilityFixes": {
-        "title": "Polish and Fixes",
-        "description": "The Bravais home settings tile now tells you when a new version is available. Searching from the Bravais home no longer shows an empty result page, and no longer searches the wrong platform on KuGou or QQ. Vertical Chinese labels no longer pile up on some Linux distributions, and artist or album posters no longer flash the default colors as they flip away. The desktop app tightens security checks on external links and internal messaging, and AI keys are only sent to the address they were saved for."
-      }
-    },
-    "v0_7_19": {
-      "intro": "0.7.19 turns the artist and album pages in Bravais into Tempera-style posters. When an online song fails to play, Folia now tells you the real reason instead of always saying it was removed; word-by-word visualizers such as Tempera split Chinese and Japanese lyrics more naturally; and the web version starts up offline again.",
-      "artistPoster": {
-        "title": "Artist Pages Become Posters",
-        "description": "The full info strip on a Bravais artist page is now drawn as a Tempera-style poster pinned to the left of the wall. Its layout is fixed per artist, its colours come from the artist's three most popular albums, and the name scales to fit instead of overflowing. The album wall to the right tilts to meet it, and you can still drag and scroll while it is tilted."
-      },
-      "albumPoster": {
-        "title": "Album Posters and Cover Mosaics",
-        "description": "Album pages get a poster too: the cover taped onto dotted paper, a large title with a layered shadow, and the artist, year and track count, all with an entrance animation. Open an album from an artist page and its cover flies from the tile you clicked onto the poster, then flies back when you return. On the wall beside it, an album with a single cover is assembled into one large cover across the tracks; when an album mixes in single covers, repeated covers are cut into fragments that return to full colour on hover or while playing."
-      },
-      "playbackFailure": {
-        "title": "Playback Failures Explain Themselves",
-        "description": "An online song that fails to play no longer always shows \"song removed\". Folia now tells apart removed songs, network drops or timeouts, service errors or rate limits, songs that need sign-in, a membership or a purchase, and regional restrictions. Only truly removed songs count down to the next track and look for another version; when the network drops, playback stops and keeps your queue so you can retry or skip; sign-in, membership and purchase cases are shown without retrying again and again. Works with NetEase, QQ Music, KuGou and Bodian."
-      },
-      "lyricSegmenter": {
-        "title": "More Natural Chinese and Japanese Word Splits",
-        "description": "Tempera, Sonnet and other modes that lay lyrics out word by word now use a new default segmenter, icu-folia. Chinese is no longer chopped into fragments (idioms and words stay whole, and particles such as 的 and 了 stay with the word before them), and Japanese is split into natural phrases. Tempera also no longer scatters short words that belong together across separate shots. Word splits you saved yourself still come first, and the dictionaries load only when needed."
-      },
-      "offlineStartup": {
-        "title": "Web Version Starts Offline",
-        "description": "Fixed the web version / PWA failing to load when refreshed without a network connection. Local covers also show offline, and on a first visit they no longer wait for the background cache to finish downloading. Icons used by themes now load on demand, so less is downloaded at startup."
-      },
-      "stabilityFixes": {
-        "title": "Steadier All Round",
-        "description": "On Android, opening Options or other overlays on the Bravais or Lattice wall no longer flashes the wall underneath. Fixed an occasional crash when resizing the window while Tempera is playing. The Sora background stops drawing while paused, and its stars hold still in static mode. The release notes window shown at startup now closes with Esc."
-      }
-    },
-    "v0_7_18": {
-      "intro": "0.7.18 adds a play queue you can work with right from the wall tools in Bravais and Lattice, and both walls now share one tools panel. Several lyric visualizers use fewer resources, switching between local songs is smoother, QQ Music QR sign-in tells you what to do when your device limit is reached, and the desktop app now stores AI keys encrypted.",
-      "queueIsland": {
-        "title": "Manage the Queue on the Wall",
-        "description": "Open Wall tools in the bottom-right corner of Bravais or Lattice and choose Play queue to show the queue above the panel. Click a song to play it without leaving the page, drag the handle to reorder, hover to play next, move to the end or remove, save the queue as a local playlist, or clear it with a two-step confirm. Keyboard: ↑↓ to move, Alt+↑↓ to reorder, Delete to remove. Not available in Personal FM; while an external Stage is playing you can only pick songs."
-      },
-      "wallTools": {
-        "title": "One Tools Panel for Both Walls",
-        "description": "Wall tools in Bravais and Lattice now share one layout: a row of six quick buttons (locate the playing song, shuffle the queue, generate a theme, play queue, go to Lattice or Home, open the player), then volume, wall appearance, poster tint and lighting. The panel is more compact, and Lattice's old queue commands row is replaced by the queue."
-      },
-      "visualizerPerf": {
-        "title": "Lighter Lyric Visualizers",
-        "description": "Sonnet, Tempera, Lumiere, Mindscape, Claddagh, Monet, Pendolo and the Latent background now redo far less work each frame. Pendolo's clockwork is drawn with WebGL2, and changing Sonnet's settings no longer rebuilds its canvas. Graphics contexts are released when you switch modes, so switching back and forth no longer pushes out other visualizers."
-      },
-      "localPlayback": {
-        "title": "Smoother Local Song Changes",
-        "description": "Moving to the next local song no longer stutters: covers and online matches prepared in advance are used right away instead of being extracted and matched again when the song changes, and song changes are faster in large libraries."
-      },
-      "qqDeviceLimit": {
-        "title": "QQ Sign-in Explains the Device Limit",
-        "description": "When a QQ Music QR sign-in fails because the account has reached its device limit, the sign-in panel now says so and walks you through removing old devices (Settings → Device Management in the QQ Music app, then scan again) instead of pointing to your network. On the web version this is only detected for WeChat QR sign-in for now."
-      },
-      "aiKeySecure": {
-        "title": "Encrypted AI Keys on Desktop",
-        "description": "The desktop app now stores Gemini / OpenAI keys encrypted with the system's secure storage, and plain-text keys from older versions are migrated at startup. Saved keys are never shown again: leave the field blank to keep a key, type a new one to replace it, or use the separate Clear button. Testing the connection with a blank field uses the saved key."
-      }
-    },
-    "v0_7_17": {
-      "intro": "Welcome to 0.7.17, the Spica Update—a major release. The library gets a brand-new interface, Bravais: a poster wall you can drag around. After updating, Folia asks once whether you want Bravais or the classic grid; the view opened by Play gains a \"Stay here\" option, and local songs can now be marked as instrumental.",
-      "bravais": {
-        "title": "Bravais, a New Library Interface",
-        "description": "The library becomes a poster wall: opening a playlist, album or artist flips the posters over to the new content, while the page details and actions live in a strip that opens in the wall. Drag to browse, move with the arrow keys, or just type to filter the current page. The classic grid is still available under Options → Interface → Library interface."
-      },
-      "chooseLibrary": {
-        "title": "Pick Your Interface, Stay Where You Are",
-        "description": "After updating, Folia asks once whether you want Bravais or the classic grid (new installs are also asked which view Play should open). The new \"Stay here\" option keeps you where you pressed Play, and the playing card turns into pause / resume."
-      },
-      "wallLook": {
-        "title": "A Tunable Wall",
-        "description": "The Bravais wall can be solid, partly transparent or fully transparent to show the player behind it. Collections can show stacked page edges, the strip comes in several styles, and the backdrop can show lyrics and blur. Lighting and poster tint are shared with Lattice, and Lattice now scrolls smoothly with the mouse wheel."
-      },
-      "pureMusic": {
-        "title": "Mark Local Songs as Instrumental",
-        "description": "In a lyric match window (Match Online in the Local tab of the player panel, or Manual Online Match in the library), choose \"Mark as instrumental\" and Folia stops matching lyrics for that song automatically; choose it again to undo. The command palette can toggle it too."
-      },
-      "navidromePreset": {
-        "title": "Preset Navidrome Account for Docker",
-        "description": "Docker deployments can preset the Navidrome address and account on the server, so new devices on the local network sign in automatically. An account you set up manually in Options still takes priority."
-      },
-      "qqPlaylists": {
-        "title": "QQ Music Algorithmic Playlists",
-        "description": "After signing in to QQ Music you can open its official algorithmic playlists (such as the million-favorites and artist radio lists), and saved playlists now show their covers."
-      }
-    },
-    "v0_7_16": {
-      "intro": "0.7.16 moves AMLL lyrics to the official API, finds far more AMLL lyrics for QQ Music songs, and lets manual matching search AMLL directly. It also adds Tab switching between home tabs and fixes missing album and artist links in local search results.",
-      "amllSource": {
-        "title": "AMLL Lyrics via the Official API",
-        "description": "AMLL lyrics now come from the official AMLL API."
-      },
-      "amllSearch": {
-        "title": "More Accurate Manual AMLL Matching",
-        "description": "The AMLLDB tab in the lyric match window now searches the AMLL catalog directly and accepts your own keywords. It searches by title and artist, so a short title no longer returns every song whose lyrics contain that word. Picking an AMLL result for a local song writes only the lyrics and leaves the title, artists, and cover unchanged."
-      },
-      "gridTabKeys": {
-        "title": "Switch Home Tabs with Tab",
-        "description": "On the poster-wall home page, Tab and Shift + Tab cycle through playlists, radio, albums, local music, and Navidrome, skipping tabs that are unavailable. This makes keyboard and remote-control use easier."
-      },
-      "searchLinks": {
-        "title": "Local Search Results Keep Their Links",
-        "description": "If you search right after importing a folder, album and artist links in the results now fill in once the library finishes loading, without searching again."
-      }
-    },
-    "v0_7_15": {
-      "intro": "0.7.15 improves Chinese text handling in local lyrics and MP3 tags, makes QR login steadier with clearer help when it fails, supports shortcuts from simulated input, and fixes ever-growing back history between artist and album pages and transcoding on Apple Silicon.",
-      "localLyrics": {
-        "title": "Better Local Lyric Files",
-        "description": "KRC lyrics are now decrypted, GBK encoding is detected, and line endings are normalized, so lyrics from older tools no longer parse as empty. Blank lines no longer push original lines into the translation track. When a bilingual LRC puts translations on the wrong timestamps, Folia tells you during playback and explains the fix on the Local tab of the playback panel."
-      },
-      "mp3Tags": {
-        "title": "No More Garbled Chinese MP3 Tags",
-        "description": "Titles, artists, and albums written as GBK by older tools are restored to Chinese, while genuine Latin text such as Björk or Café stays unchanged. Imported libraries reread tags on the next scan."
-      },
-      "qrLogin": {
-        "title": "Steadier QR Login with Better Help",
-        "description": "NetEase QR login retries with a fresh identity when the connection is reset mid-login and shows the real reason when it fails. After a failure, simple fixes such as restarting Folia or switching networks appear next to the QR code, with diagnostics tucked below. QQ Music diagnostics are back, and after you cancel on your phone, retry waits until the backend cooldown ends."
-      },
-      "injectedShortcuts": {
-        "title": "Shortcuts Work with Simulated Input",
-        "description": "Keys sent by key remappers, macro tools, or remote-control software now trigger playback controls, the command palette, and tutorial shortcuts."
-      },
-      "collectionNav": {
-        "title": "Back History Stops Growing",
-        "description": "When you click back and forth between an artist and an album, returning to the page you just left counts as going back, so the back path and browser history no longer pile up."
-      },
-      "appleSiliconTranscode": {
-        "title": "Apple Silicon Transcoding Fixed",
-        "description": "Fixes the bundled ffmpeg failing to start on Apple Silicon Macs, which caused playback errors for tracks that need transcoding, such as ALAC."
-      }
-    },
-    "v0_7_13": {
-      "intro": "0.7.13 adds Bodian Music on desktop, a platform login switcher, an option to keep the queue open after changing songs, and a Lumiere trail toggle, with better FLAC compatibility and lyric segmentation imports.",
-      "bodian": {
-        "title": "Bodian Music on Desktop",
-        "description": "Scan to log in, search, play, view word-by-word lyrics, browse your library, like songs, and edit tracks in your own playlists. Desktop only; playback requires a mainland China network. Saving playlists and albums is not supported yet, and Hi-Res falls back to standard FLAC."
-      },
-      "providerLogin": {
-        "title": "Platform Login Switcher",
-        "description": "The home login area now uses expandable pill buttons. The selected platform shows its full name, letting you switch platforms and log in from the same place."
-      },
-      "queueKeepOpen": {
-        "title": "Keep the Queue Open",
-        "description": "Choose to keep the command palette queue open after changing songs, preserving your filter for consecutive selections and smoothly centering the playing song. It still closes after selection by default."
-      },
-      "flacCompatibility": {
-        "title": "Better Local FLAC Compatibility",
-        "description": "Fixes tag, cover, and playback failures caused by malformed cover metadata, including image format labels that do not match the embedded picture. Your original music files stay unchanged."
-      },
-      "segmentationImport": {
-        "title": "More Flexible Segmentation Imports",
-        "description": "Pasted segmentation accepts JSON in code fences, lines objects, and results containing only nonblank lyric lines, with better blank-line and punctuation alignment. The panel also works when lyrics arrive after opening."
-      },
-      "lumiereTrails": {
-        "title": "Hide Lumiere Lyric Trails",
-        "description": "A new Lumiere setting hides lyric trail lines while keeping the text's flight paths."
-      }
-    },
-    "v0_7_12": {
-      "intro": "0.7.12 adds fade on pause and resume, bilingual sub-captions, close-to-tray, one-tap queueing of an artist's top songs, easier AI provider setup, and a smarter startup view.",
-      "playbackFade": {
-        "title": "Smoother Pause and Resume",
-        "description": "Playback now fades out briefly before pausing and fades back in on resume, removing the abrupt cut. You can turn it off in playback settings."
-      },
-      "dualSubtitles": {
-        "title": "Romanization and Translation Together",
-        "description": "Sub-captions can show romanization above and translation below, handy for learning songs in other languages. Supported in the shared sub-caption and in the Monet and Chrono lyric modes; Lattice still shows translation only."
-      },
-      "closeToTray": {
-        "title": "Close Window to Tray",
-        "description": "Optionally hide the window to the system tray when you click close, so playback keeps running. Off by default; enable it in Desktop settings."
-      },
-      "artistTopQueue": {
-        "title": "Queue an Artist's Top Songs",
-        "description": "A new button beside Back on the artist page adds the listed top songs to the queue in one tap, without interrupting playback."
-      },
-      "aiProviderSetup": {
-        "title": "Easier AI Provider Setup",
-        "description": "A \"Test connection\" button now checks your endpoint, key, and model before saving, and a streaming switch for OpenAI-compatible providers that only accept streamed requests."
-      },
-      "startupView": {
-        "title": "Start Straight Into Playback",
-        "description": "When \"open the player on launch\" is on, the app now follows your preferred view after playing, and can go straight to Lattice."
-      }
-    },
-    "v0_7_10": {
-      "intro": "0.7.10 adds the Lumiere lyric mode, smoother playlist grid transitions, and a desktop fullscreen button.",
-      "lumiere": {
-        "title": "New Lyric Mode: Lumiere",
-        "description": "Volumetric light, fog, and line art follow the song as beams illuminate the lyrics word by word. Adjust the lighting, text, theme colors, and quality. Lumiere requires WebGL."
-      },
-      "gridTransitions": {
-        "title": "Smoother Playlist Grid Transitions",
-        "description": "Switching views or jumping between playlists now glides the cover cards into place. Reducing interface micro-motion makes the change immediate."
-      },
-      "fullscreenButton": {
-        "title": "Desktop Fullscreen Button",
-        "description": "Switch fullscreen from the desktop window controls. You can hide the button in Desktop settings."
-      }
-    },
-    "v0_7_9": {
-      "intro": "0.7.9 adds lyric import and export, a video layer and verified mods, makes settings easier to find, and fixes a Linux lyric freeze.",
-      "lyricFiles": {
-        "title": "Lyric Import and Export",
-        "description": "Import or export lyric files from the side panel's lyric tab, or export in bulk from the command palette."
-      },
-      "videoLayer": {
-        "title": "Video Behind Lyrics",
-        "description": "Play a muted video behind the lyrics, synced to the music. Turn it on in Appearance settings."
-      },
-      "modPlatform": {
-        "title": "Mod Platform: Folium 1.3",
-        "description": "Mods can do more, and officially verified mods show a green shield. Older mods may need an update."
-      },
-      "settingsSearch": {
-        "title": "Settings Search",
-        "description": "New Graphics and Mods pages, and on wide screens you can search settings from the sidebar."
-      },
-      "linuxFixes": {
-        "title": "Linux Fixes",
-        "description": "Fixes lyric animations freezing after long playback and the app icon missing from the dock."
+        "description": "The progress bar marks where the chorus starts. The main window can be zoomed as a whole. With a full ffmpeg installed you can export video with a transparent background. Search results load more as you scroll to the end."
+      },
+      "dockSeparators": {
+        "title": "Separators in the player bar",
+        "description": "A hairline now separates your two customisable slots from the fixed pin and back-to-player buttons, so it is clear at a glance which ones you chose and which were always there."
+      },
+      "bugFixes": {
+        "title": "Fixes",
+        "description": "Fixed settings header tabs landing behind the floating header, liquid glass not showing on library cards, several errors left over from merges, and a round of interface details."
       }
     }
   },
@@ -5064,7 +5142,6 @@ export default {
     "foldersAndPlaylists": "Folders",
     "albums": "Albums",
     "artists": "Artists",
-    "customPlaylists": "Playlists",
     "favoritePlaylist": "Liked Songs",
     "unknownAlbum": "Unknown Album",
     "unknownArtist": "Unknown Artist",
@@ -5106,7 +5183,7 @@ export default {
     "playlistContextMenu": "Playlist menu",
     "deletePlaylistFromLibrary": "Delete playlist",
     "deletePlaylistTitle": "Delete playlist?",
-    "deletePlaylistMessage": "This removes {{count}} songs under \"{{name}}\" from the library.",
+    "deleteFolderCollectionMessage": "This removes {{count}} songs under \"{{name}}\" from the library.",
     "deletePlaylistSubPlaylists": "The {{count}} sub-playlists below it are cleared too. Deleting a sub-playlist never affects its parent.",
     "deletePlaylistNote": "Files and folders on disk stay unchanged.",
     "deletePlaylistDone": "Removed {{count}} songs from the library",
@@ -5115,6 +5192,7 @@ export default {
     "openFolderLocation": "Open this folder",
     "relinkFolderLocation": "Pick this folder on disk again",
     "folderLocationDesktopOnly": "Opening local folders is only available in the desktop app",
+    "folderLocationWindowsOnly": "Opening local folders in Explorer is only available on Windows",
     "folderLocationMissing": "That folder was not found. Select the folder itself on disk, not its parent",
     "folderLocationFailed": "Could not open the folder location. Please try again.",
     "subPlaylists": "Sub-playlists",
@@ -5146,7 +5224,35 @@ export default {
     "size": "Size",
     "path": "Path",
     "lyrics": "Lyrics",
-    "matchOnline": "Match Online",
+    "matchLyricsAction": "Match lyrics",
+    "matchMetadataAction": "Match metadata",
+    "titleLabel": "Title",
+    "fieldSourcesLabel": "Where the title, artists, album and cover come from",
+    "infoGroupLabel": "Info",
+    "fieldSourcesHeading": "Source",
+    "fieldSourceTagsHint": "File tags: read from the tags written in the audio file",
+    "fieldSourceFileHint": "File: the picture embedded in the audio file, or a cover image in the same folder",
+    "fieldSourceFilenameHint": "File name: the file has no such tag; read off the file name",
+    "fieldSourceOnlineHint": "Filled online: set by automatic matching from an online result; “Restore file metadata” takes it back",
+    "fieldSourceManualHint": "Manual: picked in a match window or edited by hand; automatic matching and the restore leave it alone",
+    "fieldSourceEmptyHint": "None: the file has none and nothing has filled it in yet",
+    "fieldSourceTags": "File tags",
+    "fieldSourceFile": "File",
+    "fieldSourceFilename": "File name",
+    "fieldSourceOnline": "Filled online",
+    "fieldSourceManual": "Manual",
+    "fieldSourceEmpty": "None",
+    "lyricOriginFile": "Lyric file",
+    "lyricOriginUpload": "Imported by you",
+    "lyricOriginEmbedded": "Embedded in file",
+    "lyricOriginOnline": "Auto-matched",
+    "lyricOriginManual": "Matched by you",
+    "lyricOriginMod": "From a mod",
+    "restoreToFileMetadata": "Restore file metadata",
+    "restoreToFileMetadataHint": "Put back the title, artists, album and cover from the file where automatic matching changed them; manual edits stay",
+    "restoreToFileMetadataNothing": "Automatic matching changed nothing of this song",
+    "restoreToFileMetadataDone": "Restored to the file metadata",
+    "restoreToFileMetadataFailed": "Could not restore the file metadata",
     "original": "Original",
     "translation": "Translation",
     "statusLocal": "Local",
@@ -5157,7 +5263,7 @@ export default {
     "statusPureMusic": "Instrumental",
     "lyricFileIssueShiftedTitle": "Translations in this lyric file are off by one line",
     "lyricFileIssueShiftedBody": "This LRC stamps each translation with the start time of the next line, so the current line shows the previous translation and the original moves to the second row. The file itself is laid out this way.",
-    "lyricFileIssueShiftedFix": "To fix it, use Match Online to get different lyrics, or edit the file so each translation has the same time as its original line, then rescan the folder.",
+    "lyricFileIssueShiftedFix": "To fix it, use Match lyrics to get different lyrics, or edit the file so each translation has the same time as its original line, then rescan the folder.",
     "importedLyricsFile": "Imported File",
     "selectTranslationLrc": "Select Translation LRC",
     "replayGainOff": "Off",
@@ -5173,7 +5279,6 @@ export default {
     "resetLyricTimelineOffset": "Reset timeline offset",
     "coverSource": "Cover",
     "metadataSource": "Metadata",
-    "kugouNoCover": "Kugou does not provide cover art, so local cover art will be kept.",
     "artistLabel": "Artist",
     "albumLabel": "Album",
     "noSelection": "Select a song on the left",
@@ -5196,12 +5301,18 @@ export default {
     "editPlaylist": "Edit Playlist",
     "finishEditing": "Finish Editing",
     "deletePlaylist": "Delete Playlist",
-    "exportPlaylist": "Export M3U8",
+    "deletePlaylistMessage": "Only the playlist is deleted; its songs are not affected. This cannot be undone.",
+    "exportPlaylist": "Export playlist…",
     "playlistImportSuccess": "Imported “{{name}}” with {{count}} track(s).",
     "playlistImportPartial": "Imported {{count}} track(s) into “{{name}}”; {{skipped}} path(s) were missing or ambiguous.",
     "playlistImportNoMatches": "No playlist paths matched the local songs currently imported into Folia.",
-    "playlistImportFailed": "Playlist import failed. Make sure the file is a valid M3U or M3U8 playlist.",
+    "playlistImportFailed": "Failed to import the playlist.",
     "playlistExportSuccess": "Exported “{{name}}”.",
+    "folderUnreadable": "The folder “{{folder}}” cannot be read right now.",
+    "folderScanEmpty": "No files could be read from “{{folder}}”.",
+    "folderUnavailableNote": "The songs already in the library were left as they are. To empty a folder on purpose, remove it from the library.",
+    "playlistExportSkipped_one": "{{count}} song is not a local file and was left out.",
+    "playlistExportSkipped_other": "{{count}} songs are not local files and were left out.",
     "entityInfo": "{{kind}} Info",
     "entityDisplayName": "Display Name",
     "mergeEntity": "Merge {{kind}}",
@@ -5284,6 +5395,144 @@ export default {
     "useLocalInfoForSelected": "Use local info ({{count}})",
     "coverCacheFailed": "Metadata was saved, but the cover could not be cached. The online URL will still be used when available.",
     "lyricsNotAppliedOtherSaved": "Lyrics were not applied; the other selections were saved.",
+  },
+  "foliaPlaylist": {
+    "rejectedNote": "{{count}} could not be added",
+    "clearScratchpad": "Clear scratchpad",
+    "noneAdded": "None of these songs can go into a playlist",
+    "allDuplicates": "Already in “{{name}}” ({{duplicates}})",
+    "addedSome": "Added {{added}} to “{{name}}”; {{duplicates}} already in it",
+    "added": "Added {{added}} to “{{name}}”",
+    "created": "Created “{{name}}”",
+    "navidromeUnconfigured": "Navidrome not set up",
+    "localMissing": "File not in the library",
+    "sourceMissing": "Source not installed",
+    "sourceOff": "Source turned off",
+  },
+  "foliaPlaylistFile": {
+    "exportTitle": "Export playlist",
+    "exportDescription": "\"{{name}}\" · {{count}} in total",
+    "formatLabel": "Save as",
+    "formatJson": "Folia playlist file (JSON)",
+    "formatJsonNote": "Complete: all {{count}}, with songs of every source, when each was added and where the playlist came from. Folia can read it back.",
+    "formatJsonNoteSkips": "Writes {{count}}, with songs of every source, when each was added and where the playlist came from. {{skipped}} more have no file in the library and cannot be written.",
+    "formatM3u": "M3U8 playlist",
+    "formatM3uNoteAll": "Holds local files only: all {{count}} local songs are written. Other players can open it.",
+    "formatM3uNoteSkips": "Holds local files only: writes {{count}} local songs and leaves out the other {{skipped}}, which are not local files.",
+    "formatM3uNoteNone": "This playlist has no local files, so an M3U8 file would be empty.",
+    "exportConfirm": "Export",
+    "exportSkippedNote": "{{count}} have no file in the library and were not exported.",
+    "exportFailed": "Failed to export the playlist.",
+    "importTitle": "Import playlist",
+    "reading": "Reading the file…",
+    "writing": "Writing the playlist…",
+    "close": "Close",
+    "untitled": "Imported playlist",
+    "detectedJson": "Format: Folia playlist file (JSON)",
+    "detectedM3u": "Format: M3U / M3U8 playlist (local files only)",
+    "nameLabel": "Playlist name",
+    "summary": "The file has {{total}}; {{count}} will be imported",
+    "songCount": "{{count}}",
+    "localMatched": "{{matched}} found in the library",
+    "unavailableNote": "The source of {{count}} is not available on this device right now. They are imported all the same and play once the source is available.",
+    "localUnmatched": "{{count}} local songs have no matching file in the library and will not be imported.",
+    "localUnmatchedNamed": "{{count}} local songs have no matching file in the library and will not be imported: {{titles}}",
+    "duplicateNote": "{{count}} appear more than once in the file; one of each is kept.",
+    "invalidNote": "{{count}} entries in the file could not be read and were skipped.",
+    "mismatchedIdNote": "{{count}} online entries in the file have an id that does not match their source (what is shown may not be what would play) and were not imported.",
+    "m3uSummary": "The file has {{total}} paths; {{count}} match a song in the library",
+    "m3uSkipped": "{{count}} paths match nothing, or more than one song, and will not be imported.",
+    "nothingToImport": "There is nothing to import.",
+    "nothingWritten": "Nothing was written.",
+    "favoriteLabel": "This is an exported \"Liked Songs\"",
+    "existingLabel": "A playlist with this name already exists",
+    "asNew": "Create a new playlist",
+    "asNewNote": "The two playlists will have the same name.",
+    "mergeInto": "Add to \"{{name}}\"",
+    "mergeNote": "Songs already in it are not added again; the new ones go at the end.",
+    "importConfirm": "Import",
+    "imported": "Imported playlist \"{{name}}\": {{count}} in total",
+    "errorNotJson": "The JSON in this file is incomplete or damaged and cannot be read.",
+    "errorNotFoliaPlaylist": "This is a JSON file, but not a Folia playlist file.",
+    "errorNewerVersion": "This playlist file was exported by a newer version of Folia, and this version cannot read it. Update Folia first.",
+    "errorDamaged": "This Folia playlist file is incomplete or damaged.",
+    "errorTooLarge": "The file is too large, or holds more than {{max}} songs.",
+    "errorUnknownFormat": "This file is neither a Folia playlist file (JSON) nor an M3U / M3U8 playlist.",
+    "errorUnreadable": "This file cannot be read.",
+  },
+  "foliaPlaylistOrder": {
+    "changed": "The playlists changed. Reopen the editor to load the latest order.",
+    "sortNotice": "Arrange all {{count}} playlists (including staged ones) by name from A to Z? This cannot be undone after saving.",
+    "sortTitle": "Sort all playlists by name?",
+    "sort": "Sort by name",
+    "selectedCount": "{{count}} selected",
+    "finishStaging": "Insert the staged playlists back before saving.",
+    "listEmpty": "Every playlist is staged. Insert them back.",
+    "stageHint": "Put selected playlists here, then insert them back as a group.",
+    "insertHint": "Drag the group between two playlists, or use the insert button at the end of a row.",
+    "insertBefore": "Insert the staged playlists before “{{title}}”",
+    "dragCount": "Move {{count}} playlists",
+    "dragSong": "Drag this playlist or the selected ones",
+    "songCount": "{{count}} playlists",
+    "list": "Playlist order",
+    "edit": "Reorder playlists",
+  },
+  "foliaTransfer": {
+    "playViaPartlyFailedNote": "{{source}} could not be asked about {{count}} (it timed out or failed); they were left as they are.",
+    "savedViaPartly": "Saved as Folia playlist “{{name}}”: {{count}} songs, {{swapped}} now played by {{source}}, {{kept}} kept on their original source ({{failed}} of them could not be asked about)",
+    "noPlaylistCreated": "No playlist was created.",
+    "nothingSavable": "None of the {{count}} songs here can go into a playlist",
+    "saved_one": "Saved as Folia playlist “{{name}}” ({{count}} song)",
+    "refreshedNoNewDetached": "“{{name}}” has nothing new; {{detached}} no longer in the original were kept",
+    "refreshedAddedDetached": "Updated “{{name}}”: {{count}} added; {{detached}} no longer in the original were kept",
+    "playViaRetryNote": "The next update from the original will try again.",
+    "savedNotAsked": "Saved as Folia playlist “{{name}}”: {{count}} songs, all on their original source — {{source}} could not be asked ({{reason}})",
+    "savedVia": "Saved as Folia playlist “{{name}}”: {{count}} songs, {{swapped}} now played by {{source}}, {{kept}} kept on their original source",
+    "saveAction": "Save as Folia playlist",
+    "refreshAction": "Update from the original",
+    "saveTitle": "Save as a Folia playlist",
+    "refreshTitle": "Update from the original",
+    "saveConfirm": "Save",
+    "refreshConfirm": "Update",
+    "fileOriginNotice": "Where this playlist came from was written in the file it was imported from; Folia has not checked it. Updating reads the playlist “{{name}}” (ID: {{id}}) from {{source}} and adds its new songs. You are asked only this once.",
+    "fileOriginConfirm": "Confirm and update",
+    "nameLabel": "Playlist name",
+    "playViaLabel": "Play through",
+    "playViaKeep": "Keep the original source ({{source}})",
+    "playViaTarget": "Play through {{source}}",
+    "playViaHint": "Only songs with an exact match are switched; the rest keep their original source.",
+    "refreshHint": "Songs new in the original are added. Songs no longer there, and songs you added yourself, stay in this playlist.",
+    "fromPlaylist": "From the {{source}} playlist “{{name}}”",
+    "fromAlbum": "From the {{source}} album “{{name}}”",
+    "savedAt": "saved {{time}}",
+    "refreshedAt": "last updated {{time}}",
+    "playedVia": "played by {{source}}",
+    "targetNotRegistered": "not installed or not enabled",
+    "targetSwitchedOff": "turned off",
+    "targetNotConfigured": "not set up yet: finish its setup in Settings → Sources first",
+    "targetUnsupported": "it cannot match songs of this source",
+    "targetFailed": "it timed out or failed",
+    "playViaNotAsked": "{{source}} could not be asked ({{reason}}).",
+    "saved": "Saved as Folia playlist “{{name}}” ({{count}} songs)",
+    "savedNothing": "There were no songs to save",
+    "duplicatesNote": "{{count}} repeated in the original were saved once.",
+    "originEmpty": "The original came back empty; “{{name}}” was left as it is",
+    "refreshedAdded": "Updated “{{name}}”: {{count}} added",
+    "refreshedNoNew": "“{{name}}” has nothing new from the original",
+    "swappedNote": "{{count}} now played by {{source}}.",
+    "originSourceMissing": "{{source}} is not installed or not enabled, so the original cannot be read",
+    "originSourceOff": "{{source}} is turned off, so the original cannot be read",
+    "originReadFailed": "Could not read the original from {{source}}",
+    "originReadFailedNote": "You may be signed out of it, or the original may no longer exist. Nothing was changed.",
+    "nothingWritten": "Nothing was changed.",
+    "failed": "Could not finish",
+    "reading": "Reading the original from {{source}}…",
+    "readingProgress": "Reading the original… {{loaded}} / {{total}} songs",
+    "readingCount": "Reading the original… {{loaded}} songs",
+    "asking": "Asking {{source}} for matching songs… (up to about a minute)",
+    "writing": "Saving…",
+    "swappedFrom": "Originally a {{source}} song; now played from another source",
+    "swappedFromUnknown": "Swapped from another source when this playlist was saved",
   },
   "localPlaylistOrder": {
     "edit": "Reorder playlist songs",
@@ -5388,22 +5637,6 @@ export default {
     "usingServerPreset": "Using the server preset account",
     "restoreServerPreset": "Use server preset",
     "restoreServerPresetFailed": "Could not reach the server preset. Try again later.",
-    "cloudDrive": "Cloud Drive",
-    "cloudDriveDesc": "NetEase Cloud Music Drive",
-    "qqCloudDriveDesc": "Weiyun Music Drive",
-  },
-  "fnmusic": {
-    "serverUrl": "Server address",
-    "serverUrlPlaceholder": "e.g. http://192.168.1.10:5666 or a pure FN ID (e.g. mynas)",
-    "username": "Account",
-    "usernamePlaceholder": "fnOS Music account or NAS account",
-    "password": "Password",
-    "login": "Log in",
-    "loginNote": "Enter your fnOS Music server address (LAN address or pure FN ID), account and password",
-    "errorBadCredentials": "Account or password is wrong",
-    "errorNetwork": "Cannot reach the server. Check the address and your connection.",
-    "errorBadResponse": "The server returned an unexpected response",
-    "errorBadServerUrl": "The server address is not valid, e.g. http://192.168.1.10:5666"
   },
   "hifi": {
     "settings": {
@@ -5767,6 +6000,101 @@ export default {
       "description": "Play only starts the song. You stay in the library, and the card you pressed turns into pause / resume."
     }
   },
+  "sourcesOnboarding": {
+    "title": "Which platforms do you listen on?",
+    "description": "Tick the platforms you use. Unticked ones are hidden, and the disabled ones do not run in the background; with none ticked, local music still plays.",
+    "nameSeparator": ", ",
+    "noticeSeparator": ": ",
+    "matchingNote_one": "{{names}} stays running in the background even when unticked, only to find lyrics and details for local songs.",
+    "matchingNote_other": "{{names}} stay running in the background even when unticked, only to find lyrics and details for local songs.",
+    "settingsHint": "You can change this later under Options → Sources.",
+    "navidromeNote": "Navidrome is a music server you run yourself. It is not in this list; connect it in Settings.",
+    "navidromeButton": "Connect in Settings",
+    "externalTag": "Third-party mod",
+    "moreSources": "Browse more source mods"
+  },
+  "localFolderAccess": {
+    "title": "Pick your local folders again",
+    "description": "A security change in this update voided the folder access older versions saved, so the songs in the folders below can't play for now. Pick each one again, choosing the same folder as before, to restore it; playlists, matched lyrics and notes are all kept.",
+    "songCount_one": "{{count}} song",
+    "songCount_other": "{{count}} songs",
+    "pick": "Pick again",
+    "result": {
+      "restored": "Restored",
+      "scanning": "Working…",
+      "mismatch": "These songs aren't in that folder. Pick the original folder",
+      "failed": "Couldn't restore it. Try again",
+      "retry": "Click \"Pick again\" once more"
+    },
+    "laterHint": "This page is shown only once. Later, click \"Re-import\" on a local folder to pick it again.",
+    "later": "Not now",
+    "done": "Done",
+    "mismatch": "The songs of \"{{folder}}\" aren't in the folder you picked. Pick the original folder.",
+    "clickAgain": "Click once more to pick the folder of \"{{folder}}\"."
+  },
+  "externalSources": {
+    "sourceNames": { "netease": "NetEase Cloud Music" },
+    "title": "Folia no longer includes {{name}}",
+    "description": "From this version Folia no longer comes with {{name}}. What next:",
+    "onboardingDescription": "{{name}}, ticked on the start page, was not installed. What next:",
+    "removeTitle": "Remove {{name}}",
+    "removeBody": "Stop using {{name}} and clear the sign-in and data it left on this computer. Its songs in your playlists, queue and scratchpad are kept.",
+    "removeAction": "Clear and remove",
+    "removing": "Clearing…",
+    "removeFailed": "Not cleared: {{reason}}",
+    "removedToast": "Cleared the sign-in and data {{name}} left on this computer",
+    "removedPartlyToast": "Only part of the data of {{name}} was cleared; what was left is in the runtime log.",
+    "installTitle": "Download the recommended mod",
+    "thirdPartyTag": "Third-party mod",
+    "installAction": "Download and switch on",
+    "installing": "Installing…",
+    "installFailed": "Not installed: {{reason}}",
+    "notListed": "The mod market’s catalog does not list this mod yet. Try again later, or open the mod market to look at other source mods.",
+    "marketTitle": "Find more in the mod market",
+    "marketBody": "Look at other source mods.",
+    "marketAction": "Open the mod market",
+    "close": "Got it",
+    "laterHint": "You can also install it later in Settings → Sources.",
+    "askAgainHint": "Close it now and you will be reminded at the next start.",
+    "closeWhileInstallingHint": "You can close this window: the install goes on in the background, and you will be told how it ends.",
+    "downloading": "Downloading the recommended mod for {{name}}…",
+    "installedToast": "The recommended mod for {{name}} is installed and switched on",
+    "installFailedToast": "The recommended mod for {{name}} was not installed: {{reason}}"
+  },
+  "qishuiRetired": {
+    "title": "Built-in Qishui Music has been removed",
+    "description": "The third-party library the Qishui Music source relies on was deleted by its author, and we can't maintain the source any more, so this version removes the built-in Qishui Music source. Qishui songs in your playlists, queue and scratchpad are kept. What next:",
+    "keepTitle": "Keep the old Qishui (no longer maintained)",
+    "keepBody": "Install the officially signed archived Qishui from the mod market; it keeps the Qishui sign-in saved on this computer. The archived version fixes the recent problem where no song would play. This is its last update: if Qishui changes its service again and it breaks, it won't be fixed.",
+    "keepAction": "Install and turn on",
+    "keepInstalling": "Installing from the mod market…",
+    "keepFailed": "The archived version was not installed: {{reason}}. The Qishui sign-in on this computer is kept for now; you will be asked again next time Folia starts.",
+    "smtcTitle": "Install the SMTC Bridge mod",
+    "smtcBody": "A community mod, Windows only. Keep playing in the official Qishui Music app; Folia reads what's playing from the system media session and follows along with lyrics in Stage Mode.",
+    "smtcAction": "View in the mod market",
+    "awesomeTitle": "Find a source mod in Awesome-Folia",
+    "awesomeBody": "The Awesome-Folia section of the mod market lists source mods maintained by third-party authors. Have a look around.",
+    "awesomeAction": "Open Awesome-Folia",
+    "signedOutHint": "If you don't keep the old version, the Qishui sign-in on this computer is cleared.",
+    "close": "Got it"
+  },
+  "localLibrarySettings": {
+    "folderReadDenied": "No permission to read \"{{folder}}\"",
+    "folderMatch": {
+      "filled": "Filled in",
+      "nothingToFill": "Nothing to fill: the file has it all",
+      "nothingNew": "Found, but nothing to fill in",
+      "notFound": "Not found",
+      "failed": "Failed",
+      "coverFailed": "cover download failed",
+      "skipped": "Skipped, nothing filled this time",
+      "passedOver": "Skipped: instrumental, matched by hand or set not to auto-match",
+      "notReady": "The file tags are not read yet; try again later",
+      "switchesOff": "The online fill switches for title, artists, album and cover are all off, so nothing is matched.",
+      "noSource": "No source can match local songs right now, so nothing is matched.",
+      "openSettings": "Open local library settings"
+    }
+  },
   "librarySuiteOnboarding": {
     "title": "How should your library look?",
     "description": "The home screen, playlists, albums and artist pages are all browsed in the interface you pick here. Both do the same things; they just browse differently.",
@@ -5835,81 +6163,6 @@ export default {
       "subtitle": "Enjoy your music journey with Folia."
     }
   },
-  "soloist": {
-    "method": {
-      "standard": "Standard",
-      "standardNote": "Sign in to Spotify in the browser; Folia plays the songs itself. The equalizer, Automix and the effects that move with the music all work.",
-      "soloist": "Soloist",
-      "soloistNote": "Sign in to Spotify in the browser; Spotify's own Soloist program plays the songs. For accounts that get no audio key. Soloist is downloaded separately, and its API key is made with a Premium account."
-    },
-    "setup": {
-      "title": "Spotify Soloist setup",
-      "note": "Soloist is Spotify's own player, a program on this computer that sends its sound to the system output itself; Folia steers it and follows its position for the lyrics. Folia's equalizer, Automix and the effects that move with the music do not reach its sound.",
-      "titleStandard": "How Spotify plays",
-      "noteStandard": "Folia plays Spotify's songs itself now. If this account gets no audio key and songs fail with \"cannot play here\", you can switch to Spotify's own Soloist."
-    },
-    "noKey": {
-      "title": "This account gets no audio key from Spotify",
-      "note": "Spotify gives this account no audio key, so Folia's own way cannot play its songs (common for accounts made since late 2024). You can play through Spotify's own Soloist instead: download the Soloist program, make an API key with a Premium account, and pick the device once in a Spotify app. Playlists, lyrics and search are not affected."
-    },
-    "step": {
-      "program": "Soloist program",
-      "key": "API key",
-      "pair": "Pair the device",
-      "modeStandard": "Plays: standard",
-      "modeSoloist": "Plays: Soloist"
-    },
-    "mode": {
-      "standardNote": "Folia plays Spotify's songs itself.",
-      "soloistNote": "Soloist plays Spotify's songs.",
-      "noKeyNote": "Folia's own way cannot play this account's songs."
-    },
-    "program": {
-      "todo": "Download Soloist for this computer from Spotify's page, unpack it and pick the soloist program inside (soloist.exe on Windows). Folia does not include it.",
-      "valid": "Version {{version}}, runs until {{expires}} ({{days}} days left).",
-      "expiring": "Version {{version}} stops running in {{days}} days ({{expires}}). Each build runs for 90 days: download the new one, unpack it and pick it again.",
-      "unknown": "Version {{version}}. This build's date cannot be read, so when it stops running is not known. Each build runs for 90 days; then Soloist refuses to start.",
-      "clock": "This build is dated later than this computer's clock: the clock may be wrong, and the days left cannot be counted.",
-      "expired": "This build expired ({{expires}}) and Soloist will not start. Download the new one, unpack it and pick it again.",
-      "missing": "The program picked before is not there any more; it may have been moved or deleted. Pick it again.",
-      "invalid": "The file picked is not a Soloist program that runs. Pick another."
-    },
-    "key": {
-      "label": "Soloist API key",
-      "todo": "Open Spotify's developer dashboard with a Premium account, make a Soloist API key and enter it below. It is kept on this computer, sealed with the system keychain. Soloist takes the key only on its command line, so other users of this computer can see it in the process list while it runs.",
-      "saved": "The key is saved, sealed. Soloist takes the key only on its command line, so other users of this computer can see it in the process list while it runs.",
-      "locked": "The system keychain cannot be opened now, so the saved key cannot be read. Unlock it, then press Reconnect.",
-      "noKeychain": "This computer has no system keychain to seal the key with (basic_text on Linux, for one), so the key is not saved.",
-      "unreadable": "The saved key cannot be read (another system account or keychain, perhaps). Enter it again."
-    },
-    "pair": {
-      "done": "Paired: ready to play.",
-      "waiting": "Do the two steps above first.",
-      "todo": "In a Spotify app on the same network (phone or computer), open the device list and pick \"Folia\". Once is enough: it signs in by itself afterwards.",
-      "starting": "Soloist has not started yet.",
-      "startFailed": "Soloist did not start. Check the program and the key, then press Reconnect."
-    },
-    "action": {
-      "useStandard": "Play the standard way",
-      "useSoloist": "Play through Soloist",
-      "pick": "Pick the downloaded program",
-      "pickAgain": "Pick again",
-      "download": "Official downloads",
-      "keyPage": "Open the developer dashboard",
-      "saveKey": "Save the key",
-      "reconnect": "Reconnect"
-    },
-    "message": {
-      "picked": "Program picked.",
-      "pickedExpired": "That build has expired and was not used. Download the new one.",
-      "pickedInvalid": "That file is not a Soloist program that runs and was not used.",
-      "keySaved": "Key saved.",
-      "keychain": "The system keychain is not available; the key was not saved.",
-      "keyShape": "That is not a key: it should be one run of characters without spaces.",
-      "startFailed": "Soloist did not start.",
-      "failed": "That did not work; the runtime log says why."
-    }
-  },
   "remote": {
     "backgroundDefault": "Default Background",
     "backgroundCover": "Cover Colors",
@@ -5943,6 +6196,19 @@ export default {
     "stopAndSave": "Stop & Save",
     "cancel": "Cancel",
     "startRecording": "Start Recording",
+    "startRendering": "Export Transparent",
+    "rowFormat": "Format",
+    "rowBackground": "Background",
+    "exportOpaque": "Opaque",
+    "exportTransparent": "Transparent",
+    "opaqueNote": "Records the window, with sound",
+    "tools": "Tools",
+    "formatProres": "ProRes",
+    "formatVp9": "VP9",
+    "formatQtrle": "Animation",
+    "rendering": "Rendering",
+    "alphaNeedsFfmpeg": "Transparent needs ffmpeg",
+    "alphaNeedsFfmpegHint": "Transparent export needs a full ffmpeg installed on this computer. Choose one in Settings → Remote Control → Transparent video export.",
     "saved": "Saved",
     "error": "Error",
     "saving": "Saving...",
@@ -6462,7 +6728,7 @@ export default {
       },
       "lyricsAnimation": {
         "panel": "Settings \u00b7 Lyric animation",
-        "entry": "Lyric animation style",
+        "entry": "Lyric style & background",
       },
       "themeSettings": {
         "panel": "Settings · Theme",
@@ -6736,7 +7002,7 @@ export default {
       "localFolderActionsDelete": "The red one deletes things",
       "localMetadataMatchReveal": "A pencil behind three conditions",
       "localTrackSortingFields": "Only local folders can be sorted",
-      "localGridControlsSources": "Folders, albums, artists and local playlists",
+      "localGridControlsSources": "Folders, albums and artists",
       "localGridControlsMaintenance": "Importing and refreshing the local library",
       "onlineCollectionActionsCommon": "Actions shared by online collections",
       "onlineCollectionActionsProvider": "Actions depend on the current source",
@@ -6824,10 +7090,10 @@ export default {
         "collectionAbout": "Under the big title is this level’s description: the playlist blurb or album notes. On artist pages it holds the photo, name and bio, set like the author note on a book flap. Long text is clipped; click it to expand.",
         "collectionActions": "Play all, add to queue, and the star at the end of the row to favourite it (only where the collection can be favourited). On artist pages these two act on the top songs.",
         "collectionList": "“List” widens the strip into a song list, and the breadcrumbs gain a “List” level. Hover a row and every copy of that song on the wall lights up; click to go to it, double-click to play. Back closes the list first.",
-        "homeTabs": "On the home page the info strip is a narrow gap: “Library” and the fold button at the top, then the tabs written vertically: Playlists, Radio, Albums, Local, Navidrome.",
+        "homeTabs": "On the home page the info strip is a narrow gap: “Library” and the fold button at the top, then the first-level tabs written vertically: Folia, the current online source, Local, Navidrome. The online one carries the current source's name; switch sources from the account.",
         "homeFlip": "Switching tabs flips the whole strip once, and the whole wall changes to that tab. On the keyboard, F6 / Shift + F6 cycle through the tabs.",
-        "homeSections": "Local and Navidrome get an extra column of sections (folders, albums, artists, playlists…). Only the selected one spells out its name; the rest are icons, hover for the full name. Switching changes the wall without opening a new level.",
-        "homeShortcuts": "The small vertical words below are shortcuts: Liked Songs, Personal FM, All Media… Clicking one is the same as clicking its card on the wall; Personal FM starts playing straight away. When space runs out they move into “⋯”.",
+        "homeSections": "Each group gets a column of second-level tabs below: playlists, radio, explore and albums for the online source; folders, albums, artists, playlists… for Local and Navidrome. Only the selected one spells out its name; the rest are icons, hover for the full name.",
+        "homeShortcuts": "The small vertical words below are shortcuts: Liked Songs, Personal FM, All Songs… Clicking one is the same as clicking its card on the wall; Personal FM starts playing straight away. When space runs out they move into “⋯”.",
         "dockAccount": "Right above the tool grid is the account entry: your avatar and name when signed in, “Connect a streaming service” when not. Press it to open the sign-in window, where you switch platforms, sign in and sign out.",
         "dockTools": "The bottom four: search online platforms, settings, the queue collage (into Lattice), and “⋯”.",
         "dockMenu": "Everything else lives in “⋯”: this tab’s items first (filter this page, directory, manage hidden, import…), then after a divider the places to go, like “Back to the player”.",
@@ -6843,7 +7109,7 @@ export default {
         "noMode": "Folia has no traditional shuffle mode, and the loop button never switches to one. To listen in random order, shuffle the current queue.",
         "once": "Shuffling is a single action: the current queue is reordered in place and plays in the new order. Shuffle again for a different order.",
         "command": "The quickest way is a command: with the command window closed and no text field focused, press the colon key to open execute mode, then press r. You can also search “Shuffle queue” in the command window.",
-        "slot": "If you use it often, choose “Shuffle queue” under “Progress bar buttons” in Settings · Player page to get a shuffle button on the control bar.",
+        "slot": "If you use it often, drag “Shuffle queue” onto a button or onto the button island under “Progress bar buttons” in Settings · Player page, and the control bar gets a shuffle button.",
         "panel": "In the right-side panel's queue tab, the rightmost button at the top also shuffles the queue.",
         "pinSlot": "In Settings · Shortcuts, put “Shuffle queue” in any slot under “Pinned commands”.",
         "pinRow": "It then stays at the bottom of the command window, one click away whenever the window is open."
@@ -6963,7 +7229,7 @@ export default {
         "gridNavigation": "Move across cards with scrolling, swiping, or arrow keys, then select the focused card to open it.",
         "gridSearch": "Start typing while a grid is active to filter what is on this page. Escape closes the filter.",
         "gridHelp": "The gear opens Help. When an update is available, its badge appears here too. Help still contains release notes and the Help-page Ponder entry.",
-        "gridTabs": "The center tabs switch playlists, radio, albums, local music, Navidrome, and Stage. Lattice appears only when a play queue exists.",
+        "gridTabs": "The center row holds the first-level tabs: Folia, the current online source, local music, Navidrome, and Stage; the online source's playlists, radio, explore and albums sit in the small capsule below. The online tab carries the current source's name; switch sources from the account. Lattice appears only when a play queue exists.",
         "gridSearchBox": "The field on the right searches songs in the current source. Enter opens the search workspace; it does not filter the collection posters below.",
         "gridTabResult": "Changing tabs replaces the 3D rail with that source's collections and remembers the last focused position for each source.",
         "gridSourceActions": "These controls appear only when the source needs them: local import and refresh actions, playlist-file import, or a server-library reload.",
@@ -7099,9 +7365,9 @@ export default {
         "sourceTab": "Only songs from a local folder, Navidrome or an online source have this tab, and it is labelled Folder, Navidrome or Lyrics accordingly; without source information there are just four tabs.",
         "sourceInfo": "At the bottom is where the song comes from: the file name, size and bitrate for a local song, the Song ID for Navidrome; an online song has no such block.",
         "sourceGain": "Audio Gain is ReplayGain: off, track or album. The small line under the name shows the track and album gain the song carries; without tags it says “No ReplayGain detected”.",
-        "sourceLyrics": "The right end of the Lyrics row lists the lyrics this song has; click a segment to switch. With only one, the row just shows its name.",
+        "sourceLyrics": "The right end of the Lyrics row lists the lyrics this song has; click a segment to switch, and where the one in use came from is written under “Lyrics”. With only one, the right end says where it came from, such as a lyric file, embedded in the file, or auto-matched.",
         "sourceOffset": "“Timeline Offset” steps by 250ms, or takes a typed number; positive values make lyrics appear later. It is temporary for this playback only — for a lasting change there is a global offset in settings, and the two add up.",
-        "sourceLyricsFile": "“Import / export lyrics” puts both jobs in one window: open it, then choose. “Match Online” to its left opens the window for matching lyrics.",
+        "sourceLyricsFile": "“Import / export lyrics” puts both jobs in one window: open it, then choose. “Match lyrics” to its left opens the window for matching lyrics.",
         "sourceExportFormats": "The top of the window imports: lrc, vtt, ttml, qrc, yrc, krc, txt and the .fia files Folia exports. Navidrome songs cannot import, so their window only exports. The two tiles below save this song: .fia keeps word timing, translations, background vocals and your saved segmentation and imports straight back; .lrc is enhanced LRC that other players read, but those Folia-only details are dropped.",
         "sourceExportBatch": "The bottom row is the batch export: it opens the export page in the command palette and saves every lyric cached on this device at once. The Lyrics row under Cache Details in Settings · Storage & backup has the same entry.",
         "coverTab": "The Cover tab is the song itself: the large cover, the title, artists and album under it, then a row of actions. There is nothing else on this tab.",
@@ -7184,9 +7450,9 @@ export default {
         "confirm": "So it asks first, and it asks in two different ways: removing a root folder and removing a subfolder under it do not reach the same distance, and the confirmation spells out which one you are about to do. Worth a read before you press."
       },
       "localGridControls": {
-        "sources": "This row switches the local library between folders, albums, artists and your local playlists. It changes what the Grid3D rail contains; it does not switch to an online provider.",
-        "foldersAndPlaylists": "Folders preserve the imported directory structure. Local playlists are stored by Folia and are separate from online and Navidrome playlists.",
-        "imports": "Import folder adds music from a directory. Import playlist reads an M3U or M3U8 file and creates a local playlist from tracks Folia can resolve.",
+        "sources": "This row switches the local library between folders, albums and artists. It changes what the Grid3D rail contains; it does not switch to an online provider.",
+        "foldersAndPlaylists": "Folders preserve the imported directory structure. Playlists are not here: they live on the Folia tab of the home page, where local songs and songs from any source can share one playlist.",
+        "imports": "Import folder adds music from a directory. Importing an M3U or M3U8 playlist is on the Folia tab of the home page.",
         "refresh": "Refresh rescans imported roots for added, changed and missing files. It does not create another copy of the library."
       },
       "onlineCollectionActions": {
@@ -7195,10 +7461,10 @@ export default {
         "destructive": "A delete or remove button appears only when that source exposes the operation and the collection can be changed. Its effect is on the remote or server collection, not on local audio files."
       },
       "localGridMap": {
-        "page": "This is the local-library GridMap. It lays the current folders, albums, artists, or local playlists into one honeycomb instead of the single Grid3D rail.",
+        "page": "This is the local-library GridMap. It lays the current folders, albums, or artists into one honeycomb instead of the single Grid3D rail.",
         "cards": "Drag or scroll to move across the map. Clicking a card returns to Grid3D with that collection focused; activating it opens the collection itself.",
-        "openPanel": "Folder, album, and artist maps can open batch selection from the title: folders show a directory tree, while albums and artists show a flat list. A local-playlist map is browse-only.",
-        "batchActions": "The panel resolves selected collections into tracks. You can play them, add them to the queue, create a local playlist, and—on the folder map—remove selected library records.",
+        "openPanel": "The map can open batch selection from the title: folders show a directory tree, while albums and artists show a flat list.",
+        "batchActions": "The panel resolves selected collections into tracks. You can play them, add them to the queue, create a Folia playlist, and—on the folder map—remove selected library records.",
         "filter": "{{mod}} + F or typing filters the map. Batch selection and the folder tree follow the filtered cards, so actions affect the visible selection.",
         "back": "Back closes GridMap and returns to the local Grid3D category and focus you came from."
       },
@@ -7241,7 +7507,7 @@ export default {
         "playingFrom": "When the queue was started from a playlist or an album, a button with its name appears here: click it to go back to that page and find this song there. Once the queue holds other songs it is gone."
       },
       "lyricsAnimation": {
-        "where": "The first row of Settings · Appearance, “Lyrics Animation Adjust”, is where the lyric style is changed; its right end shows the one in use.",
+        "where": "The first row of Settings · Appearance, “Lyric Style & Background”, is where the lyric style is changed; its right end shows the one in use.",
         "playground": "It opens the Lyrics Style window. The large block on the left is a live preview of exactly what the player page will render; the narrow column on the right is the settings.",
         "playgroundSections": "The style is picked on the shelf under the preview. The right column has five pages: Lyrics, Background, Common, Subtitle, Global; the Lyrics page holds the settings of the style you picked.",
       },
@@ -7275,7 +7541,7 @@ export default {
         "switch": "Several platforms can be signed in at once. When the chosen one is not the one in use, a switch button appears and makes it the platform in use; the pill at the bottom right follows. Switching leaves the queue alone, so songs from several platforms can sit in it together."
       },
       "lyricMatch": {
-        "where": "“Match Online” on the panel’s source tab opens this window. Under the title it says which song the lyrics are for.",
+        "where": "“Match lyrics” on the panel’s source tab opens this window. Under the title it says which song the lyrics are for.",
         "sources": "This row is the lyric sources. Click another one to look for the song there.",
         "search": "The window has already searched once. If the results are wrong, change the words here and search again.",
         "results": "Each row is one song that was found: title, artists and album. The percentage beside the title is how closely it matches this song.",
@@ -7290,11 +7556,13 @@ export default {
         "notQueue": "Adding to the scratchpad leaves the play queue alone; what is playing keeps playing. A small, faint mark rests on the upper left edge; move the pointer there and it opens into the paper tab, showing how many songs are inside. You can change the mark in Settings.",
         "otherWays": "For the song that is playing, press : for execute mode and then S. On a collection page, “Add all to scratchpad” takes the songs of that page at once, only the filtered ones when a filter is on: in Grid it is in the info panel, in Bravais under “⋯ More” in the info strip.",
         "open": "Click the handle, or press {{mod}} + J, to open the scratchpad; in execute mode it is J. Press it again to close it.",
+        "handleDrag": "Press and hold the handle (or press and drag up / down) to move it; release at the height you like and it is saved as the “Side tab height” setting, where it stays next time.",
         "groups": "Songs are grouped by source: one group per online platform, one for local files, one for Navidrome. Where each came from (which playlist, which search) is written after its artist.",
         "groupActions": "At the right of a group header: “Queue this group” and “Add this group to a playlist…”. A playlist takes songs from one source only; grouped by source, a whole group fits one playlist.",
         "rowActions": "Hover a row for: play it in the queue, add to queue, add to playlist, and take out of the scratchpad. A song stays after you queue it or save it to a playlist; take it out yourself when you are done with it.",
         "footer": "The row above the strips: add all to queue, replace the queue with the scratchpad, and clear. Clearing takes two clicks.",
         "history": "“Play history”, on a strip at the bottom, is the second page (click it and it rises to the top while the scratchpad drops to the bottom): songs played on this device in the last 7 days (online platforms, local files, Navidrome), by day, newest first, each one a small photo. Each row can be played in the queue, queued, added to the scratchpad or saved to a playlist.",
+        "tabCycle": "You can switch pages without clicking the tabs: with the scratchpad open, Tab goes to the next page and Shift + Tab to the previous one, round the four pages Scratchpad, Play history, Queue and Moments.",
         "expand": "The dark square at the right end of the band: “Expand to full page”.",
         "canvas": "Expanded to a full page, the whole sheet tilts: this page's band runs across the top, every song is a notebook card, still grouped by source, and each group header gains “Select this group”; the column on the right holds the jump list and the controls, and the other two pages fold into thin strips at the lower left. Esc first clears the selection, then goes back to the side panel.",
         "drag": "Drag cards to reorder them. A card moves only within its own group, and snaps to the nearest place when you let go. On a touch screen, press and hold a card until it lifts, then drag.",

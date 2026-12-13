@@ -47,6 +47,13 @@ export const isWindowsPlatform = typeof navigator !== 'undefined'
     && navigator.userAgent.toLowerCase().includes('windows')
 
 /**
+ * 打包 / Dev 的 Electron 桌面端（Windows、macOS、Linux）。renderer 里只有桌面应用才有
+ * `window.electron.platform`，用它而不是 UA 判断，浏览器里模拟设备时不会误判成 PC 应用。
+ */
+export const isDesktopApp = (): boolean => typeof window !== 'undefined'
+    && ['win32', 'darwin', 'linux'].includes(window.electron?.platform ?? '');
+
+/**
  * Whether this is an Apple device (macOS, iPhone, iPad, iPod). Detection is by user agent for the
  * same reason as the rest of this file: the renderer runs both in a browser and in Electron.
  */

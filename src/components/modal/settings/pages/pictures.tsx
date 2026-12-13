@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ImagePlus } from 'lucide-react';
 import { computeHexCardFrame } from '../../../../utils/hexCardFalloff';
-import type { LiquidGlassPresetId } from '../../../../shinoinject/liquidglass';
+import type { LiquidGlassPresetId } from '../../../../shinoinject/liquidGlassPresets';
 import type { ScratchpadHandleStyle } from '../../../../stores/useScratchpadSettingsStore';
 import type { DockedBarAppearance } from '../../../../stores/usePlayerChromeSettingsStore';
 import ScratchpadHandleRest from '../../../app/scratchpad/ScratchpadHandleRest';

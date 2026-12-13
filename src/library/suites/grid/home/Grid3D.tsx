@@ -1,16 +1,20 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, Loader2, X } from 'lucide-react';
+import { Search, Loader2, Cable, X, Clapperboard, Compass, Disc3, FolderOpen, Hash, Heart, LayoutGrid, ListMusic, Mic2, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { resolveSearchSource, useSearchNavigationStore } from '../../../../stores/useSearchNavigationStore';
 import { useShallow } from 'zustand/react/shallow';
-import { type SongResult, type LocalSong, type LocalPlaylist, type LocalLibraryGroup, type Theme, type StatusMessage } from '../../../../types';
+import { type SongResult, type LocalSong, type LocalLibraryGroup, type Theme, type StatusMessage } from '../../../../types';
+import type { FoliaPlaylistSummary } from '../../../../types/foliaPlaylist';
 import LocalGrid3DView from './LocalGrid3DView';
+import { HOME_SURFACE_HIDDEN_SCALE, HOME_SURFACE_TRANSITION, homeSurfaceLayerMotion } from './homeSurfaceMotion';
 import NavidromeGrid3DView from './NavidromeGrid3DView';
 import { useGrid3DTabKeys } from './useGrid3DTabKeys';
 import DesktopGrid3DSurface from './DesktopGrid3DSurface';
+import type { DesktopGrid3DAction } from './DesktopGrid3DSurface';
 import OnlineProviderAccountlessPanel from '../account/OnlineProviderAccountlessPanel';
 import HomeLoginPanel from '../../../../components/login/HomeLoginPanel';
+import SwitcherPill from '../../../../components/login/SwitcherPill';
 import ExploreSurface from '../../../../components/app/home/explore/ExploreSurface';
 import { createOnlineGridViewCollection } from '../../../../components/app/home/gridViewCollectionAdapters';
 import { welfareCollectionOfCard, welfareGroupCards } from '../../../app/welfareHome';
@@ -33,19 +37,55 @@ import { useLibraryHomeActions } from '../../../core/home/useLibraryHomeActions'
 import { useLibraryHomeDirectory } from '../../../core/home/useLibraryHomeDirectory';
 import { useLibraryHomeListRegistration, useLibraryHomeTabsRegistration } from '../../../core/home/useLibraryHomeSurfaceRegistration';
 import { useGridMapVisibilityStore } from './gridMapVisibilityStore';
+import HomeNoticePanel from './HomeNoticePanel';
+import FoliaGrid3DView from './FoliaGrid3DView';
+import { buildOnlineGridTabs } from './OnlineGridTabs';
+import { openSettings } from '../../../../stores/useSettingsModalStore';
 import { useIsBottomLayoutCompact } from '../../../../stores/useBottomDockStore';
-import { cycleIndex, isOnlineHomeTab } from '../../../core/home/homeSources';
+import { cycleIndex, homeGroupOfTab, isOnlineHomeTab, isVideoHomeTab } from '../../../core/home/homeSources';
+import { LOCAL_HOME_SECTIONS, localHomeSectionOfRow } from '../../../core/home/localHomeModel';
+import { FOLIA_HOME_SECTIONS, useFoliaHomeSectionStore } from '../../../core/home/foliaHomeSection';
 import HomeSearchHistory, { HomeSearchHistoryPopover } from './HomeSearchHistory';
 import { useUpdateIndicator } from '../../../../hooks/useUpdateIndicator';
 import { useReducedMotionFor } from '../../../../hooks/useReducedMotionFor';
+import { useMediaQuery } from '../../../../hooks/useMediaQuery';
 import { useGlass } from '@/shinoinject/useGlass';
 import { isChromiumRenderer } from '../../../../utils/platform';
 import { useHomeTabThumb } from './useHomeTabThumb';
 import { Grid3DNav } from './Grid3DNav';
+import OnlineVideoView from './OnlineVideoView';
+import VideoProviderDialog from './VideoProviderDialog';
+import { useOnlineVideoStore } from '../../../../stores/useOnlineVideoStore';
 
 // src/library/suites/grid/home/Grid3D.tsx
 // Glassmorphic interactive desktop home view replacing the legacy 3D carousel.
 // Supports cover sliding with auto-fading header controls and delegates GridView opening upward.
+
+// 在线视频的页头胶囊：四页固定，顺序与首页分组一致；标签文案与页签解析共用同一批 key。
+const VIDEO_HEADER_TABS = [
+    { key: 'videoRecommend', labelKey: 'home.videoRecommend' },
+    { key: 'videoExplore', labelKey: 'home.videoExplore' },
+    { key: 'videoCategory', labelKey: 'home.videoCategory' },
+    { key: 'videoFavorites', labelKey: 'home.videoFavorites' },
+] as const;
+
+// 页头胶囊的图标：只有高亮的那一项才显示（宽度 0 → 14 展开），所以未选中的页签看起来仍是一行字。
+// 在线组的小胶囊本来就把图标挂在 action 上（OnlineGridTabs 的 ONLINE_TAB_ICONS），这里只补另外三组。
+// 尺寸统一 13，与在线组一致；图标本身由外层 motion.span 裁切，展开时不会挤着文字跳。
+const HEADER_PILL_ICONS: Record<string, React.ReactNode> = {
+    // 在线视频四页
+    videoRecommend: <Sparkles size={13} />,
+    videoExplore: <Compass size={13} />,
+    videoCategory: <LayoutGrid size={13} />,
+    videoFavorites: <Heart size={13} />,
+    // 本地三个 section（与 LOCAL_HOME_SECTIONS 的 key 对齐）
+    folders: <FolderOpen size={13} />,
+    albums: <Disc3 size={13} />,
+    artists: <Mic2 size={13} />,
+    // Folia 两项（与 FOLIA_HOME_SECTIONS 的 key 对齐）
+    playlists: <ListMusic size={13} />,
+    tags: <Hash size={13} />,
+};
 
 // 摇杆边缘的色散滤镜 id：滤镜定义在本组件的 <svg> 里，用 backdrop-filter: url(#…) 引用。
 const DISPERSION_FILTER_ID = 'grid3d-dispersion';
@@ -54,9 +94,9 @@ const DISPERSION_FILTER_ID = 'grid3d-dispersion';
 // 页头那排页签胶囊照旧显示，作为对照；false 就只剩页头那排。
 const USE_GRID3D_NAV = { on: true }.on;
 
-// 页头那排页签胶囊（含它自己的摇杆与色散定义）的开关。导航已经改由 Grid3DNav 竖栏承担，
-// 这里关掉只留一份；整块 JSX 原样保留，改回 true 即可与竖栏并排对照。
-const USE_HEADER_PILL = { on: false }.on;
+// 页头那排胶囊（含它自己的摇杆与色散定义）现在复用为「当前一级组的二级页签」：
+// 在线音乐画歌单 / 推荐 / 探索 / 专辑，本地画文件夹 / 专辑 / 艺术家，Folia 画歌单 / 标签；一级组切换仍走左侧竖栏。
+const USE_HEADER_PILL = { on: true }.on;
 
 interface Grid3DProps {
     /** 在线账户 controller（宿主创建，见 LibraryHomeSurfaceProps）：登录按钮与右下角的切换器读它，换平台、登录、退出都在登录窗口里。 */
@@ -70,10 +110,10 @@ interface Grid3DProps {
     currentTrack?: SongResult | null;
     localSongs: LocalSong[];
     localLibraryCatalog: LibraryLocalCatalogSnapshot;
-    localPlaylists: LocalPlaylist[];
+    localPlaylists: FoliaPlaylistSummary[];
     onRefreshLocalSongs: () => Promise<void> | void;
     localMusicState: {
-        activeRow: 0 | 1 | 2 | 3;
+        activeRow: 0 | 1 | 2;
         selectedGroup: LocalLibraryGroup | null;
         detailStack: LocalLibraryGroup[];
         detailOriginView: 'home' | 'player' | null;
@@ -83,7 +123,7 @@ interface Grid3DProps {
         focusedPlaylistIndex: number;
     };
     setLocalMusicState: React.Dispatch<React.SetStateAction<{
-        activeRow: 0 | 1 | 2 | 3;
+        activeRow: 0 | 1 | 2;
         selectedGroup: LocalLibraryGroup | null;
         detailStack: LocalLibraryGroup[];
         detailOriginView: 'home' | 'player' | null;
@@ -117,20 +157,6 @@ interface Grid3DProps {
     /** 网格 suite 在 entry 里声明的首页动作（宿主经 registry 传入）：GridMap 的目录 surface 只发布声明 ∩ core 判定。 */
     declaredActions?: LibraryDeclaredActions;
 }
-
-// 一级页签切换：整块视图做「放大 / 消散」的接力，而不是左右滑动。
-// - 旧页：scale 1 → 1.1 同时淡出（消散）；
-// - 新页：scale 0.9 → 1（放大到原位），与旧页同时进行，两段共用同一条弹簧，像同一次镜头推进。
-// 隐身层（既非活动、也没在退场）停在 0.9 / 透明——下次被激活时就是从 0.9 长到 1，而不是从 1.1 缩回来。
-const HOME_SURFACE_HIDDEN_SCALE = 0.9;
-const HOME_SURFACE_EXIT_SCALE = 1.1;
-
-// 弹簧而不是定时曲线：中途换页签时目标值一变，动画从当前值接着走，天然可打断、不会跳帧。
-// 透明度单给一条短 tween——弹簧回弹时透明度跟着抖会显得脏。
-const HOME_SURFACE_TRANSITION = {
-    scale: { type: 'spring' as const, stiffness: 280, damping: 30, mass: 0.9 },
-    opacity: { duration: 0.26, ease: [0.22, 1, 0.36, 1] as const },
-};
 
 // 页签层内容包装：非活动层跳过重渲染（视图已常驻，父级的输入框、焦点等 state 变化不该再牵动它），
 // 活动层每次都重渲染以拿到最新 props。切换时 isActive 变化，比较器放行，自然重渲染。
@@ -209,10 +235,17 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         playlists,
         cloudPlaylist,
         navidromeEnabled,
+        folia: true,
         // 福利页签只在福利目录读得到时出现（assets/music 是闭源素材，这份构建里可能整个不在，见 services/welfareSongs）。
         includeWelfare: isWelfareCatalogAvailable(),
     });
-    const { tab: homeViewTab, setTab: setHomeViewTab, isOnlineTab, online, tabs: homeTabs } = homeSources;
+    const { tab: homeViewTab, setTab: setHomeViewTab, isOnlineTab, online, tabs: homeTabs, groups: homeGroups, noOnlineSources } = homeSources;
+    const onlineGroup = homeGroups.find(group => group.key === 'online');
+    const videoGroup = homeGroups.find(group => group.key === 'video');
+    // Folia 组的二级页签（歌单 / 标签）挪到页头胶囊后，选择状态由这里读：Folia 页自己也订阅同一份，
+    // 点页头那颗和以前点页内小胶囊等价。
+    const foliaHomeSection = useFoliaHomeSectionStore(state => state.section);
+    const setFoliaHomeSection = useFoliaHomeSectionStore(state => state.setSection);
     const activeProviderId = online.providerId;
     const activeProviderLabel = online.providerLabel;
     const activeUser = online.user;
@@ -224,6 +257,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     const shownTab = homeViewTab;
     const shownIsOnlineTab = isOnlineHomeTab(shownTab);
     const shownShowOnlineList = shownIsOnlineTab
+        && !noOnlineSources
         && shownTab !== 'explore'
         && activeAccountView !== 'accountless'
         && activeAccountView !== 'resolving'
@@ -241,6 +275,10 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     // 紧凑档（窗口窄于 960，progress-bar v3，见 useBottomLayoutTracking）：页头的搜索框收成一颗搜索钮、
     // 页签胶囊挪到整行中间。没挂档位追踪的页面（OBS 之类）一直是桌面档，页头照旧。
     const isCompact = useIsBottomLayoutCompact();
+    // Dev 模拟 PC 时 layout 是桌面档，视口却可以窄到 md 以下；搜索栏按视口自己收成圆钮，
+    // 不跟着 layout 一直摊开。768 以下与 Tailwind md 的反面一致（md 是 min-width: 768px）。
+    const isNarrowHeader = useMediaQuery('(max-width: 767.98px)');
+    const collapseSearch = isCompact || isNarrowHeader;
 
     const onlineList = useLibraryHomeOnline(homeResources, { ...homeSources, tab: shownTab });
     const homeActions = homeResources.actions;
@@ -266,28 +304,37 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     const [scanDetailsExpanded, setScanDetailsExpanded] = useState(false);
     // 点开搜索框时贴在它下面的历史：数据是 useSearchNavigationStore 的 searchHistory，由 submitSearch 记。
     const [isSearchHistoryOpen, setIsSearchHistoryOpen] = useState(false);
-    /** 紧凑档的搜索框是不是已经展开；桌面档一直是展开的，不看这个。 */
+    /** 搜索栏收成圆钮后是不是已经展开；桌面宽屏一直是展开的，不看这个。 */
     const [isCompactSearchOpen, setIsCompactSearchOpen] = useState(false);
+    /** 视频平台弹窗：只有在线视频页搜索栏左边那颗圆钮能打开。 */
+    const [isVideoProviderDialogOpen, setIsVideoProviderDialogOpen] = useState(false);
 
     const showUpdateIndicator = useUpdateIndicator();
 
-    // 回到桌面档就收起：下次再进紧凑档，页头从收起的搜索钮开始，不会留着一个空展开的输入框。
+    // 回到展开得下搜索栏的宽度就收起：下次再收成圆钮，页头从收起态开始，不会留着一个空展开的输入框。
     useEffect(() => {
-        if (!isCompact) setIsCompactSearchOpen(false);
-    }, [isCompact]);
+        if (!collapseSearch) setIsCompactSearchOpen(false);
+    }, [collapseSearch]);
 
     // 展开后把焦点直接交给输入框：点那一下就是来打字的，不用再点一次。
     // 等一帧再聚焦：那一帧起搜索层才开始从右边滑进来。preventScroll 是必须的——搜索层此刻还在
     // 页头右侧之外（translateX(100%)），浏览器默认会为了露出它把整个页面横向滚一段。
     useEffect(() => {
-        if (!isCompact || !isCompactSearchOpen) return;
+        if (!collapseSearch || !isCompactSearchOpen) return;
         const frame = requestAnimationFrame(() => searchInputRef.current?.focus({ preventScroll: true }));
         return () => cancelAnimationFrame(frame);
-    }, [isCompact, isCompactSearchOpen]);
+    }, [collapseSearch, isCompactSearchOpen]);
 
     // Reset focused index when switching tabs.
     useEffect(() => {
         setFocusedIndex(0);
+    }, [homeViewTab]);
+
+    // 离开在线视频就收掉视频自己的搜索结果，下次回来从干净的列表开始。
+    useEffect(() => {
+        if (isVideoHomeTab(homeViewTab)) return;
+        const video = useOnlineVideoStore.getState();
+        if (video.searchQuery) video.clearSearch();
     }, [homeViewTab]);
 
     // 点搜索框与历史面板以外的地方就把搜索层收回去（和点那颗 × 一样）。用 pointerdown 而不是 click：
@@ -295,7 +342,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     // 历史面板挂在 body 上（HomeSearchHistoryPopover），所以白名单按 data-home-search-layer 认：
     // 搜索钮、两档的搜索表单、历史面板自己都带这个标记；带漏了，点输入框就会被当成「点外面」而立刻收起。
     useEffect(() => {
-        if (!isCompact || !isCompactSearchOpen) return undefined;
+        if (!collapseSearch || !isCompactSearchOpen) return undefined;
         const handlePointerDown = (event: PointerEvent) => {
             const target = event.target;
             if (!(target instanceof Node)) return;
@@ -305,7 +352,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         };
         document.addEventListener('pointerdown', handlePointerDown, true);
         return () => document.removeEventListener('pointerdown', handlePointerDown, true);
-    }, [isCompact, isCompactSearchOpen]);
+    }, [collapseSearch, isCompactSearchOpen]);
 
     useEffect(() => {
         setFocusedIndex(0);
@@ -327,10 +374,11 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
 
     // 首页模型交给 core 的首页 surface 句柄：页签条，以及在线页签的列表（本地与 Navidrome 由各自的视图注册）。
     useLibraryHomeTabsRegistration({
-        getState: () => ({ active: homeViewTab, tabs: homeTabs }),
+        getState: () => ({ active: homeViewTab, tabs: homeTabs, groups: homeGroups }),
         setTab: tab => {
             const target = homeTabs.find(candidate => candidate.key === tab);
-            if (!target || target.disabledReason) return false;
+            // 不可用的页不让选，除非它是某个组的落点（在线组一页都不可用时仍要进得去，见 resolveHomeGroups）。
+            if (!target || (target.disabledReason && !homeGroups.some(group => group.target === tab))) return false;
             props.onNativeTabSelected?.();
             setHomeViewTab(tab);
             return true;
@@ -366,6 +414,14 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         setIsSearchHistoryOpen(false);
         if (!query) return;
 
+        // 在线视频的搜索走视频源（bilibili），结果就在四页上方那块信息流里显示，
+        // 不进全局搜索页——全局搜索是按「歌曲」组织的，装不下视频条目。
+        if (isVideoHomeTab(homeViewTab)) {
+            await useOnlineVideoStore.getState().search(query);
+            collapseCompactSearch();
+            return;
+        }
+
         const searchSource = isOnlineTab ? activeProviderId : resolveSearchSource(homeViewTab);
         const didSearch = await submitSearch({
             query,
@@ -395,7 +451,8 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     const navPillInactiveText = isDaylight ? 'text-black/60 hover:text-black' : 'text-white/60 hover:text-white';
     const activeTabBg = 'text-#fff';
 
-    const bottomPadding = currentTrack ? 'pb-28 md:pb-32' : '';
+    // 底部留白跟实际布局档走，不跟视口断点走：Dev 模拟 PC 时窄窗口也要用桌面档的 pb-32。
+    const bottomPadding = currentTrack ? (isCompact ? 'pb-28' : 'pb-32') : '';
 
     const focusActiveSlider = () => {
         requestAnimationFrame(() => {
@@ -405,7 +462,55 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         });
     };
 
-    // 白色摇杆：脱离 button 的独立元素，可拖动、拖动时放大、按所在页签激活；点击页签时自动吸附。
+    // 切页签的唯一入口：不可用的页不让选，除非它是某个组的落点（在线组一页都不可用时仍要进得去，
+    // 那一页说的正是为什么不可用、去哪里启用，见 resolveHomeGroups）。
+    const selectHomeTab = (tab: LibraryHomeTabKey) => {
+        const target = homeTabs.find(candidate => candidate.key === tab);
+        if (!target || (target.disabledReason && !homeGroups.some(group => group.target === tab))) return false;
+        setHomeViewTab(tab);
+        focusActiveSlider();
+        return true;
+    };
+    // 「设置 → 音源」只在桌面版有。
+    const openSourceSettings = window.electron ? () => openSettings('options', 'sources', null, 'sourceList') : undefined;
+    // 一个音源都没启用时没有二级页签可言（页都是空的），只留「去启用音源」那块提示。
+    const onlineTabs = noOnlineSources ? [] : buildOnlineGridTabs(onlineGroup, homeViewTab, selectHomeTab);
+
+    // 页头胶囊复用为「当前一级组的二级页签」：在线音乐画四页，本地画三个 section，Folia 画歌单 / 标签；
+    // 其它组没有二级页签，胶囊不出现。本地的标签与行号和 LocalGrid3DView 共用 core 定义，切的是同一份 activeRow；
+    // Folia 的两个页签与 FoliaGrid3DView 共用 core/home/foliaHomeSection 的 store。
+    const headerPillGroup = homeGroupOfTab(homeViewTab);
+    const headerPillTabs: DesktopGrid3DAction[] = headerPillGroup === 'online'
+        ? onlineTabs
+        : headerPillGroup === 'video'
+            ? VIDEO_HEADER_TABS.map(tab => ({
+                id: tab.key,
+                label: t(tab.labelKey),
+                icon: HEADER_PILL_ICONS[tab.key],
+                active: homeViewTab === tab.key,
+                onClick: () => selectHomeTab(tab.key),
+            }))
+            : headerPillGroup === 'local'
+                ? LOCAL_HOME_SECTIONS.map(section => ({
+                    id: section.key,
+                    label: t(section.labelKey) || (section.fallbackLabelKey ? t(section.fallbackLabelKey) : ''),
+                    icon: HEADER_PILL_ICONS[section.key],
+                    active: localHomeSectionOfRow(localMusicState.activeRow).key === section.key,
+                    onClick: () => setLocalMusicState(prev => ({ ...prev, activeRow: section.row })),
+                }))
+                : headerPillGroup === 'folia'
+                    ? FOLIA_HOME_SECTIONS.map(section => ({
+                        id: section.key,
+                        label: t(section.labelKey),
+                        icon: HEADER_PILL_ICONS[section.key],
+                        active: foliaHomeSection === section.key,
+                        onClick: () => setFoliaHomeSection(section.key),
+                    }))
+                    : [];
+    const headerPillActiveKey = headerPillTabs.find(tab => tab.active)?.id
+        ?? (headerPillTabs.length > 0 ? headerPillTabs[0].id : '');
+
+    // 白色摇杆：脱离 button 的独立元素，可拖动、拖动时宽高各放大 10px、按所在页签激活；点击页签时自动吸附。
     const pillTrackRef = useRef<HTMLDivElement>(null);
     const {
         thumbDragging,
@@ -414,20 +519,21 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         thumbBoxWidth,
         thumbBoxHeight,
         thumbHandlers,
+        trackWidth,
     } =
         useHomeTabThumb({
             trackRef: pillTrackRef,
-            items: homeTabs.map(tab => ({
-                key: tab.key,
-                disabled: Boolean(tab.disabledReason),
+            items: headerPillTabs.map(tab => ({
+                key: tab.id,
+                disabled: Boolean(tab.disabled),
             })),
-            activeKey: homeViewTab,
-            onActivate: setHomeViewTab,
+            activeKey: headerPillActiveKey,
+            onActivate: key => headerPillTabs.find(tab => tab.id === key)?.onClick(),
             onTapActive: focusActiveSlider,
         });
 
     // 摇杆里的霜面层（渐进模糊 + 色散）在按住拖动时淡出、松手淡回：
-    // 拖动中摇杆会放大一倍并跟手，那圈贴着圆角的磨砂边留着一圈就显脏，按下时让它退掉更干净。
+    // 拖动中摇杆会放大（宽高各 +10px）并跟手，那圈贴着圆角的磨砂边留着一圈就显脏，按下时让它退掉更干净。
     // 必须逐个元素写 opacity，不能套一层动 opacity 的父级——Chromium 在祖先做 opacity 动画时会把后代
     // 整段 backdrop-filter 丢掉（见本文件开头那条注释）；元素自己的 opacity 不影响它自己的 backdrop-filter。
     // 摇杆自身的流体玻璃（第一个 data-glass 子层）不在其中：那是拖动时唯一还在的质感。
@@ -441,8 +547,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     // Its host disables this native surface while the page is open, so subsequent Tab stays inside the page.
     const navigationTabs = [
         ...homeTabs.map(tab => ({ id: tab.key, enabled: !tab.disabledReason, select: () => {
-            setHomeViewTab(tab.key);
-            focusActiveSlider();
+            selectHomeTab(tab.key);
         } })),
         ...(props.extraTabs ?? []).map(tab => ({ ...tab, enabled: true })),
     ];
@@ -495,12 +600,8 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     const orderedLayerKeys = Array.from(new Set([...visitedTabs, ...exitingTabs, shownTab]))
         .filter(key => tabKeySet.has(key))
         .sort((a, b) => Number(a === shownTab) - Number(b === shownTab));
-    // 某层的动画状态：活动层停在原位，退场层放大消散，隐身层停在缩小位（下次激活就从这个尺寸长出来）。
-    const layerMotion = (isActive: boolean, isExiting: boolean) => {
-        if (isActive) return { scale: 1, opacity: 1 };
-        if (isExiting) return { scale: HOME_SURFACE_EXIT_SCALE, opacity: 0 };
-        return { scale: HOME_SURFACE_HIDDEN_SCALE, opacity: 0 };
-    };
+    // 某层的动画状态与一级/本地两级页签共用同一套接力缩放参数。
+    const layerMotion = homeSurfaceLayerMotion;
 
     // 单个页签层的内容：活动层用实时数据，非活动层用切走时的快照。活动层才可交互。
     const renderTabSurface = (key: LibraryHomeTabKey, isActive: boolean): React.ReactNode => {
@@ -509,29 +610,80 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
             : tabSnapshotRef.current.get(key) ?? { onlineList, directoryKey, hiddenScope };
         const { onlineList: list, directoryKey: dirKey, hiddenScope: scope } = snap;
         const interactive = isInteractive && isActive;
-        if (isOnlineHomeTab(key) && activeAccountView === 'accountless') {
+        // 二级页签已挪到页头胶囊；没有卡片列表的页这里只留内容本身，不再另画一只小胶囊。
+        const withOnlineTabsRow = (content: React.ReactNode) => content;
+        if (key === 'folia') {
+            // Folia 组：聚合歌单的卡片（不设二级页签）；新建、排序、导入、打开速记簿在右上角。
             return (
+                <div className="w-full h-full flex-1" data-testid="home-folia">
+                    <FoliaGrid3DView
+                        playlists={localPlaylists}
+                        localSongs={localSongs}
+                        focusedIndex={localMusicState.focusedPlaylistIndex}
+                        setFocusedIndex={(index) => setLocalMusicState(prev => ({ ...prev, focusedPlaylistIndex: index }))}
+                        homeActions={homeActions}
+                        directoryKey={dirKey}
+                        theme={theme}
+                        isDaylight={isDaylight}
+                        isInteractive={interactive}
+                        hasFloatingPlayer={Boolean(currentTrack)}
+                        onOpenGridView={onOpenGridView}
+                        declaredHomeActions={declaredActions}
+                    />
+                </div>
+            );
+        }
+        if (isVideoHomeTab(key)) {
+            // 在线视频：四页共用一块视图，二级页签由页头胶囊画。数据由 OnlineVideoView 从视频源读；
+            // 点开视频后走本地视频那条播放链，交给 folia 播放层（不弹窗）。
+            return (
+                <div className="w-full h-full flex-1" data-testid="home-online-video">
+                    <OnlineVideoView
+                        tab={key}
+                        isDaylight={isDaylight}
+                        isCompact={isCompact}
+                        theme={theme}
+                        onPlaySong={(song, queue) => onPlaySong(song, queue, false)}
+                    />
+                </div>
+            );
+        }
+        if (isOnlineHomeTab(key) && noOnlineSources) {
+            // 一个音源都没启用：页都是空的，只说清为什么、去哪里启用（二级页签只剩「去启用音源」那块提示）。
+            return withOnlineTabsRow(
+                <HomeNoticePanel
+                    testId="home-no-sources"
+                    icon={Cable}
+                    title={t('home.noSourcesTitle')}
+                    body={t('home.noSourcesBody')}
+                    isDaylight={isDaylight}
+                    action={openSourceSettings ? { label: t('home.noSourcesAction'), icon: Cable, run: openSourceSettings } : undefined}
+                />,
+            );
+        }
+        if (isOnlineHomeTab(key) && activeAccountView === 'accountless') {
+            return withOnlineTabsRow(
                 <OnlineProviderAccountlessPanel
                     providerLabel={activeProviderLabel}
                     isDaylight={isDaylight}
                     onSearch={() => searchInputRef.current?.focus()}
-                />
+                />,
             );
         }
         if (isOnlineHomeTab(key) && activeAccountView === 'resolving') {
-            return (
+            return withOnlineTabsRow(
                 <div className="flex flex-1 w-full items-center justify-center" aria-busy="true">
                     <Loader2 className="animate-spin opacity-30" size={28} />
-                </div>
+                </div>,
             );
         }
         if (isOnlineHomeTab(key) && activeAccountView === 'guest') {
             // One button: it opens the sign-in window, where the platform is chosen.
-            return <HomeLoginPanel account={account} />;
+            return withOnlineTabsRow(<HomeLoginPanel account={account} />);
         }
         if (key === 'explore') {
             if (!online.canUseExplore) return null;
-            return (
+            return withOnlineTabsRow(
                 <ExploreSurface
                     // Another platform or account starts from its own: how far a section was opened is not carried over.
                     key={`${activeProviderId}:${activeUser?.id ?? ''}`}
@@ -540,7 +692,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                     scope={`${activeUser?.id ?? ''}:${i18n.language}`}
                     onPlaySong={(song, queue) => onPlaySong(song, queue, false)}
                     onOpenCollection={collection => onOpenGridView?.(createOnlineGridViewCollection(collection, activeProviderId))}
-                />
+                />,
             );
         }
         if (isOnlineHomeTab(key)) {
@@ -570,7 +722,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                 <div className="w-full h-full flex-1">
                     <LocalGrid3DView
                         localSongs={localSongs}
-                        localPlaylists={localPlaylists}
                         localLibraryCatalog={localLibraryCatalog}
                         activeRow={localMusicState.activeRow}
                         setActiveRow={(row) => setLocalMusicState(prev => ({ ...prev, activeRow: row }))}
@@ -580,8 +731,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                         setFocusedAlbumIndex={(index) => setLocalMusicState(prev => ({ ...prev, focusedAlbumIndex: index }))}
                         focusedArtistIndex={localMusicState.focusedArtistIndex}
                         setFocusedArtistIndex={(index) => setLocalMusicState(prev => ({ ...prev, focusedArtistIndex: index }))}
-                        focusedPlaylistIndex={localMusicState.focusedPlaylistIndex}
-                        setFocusedPlaylistIndex={(index) => setLocalMusicState(prev => ({ ...prev, focusedPlaylistIndex: index }))}
                         homeActions={homeActions}
                         directoryTreesResource={homeResources.localDirectoryTrees}
                         directoryKey={dirKey}
@@ -667,22 +816,15 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         backgroundColor: isDaylight
             ? 'rgba(215,215,215,0.42)'
             : 'rgba(40, 40, 40, 0.42)',
-        borderTop: isDaylight
-            ? '1px solid #fff6'
-            : '1px solid #fff5',
-        borderBottom: isDaylight
-            ? '1px solid #fff6'
-            : '1px solid #fff5',
         outline: '1px solid rgba(35,35,35,0.3)',
         boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
         color: isDaylight ? '#000' : '#fff',
     };
-
     return (
         <div
             ref={gridRootRef}
             data-ponder-page-scope="grid-page"
-            className={`relative w-full h-full flex flex-col font-sans overflow-hidden ${mainBg} pointer-events-auto ${bottomPadding}`}
+            className={`relative w-full h-full flex flex-col font-sans overflow-hidden ${mainBg} pointer-events-auto ${bottomPadding} [@media(max-height:600px)]:hidden`}
         >
 
             {/* Main Header Container (fades out piece by piece while GridMap is open; see headerFadeStyle) */}
@@ -699,24 +841,15 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                 <div className="relative">
                     <div
                         className="transition-transform duration-300 ease-out"
-                        style={{ transform: isCompact && isCompactSearchOpen ? 'translateX(-100%)' : 'translateX(0)' }}
+                        style={{ transform: collapseSearch && isCompactSearchOpen ? 'translateX(-100%)' : 'translateX(0)' }}
                     >
-                        <div className="relative grid grid-cols-2 items-center w-full py-10 pl-[80px] pr-4 gap-y-0">
+                        <div className="relative grid grid-cols-2 items-center w-full py-10 pl-[80px] pr-4 gap-y-0 [@media(max-height:780px)]:pb-0">
                             {/* Left title and settings */}
-                            <div className="flex items-center justify-start order-1 md:order-none gap-[10px]">
-                                {/* 左侧高亮导航标题：显示浮层导航当前高亮那一项的名字。
-                            页头左边留了 pl-[80px]，正好落在浮层竖栏右边。 */}
-                                <div className="flex min-w-0 items-center" style={headerFadeStyle}>
-                                    <span
-                                        className="truncate text-base md:text-lg font-light tracking-wide"
-                                        style={{
-                                            color: 'var(--text-color)',
-                                            fontFamily: '"Microsoft YaHei Light", "Microsoft YaHei", "PingFang SC", sans-serif',
-                                        }}
-                                    >
-                                        {activeNavLabel}
-                                    </span>
-                                </div>
+                            {/* relative：紧凑档的页签胶囊是 absolute 定位（见下），垂直居中要相对「这一行内容」算，
+                                不能相对外面那层带 py-10 的容器——矮屏把 pb 收成 0 时容器中心会往上跑 20px，
+                                胶囊会跟着上移。锚到这一行后，行高由内容决定，与底部内边距无关。 */}
+                            <div className="relative flex items-center justify-start order-1 md:order-none gap-[10px]">
+
                                 {/* 队列拼贴那颗钮已挪到浮层导航（Grid3DNav）竖栏下面，页头这边不再重复一颗。 */}
                                 {scanProgress?.active && (
                                     <div
@@ -746,11 +879,20 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                         <AnimatePresence>
                                             {scanDetailsExpanded && (
                                                 <motion.div
+                                                    data-glass data-glass-light
                                                     initial={{ opacity: 0, y: -6 }}
                                                     animate={{ opacity: 1, y: 0 }}
                                                     exit={{ opacity: 0, y: -6 }}
-                                                    className={`absolute left-0 top-full mt-2 w-72 p-4 rounded-2xl border backdrop-blur-xl shadow-xl ${isDaylight ? 'bg-white/85 border-black/10 text-zinc-800' : 'bg-black/60 border-white/10 text-zinc-100'
+                                                    className={`absolute left-0 top-full mt-2 w-72 p-4 rounded-2xl border-none shadow-xl
                                                     }`}
+                                                    style={{
+                                                        backgroundColor: isDaylight
+                                                            ? 'rgba(215,215,215,0.42)'
+                                                            : 'rgba(40, 40, 40, 0.42)',
+                                                        outline: '1px solid rgba(35,35,35,0.3)',
+                                                        boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
+                                                        color: isDaylight ? '#000' : '#fff',
+                                                    }}
                                                 >
                                                     <div className="text-sm font-semibold truncate">
                                                         {t('options.scanningFolder', { folderName: scanProgress.folderName })}
@@ -777,16 +919,23 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                     </div>
                                 )}
                         
-                                {/* 页头那排页签胶囊已停用（USE_HEADER_PILL = false）：导航改由下方 Grid3DNav 竖栏承担。
-                            整块代码保留，把开关改回 true 就能和竖栏并排对照。 */}
-                                {USE_HEADER_PILL && (
-                                    <div
-                                        // 紧凑档里页签胶囊脱离左边那一组、居到整条页头中间（左右两组按钮仍各贴一边）：
-                                        // 按自身宽度居中，换页签、加页签时都不会偏。尺寸与桌面档一致（不做 scale-90 的缩小）。
+                                {/* 页头胶囊复用为当前一级组的二级页签（在线四页 / 本地三个 section）；
+                            一级组仍由左侧竖栏切换，两边不重复。没有二级页签的组整块不画。 */}
+                                {USE_HEADER_PILL && headerPillTabs.length > 0 && (
+                                    <motion.div
+                                        // 紧凑档里页签胶囊靠左、贴在竖栏那颗设置按钮的右边（设置钮 right=15+40=55px，
+                                        // 这里对齐页头 pl-[80px] 的内容起点），不再居中。仍是 absolute 脱离文档流，
+                                        // 免得被页头两列的宽度挤到右边的搜索钮上。尺寸与桌面档一致，不按视口断点缩小：
+                                        // Dev 模拟 PC 时窗口能窄到 md 以下，那时也必须是桌面档的原始尺寸。
+                                        // left-0：定位父级是本行内容盒（外层容器已 pl-[80px]），起点就是内容起点；
+                                        // top-1/2 也按行高算，矮屏收起 pb 时不会上移。
                                         className={`origin-center rounded-full ${isCompact
-                                            ? 'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'
-                                            : 'relative scale-90 md:scale-100 mt-[5px] ml-[10px] -inset-1'}`}
-                                        style={{ overflow: 'visible' }}
+                                            ? 'absolute left-0 top-1/2 -translate-y-1/2'
+                                            : 'relative mt-[5px] ml-[10px] -inset-1'}`}
+                                        // 容器宽度不跟着按钮集合瞬间跳变：改成读 useHomeTabThumb 测出的内容宽度
+                                        // 弹簧，大类切换（在线四页 / 本地三页 / Folia 两页）时平滑伸缩。轨道按钮
+                                        // 仍按自然宽度排布，玻璃背景（-inset-1）跟着容器一起变。
+                                        style={{ overflow: 'visible', width: trackWidth }}
                                     >
                                         {/* 玻璃底色单独做绝对定位层，与摇杆、页签同为兄弟层级：摇杆不再嵌在玻璃元素里，
                                 否则它自己的流体玻璃 backdrop 只能采到父级已经模糊过的背景，被削弱。 */}
@@ -797,8 +946,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                             className="absolute -inset-1 rounded-full"
                                             style={{
                                                 backgroundColor: isDaylight ? 'rgba(215,215,215,0.42)' : 'rgba(40, 40, 40, 0.42)',
-                                                borderTop: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
-                                                borderBottom: isDaylight ? '1px solid #fff6' : '1px solid #fff5',
                                                 outline: '1px solid rgba(35,35,35,0.3)',
                                                 boxShadow: '0px 8px 16px rgba(40,40,40,0.2)',
                                                 ...headerFadeStyle,
@@ -865,12 +1012,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                                 top: thumbBoxTop,
                                                 width: thumbBoxWidth,
                                                 height: thumbBoxHeight,
-                                                borderTop: isDaylight
-                                                    ? '1px solid #fff6'
-                                                    : '1px solid #fff5',
-                                                borderBottom: isDaylight
-                                                    ? '1px solid #fff6'
-                                                    : '1px solid #fff5',
                                                 pointerEvents: 'none',
                                                 // 按住摇杆（拖动中）时去掉底色，只留摇杆自身的流体玻璃；底色与阴影的进出
                                                 // 由上面的 transition 补间，松手复原时不再瞬间跳变。
@@ -887,9 +1028,9 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                                 data-glass-len="0.95"
                                                 data-glass-strength="10"
                                                 data-glass-blur="0"
-                                                data-glass-bend="80"
-                                                data-glass-gamma="15"
-                                                data-glass-sat="1.2"
+                                                data-glass-bend="8"
+                                                data-glass-gamma="10"
+                                                data-glass-sat="1.5"
                                                 className="rounded-full relative top-0 left-0"
                                                 style={{
                                                     width: '100%',
@@ -949,56 +1090,57 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                             ref={pillTrackRef}
                                             {...thumbHandlers}
                                             style={headerFadeStyle}
-                                            className="relative flex items-center gap-0 cursor-grab active:cursor-grabbing touch-none pointer-none"
+                                            // w-max 让轨道恒按内容自然宽度排布：容器宽度是弹簧值，动画期间若比内容窄，
+                                            // 没有 w-max 按钮会被 flex-shrink 压缩、measure 读到缩小值又驱动弹簧，形成坍缩循环。
+                                            className="relative flex w-max items-center gap-0 cursor-grab active:cursor-grabbing touch-none pointer-none"
                                         >
-                                            {homeTabs.map((tab) => {
-                                                const isActive = homeViewTab === tab.key;
+                                            {headerPillTabs.map(tab => {
+                                                const label = typeof tab.label === 'string' ? tab.label : '';
                                                 return (
-                                                    <span
-                                                        key={tab.key}
-                                                        title={tab.disabledReason || tab.label}
-                                                        className="inline-flex"
-                                                    >
+                                                    <span key={tab.id} title={tab.title || label} className="inline-flex">
                                                         <button
+                                                            type="button"
                                                             data-home-tab
-                                                            disabled={Boolean(tab.disabledReason)}
-                                                            aria-label={tab.disabledReason || tab.label}
+                                                            data-grid-view-tab={tab.id}
+                                                            aria-current={tab.active ? 'page' : undefined}
+                                                            aria-label={label || tab.title}
+                                                            disabled={tab.disabled}
                                                             onClick={() => {
-                                                                setHomeViewTab(tab.key);
+                                                                tab.onClick();
                                                                 focusActiveSlider();
                                                             }}
-                                                            className={`relative inline-flex items-center justify-center px-4 py-1.5 rounded-full font-medium transition-colors duration-300 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-35 ${isCompact ? 'text-sm' : 'text-xs md:text-sm'} ${isActive ? activeTabBg : navPillInactiveText}`}
+                                                            className={`relative inline-flex items-center justify-center px-4 py-1.5 rounded-full font-medium transition-colors duration-300 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-35 text-sm ${tab.active ? activeTabBg : navPillInactiveText}`}
                                                         >
-                                                            {/* 福利页签原来不写字、用 BLG 队标；队标随 0.7.29 的素材一起下掉后
-                                                    回到普通文字页签，和其它页签同一套排版（宽度自然跟着文字走）。 */}
+                                                            {/* 高亮项才显示图标：未选中时宽度收成 0（裁掉），选中时展开并把文字往右推一点。
+                                                                宽度变化会让按钮变宽，useHomeTabThumb 的 ResizeObserver 随即重测，白摇杆跟着一起滑过去，
+                                                                所以图标是「从选中的那一格长出来」，而不是先出现再让摇杆追。 */}
+                                                            {tab.icon && (
+                                                                <motion.span
+                                                                    aria-hidden="true"
+                                                                    className="relative z-20 inline-flex shrink-0 items-center justify-center overflow-hidden"
+                                                                    initial={false}
+                                                                    animate={tab.active
+                                                                        ? { width: 14, marginRight: 5, opacity: 1 }
+                                                                        : { width: 0, marginRight: 0, opacity: 0 }}
+                                                                    transition={reduceMotion
+                                                                        ? { duration: 0 }
+                                                                        : {
+                                                                            width: { type: 'spring', stiffness: 420, damping: 34, mass: 0.7 },
+                                                                            marginRight: { type: 'spring', stiffness: 420, damping: 34, mass: 0.7 },
+                                                                            opacity: { duration: 0.18, ease: 'easeOut' },
+                                                                        }}
+                                                                >
+                                                                    {tab.icon}
+                                                                </motion.span>
+                                                            )}
                                                             <span className="relative z-20">{tab.label}</span>
                                                         </button>
                                                     </span>
                                                 );
                                             })}
-                                            {props.extraTabs?.map(tab => (
-                                                <button key={tab.id} type="button" onClick={tab.select}
-                                                    className={`relative inline-flex items-center justify-center px-4 py-1.5 rounded-full font-medium whitespace-nowrap ${isCompact ? 'text-sm' : 'text-xs md:text-sm'} ${navPillInactiveText}`}>
-                                                    {tab.label}
-                                                </button>
-                                            ))}
-                                            {stageEnabled && (
-                                                <button
-                                                    onClick={() => onOpenStagePlayer?.()}
-                                                    data-stage-active={stageIsActive ? 'true' : 'false'}
-                                                    className={`relative inline-flex items-center justify-center px-4 py-1.5 rounded-full font-medium transition-colors duration-300 whitespace-nowrap ${isCompact ? 'text-sm' : 'text-xs md:text-sm'} ${navPillInactiveText}`}
-                                                >
-                                                    <span className="relative z-10">{t('home.stage')}</span>
-                                                </button>
-                                            )}
-                                            {/* 播放队列的海报视图和 Stage 一样属于「去哪儿」，所以它在这一排，
-                                    而不是标题旁的工具图标。没有在播歌曲时队列也是空的，直接不出现。
-                                    平时只占一个图标的宽度，指针悬停或键盘聚焦时才展开文字——这一排
-                                    已经有五个内容 tab，多一个常驻文字就把胶囊撑得太长。点击始终直达。
-                                    在「探索」页签上它打开的是同一面墙，铺的是探索页的条目（探索拼贴）：
-                                    探索页有条目可铺时出现，不看有没有在播歌曲。 */}
+                                            {/* 模组扩展页签与舞台入口只留在左侧竖栏；这一排只放当前组的二级页签。 */}
                                         </div>
-                                    </div>
+                                    </motion.div>
                                 )}
                             </div>
 
@@ -1009,11 +1151,33 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                     >
                     </div> */}
 
-                            {/* Right Search Bar（左边紧挨着平台切换与返回歌词画报两颗圆钮） */}
+                            {/* Right Search Bar（左边紧挨着切换在线媒体库那颗圆钮） */}
                             <div className="flex items-center justify-end gap-3 order-2 md:order-none">
-                                {/* 平台切换那颗圆钮已挪到浮层导航竖栏下面（Grid3DNav），页头不再放第二颗。 */}
-                                {isCompact ? (
-                                // 紧凑档收着的时候这里只有一颗圆钮：点开之后整条页头交给搜索层（见下面），
+                                {/* 切换在线媒体库：只在「在线音乐」页签时露出来，紧挨搜索栏左边。
+                                    其它页签（Folia / 本地 / Navidrome）没有在线平台可切，就不占这一格。 */}
+                                {isOnlineHomeTab(homeViewTab) && (
+                                    <SwitcherPill variant="header" account={account} surfaceStyle={headerFadeStyle} />
+                                )}
+                                {/* 在线视频：同一位置放视频平台入口，打开的是视频平台弹窗（当前只有 bilibili 占位）。 */}
+                                {isVideoHomeTab(homeViewTab) && (
+                                    <button
+                                        type="button"
+                                        data-glass
+                                        data-glass-jelly
+                                        data-glass-light
+                                        data-glass-bend="5"
+                                        data-testid="home-video-provider-switch"
+                                        onClick={() => setIsVideoProviderDialogOpen(true)}
+                                        title={t('home.videoSwitchPlatform')}
+                                        aria-label={t('home.videoSwitchPlatform')}
+                                        className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full"
+                                        style={{ ...headerGlassStyle, ...headerFadeStyle }}
+                                    >
+                                        <Clapperboard className="h-4 w-4 opacity-60" />
+                                    </button>
+                                )}
+                                {collapseSearch ? (
+                                // 收成圆钮的时候这里只有一颗搜索钮：点开之后整条页头交给搜索层（见下面），
                                 // 页头这一排按钮一起向左滑出去。
                                     <button
                                         type="button"
@@ -1027,6 +1191,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                         data-glass
                                         data-glass-jelly
                                         data-glass-light
+                                        data-glass-bend="5"
                                         className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full"
                                         style={{ ...headerGlassStyle, ...headerFadeStyle }}
                                     >
@@ -1064,7 +1229,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                         <input
                                             ref={searchInputRef}
                                             type="text"
-                                            placeholder={homeViewTab === 'local' ? t('home.searchLocal') : homeViewTab === 'navidrome' ? t('home.searchNavidrome') : t('home.searchDatabase')}
+                                            placeholder={isVideoHomeTab(homeViewTab) ? t('home.searchVideo') : homeViewTab === 'local' ? t('home.searchLocal') : homeViewTab === 'navidrome' ? t('home.searchNavidrome') : t('home.searchDatabase')}
                                             value={searchQuery}
                                             onChange={e => setSearchQuery(e.target.value)}
                                             onFocus={() => setIsSearchHistoryOpen(true)}
@@ -1103,9 +1268,9 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                         </div>
                     </div>
 
-                    {/* 紧凑档展开的搜索：从右边滑进来占满整条页头（左右 padding 与页头一致，所以贴齐两侧）。
+                    {/* 收成圆钮后展开的搜索：从右边滑进来占满整条页头（左右 padding 与页头一致，所以贴齐两侧）。
                     收起时滑回右边、同时断掉指针与焦点；输入框里的字留着，下次展开接着改。 */}
-                    {isCompact && (
+                    {collapseSearch && (
                         <div
                             className="absolute inset-0 flex items-center px-4 transition-transform duration-300 ease-out"
                             style={{
@@ -1138,7 +1303,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                 <input
                                     ref={searchInputRef}
                                     type="text"
-                                    placeholder={homeViewTab === 'local' ? t('home.searchLocal') : homeViewTab === 'navidrome' ? t('home.searchNavidrome') : t('home.searchDatabase')}
+                                    placeholder={isVideoHomeTab(homeViewTab) ? t('home.searchVideo') : homeViewTab === 'local' ? t('home.searchLocal') : homeViewTab === 'navidrome' ? t('home.searchNavidrome') : t('home.searchDatabase')}
                                     value={searchQuery}
                                     onChange={e => setSearchQuery(e.target.value)}
                                     onKeyDown={e => {
@@ -1237,10 +1402,10 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                 })}
             </div>
 
-            {/* 窄屏原本在这里挂一颗浮层版的平台切换，现在已经统一挪进页头（见上面的搜索栏那一行），
-                所以不再保留第二颗。返回歌词画报的箭头在播放条上，这里从来没有它。 */}
+            {/* 平台切换统一挂在页头搜索栏左边（只在线音乐页签显示），这里不再放第二颗。
+                返回歌词画报的箭头在播放条上，这里从来没有它。 */}
 
-            {/* 浮层导航：两档都用左侧竖栏，挂在页头设置按钮下面 10px（位置由组件自己量）。
+            {/* 浮层导航：两档都用左侧竖栏，顶部第一颗是设置（位置由组件自己量）。
                 页头那排胶囊保留不动（对照用），两处页签指向同一份状态，点哪边都一样。
                 层级压在 GridMap（z-[110]）与底部播放胶囊（z-60）之下；地图铺开、紧凑档搜索层拉出来时
                 整块藏起来（invisible）。 */}
@@ -1248,9 +1413,10 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                 <Grid3DNav
                     tabs={homeTabs}
                     activeTab={homeViewTab}
+                    onlineTarget={onlineGroup?.target ?? undefined}
+                    videoTarget={videoGroup?.target ?? undefined}
                     onSelectTab={tab => {
-                        setHomeViewTab(tab);
-                        focusActiveSlider();
+                        selectHomeTab(tab);
                     }}
                     extraTabs={props.extraTabs}
                     stageEnabled={stageEnabled}
@@ -1260,13 +1426,18 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                         ? () => onOpenLattice(opensExploreWall ? 'explore' : 'queue')
                         : undefined}
                     showLattice={Boolean(onOpenLattice && currentTrack)}
-                    account={account}
                     onOpenSettings={() => onOpenSettings?.('help')}
-                    updateAvailable={showUpdateIndicator}
+                    updateAvailable={showUpdateIndicator !== null}
                     isDaylight={isDaylight}
                     className={isGridMapOpen || isCompactSearchOpen ? 'invisible' : ''}
                 />
             )}
+
+            <VideoProviderDialog
+                open={isVideoProviderDialogOpen && isVideoHomeTab(homeViewTab)}
+                onClose={() => setIsVideoProviderDialogOpen(false)}
+                isDaylight={isDaylight}
+            />
 
         </div>
     );

@@ -28,6 +28,7 @@ export const FoundUpdateRow: React.FC<FoundUpdateRowProps> = ({ sub }) => {
     const update = useSettingsPage().viewProps.desktop.model;
     const { electronSettings, updateStatus } = update;
     const version = updateStatus?.availableVersion;
+    const futureVersion = updateStatus?.status === 'future' ? updateStatus.remoteVersion : null;
     // The update went away or became another one: the list does not come back open with it.
     if (openFor !== null && openFor !== version) {
         setOpenFor(null);
@@ -78,7 +79,11 @@ export const FoundUpdateRow: React.FC<FoundUpdateRowProps> = ({ sub }) => {
             : 'options.downloadingProgress';
 
     return (
-        <Reveal when={Boolean(version)}>
+        <>
+            <Reveal when={Boolean(futureVersion)}>
+                <Row notice={t('options.futureVersionNotice', { version: futureVersion ?? '' })} />
+            </Reveal>
+            <Reveal when={Boolean(version)}>
             <Row sub={sub} notice={t('options.newVersionFound', { version: version ?? '' })}>
                 <button
                     ref={sourcesRef}
@@ -122,7 +127,8 @@ export const FoundUpdateRow: React.FC<FoundUpdateRowProps> = ({ sub }) => {
                     <Button variant="primary" onClick={() => void update.onInstallUpdate()}>{t('options.restartToInstallUpdate')}</Button>
                 )}
             </Row>
-        </Reveal>
+            </Reveal>
+        </>
     );
 };
 

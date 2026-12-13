@@ -9,6 +9,7 @@ import { hasBlockingWindow } from '../../../../utils/keyboardTargets';
 import { GridViewTabs, gridChromeClassesFor } from './GridViewTabs';
 import { Map as MapIcon } from 'lucide-react';
 import { CARD_TITLE_ATTR, MORPH_FRAME_ATTR } from '../transitions/gridMorphContract';
+import { useCollectionMorphStore } from '../transitions/collectionMorphStore';
 import { LoadingRing } from '@/components/shared/LoadingRing';
 import type { DesktopGrid3DAction } from './DesktopGrid3DSurface';
 
@@ -37,7 +38,11 @@ interface Grid3DSliderProps {
     emptyMessage?: string;
     isDaylight: boolean;
     hasFloatingPlayer?: boolean;
+    /** 卡与卡之间的空隙（px）；缺省 GRID3D_CARD_GAP。首页 Folia 的标签页签给得更宽（用户定，和歌单区分开）。 */
+    cardGap?: number;
     tabs: DesktopGrid3DAction[];
+    /** 二级页签那一组的读屏名（在线组是「在线音源：xx」）。 */
+    tabsLabel?: string;
     mapButtonLabel: string;
     openGridMap: ()=> void;
     ponderControls?: 'local-grid-controls'
@@ -95,10 +100,55 @@ const GRID3D_CARD_GAP = 48;
 const GRID3D_REFLECTION_BAND_PX = 48;
 export const GRID3D_WINDOW_RADIUS = 18;
 export const GRID3D_LEAP_CARDS = 4;
-// 实际挂到 DOM 的卡片窗口半径（渲染量）按视口自适应，与 GRID3D_WINDOW_RADIUS（过渡阈值，决定「直接滚动
-// 还是跳跃」）解耦：一屏能看到的张数的一半再加一点缓冲，滑动时前方几张已经就绪，不必常驻焦点两侧各 18 张。
-const MIN_RENDER_WINDOW_RADIUS = 6;
-const RENDER_WINDOW_BUFFER = 3;
+
+// 同时挂到 DOM 的卡片上限。原来窗口半径按视口自适应（再并上视口范围），一屏能挂十几到几十张；
+// 这里改成固定的 10 张滑动窗口——窗口跟着视口走，滚到窗口边缘才往前挪，和无限滚动列表一个道理。
+// 目的是把带液态玻璃的卡片数量钉死，内容再多也不会把主线程拖垮。
+export const GRID3D_MAX_MOUNTED_CARDS = 10;
+// 视口左端再往回留几张：窗口总是从「视口左端 - 这个数」开始，保证可见的卡一定在窗口内。
+// 窗口共 10 张，视口一般盖 4–6 张，所以右边还剩 2–4 张缓冲，滚过去之前就已经挂好。
+export const GRID3D_LOAD_AHEAD_CARDS = 2;
+
+/**
+ * 分页触底加载期间是否冻结窗口推进：往右滚时右侧有卡在转圈、往左滚时左侧有卡在转圈，
+ * 就停在当前元素，等这批卡就绪再继续；反向滚开（远离加载区）不拦，程序化居中也不拦。
+ */
+export const shouldFreezeGrid3DWindow = (
+    loadingIndices: readonly number[],
+    centerIndex: number,
+    movingRight: boolean,
+    isProgrammaticScroll: boolean,
+): boolean => (
+    loadingIndices.length > 0
+    && !isProgrammaticScroll
+    && loadingIndices.some(index => (movingRight ? index >= centerIndex : index <= centerIndex))
+);
+
+// 刚滚出窗口的卡先留一会儿（只隐藏、不删 DOM），快速来回滚不会闪白；3 秒后真正卸载。
+export const GRID3D_RETAIN_MS = 3_000;
+// 新进入窗口且从未加载过的卡，先显示一下转圈再换成内容（180ms，跟原来的加载态时长一致）。
+const GRID3D_LOAD_FEEDBACK_MS = 180;
+
+/**
+ * 由当前视口左端算出 10 张窗口的起点。纯函数，便于单测「划到底才往前挪」。
+ * 结果钳在 [0, itemCount - 10]，所以窗口不会越界，也不会在列表开头之前留空。
+ */
+export const resolveGrid3DMountedWindowStart = ({
+    viewportStart,
+    itemCount,
+    maxMounted = GRID3D_MAX_MOUNTED_CARDS,
+    loadAhead = GRID3D_LOAD_AHEAD_CARDS,
+}: {
+    viewportStart: number;
+    itemCount: number;
+    maxMounted?: number;
+    loadAhead?: number;
+}): number => {
+    if (itemCount <= 0) return 0;
+    const count = Math.min(maxMounted, itemCount);
+    return Math.max(0, Math.min(itemCount - count, viewportStart - loadAhead));
+};
+
 const PROGRAMMATIC_SCROLL_SETTLE_PX = 3;
 const PROGRAMMATIC_SCROLL_TIMEOUT_MS = 600;
 const PROGRAMMATIC_SCROLL_IDLE_TIMEOUT_MS = 250;
@@ -255,7 +305,9 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
     emptyMessage,
     isDaylight,
     hasFloatingPlayer = false,
+    cardGap = GRID3D_CARD_GAP,
     tabs,
+    tabsLabel,
     mapButtonLabel,
     openGridMap,
     ponderControls,
@@ -353,41 +405,96 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
     const safeFocusedIndex = clampFocusedIndex(focusedIndex, items.length);
     const itemsSignature = useMemo(() => getGrid3DItemsSignature(items), [items]);
 
-    const cardPitch = coverSize + GRID3D_CARD_GAP;
+    const cardPitch = coverSize + cardGap;
 
-    // 渲染窗口按视口自适应：visibleCardCount 是一屏大致能看到的张数，半径取它的一半再留一点缓冲。
-    const visibleCardCount = containerSize.width > 0
-        ? Math.ceil(containerSize.width / cardPitch) + 1
-        : GRID3D_WINDOW_RADIUS * 2 + 1;
-    const renderWindowRadius = containerSize.width > 0
-        ? Math.max(MIN_RENDER_WINDOW_RADIUS, Math.ceil(visibleCardCount / 2) + RENDER_WINDOW_BUFFER)
-        : GRID3D_WINDOW_RADIUS;
+    // 同时只挂 10 张卡：窗口起点跟着视口左端走（往前留几张缓冲），只有滚到窗口边缘才往前/往后挪。
+    // 和无限滚动列表一样——内容再多，DOM 里的玻璃卡始终是这一小撮，不会越积越多拖垮主线程。
+    const [windowStart, setWindowStart] = useState(0);
+    const windowStartRef = useRef(0);
+    // 新进入窗口的卡先转一下圈再换成内容。只对「往右挪、第一次到达」的卡生效，往回滚不重复转。
+    const [loadingIndices, setLoadingIndices] = useState<Set<number>>(() => new Set());
+    // 滚动拦截要读「此刻」的加载态，不能等 state 重渲染：markLoading 和定时器里同步这份 ref。
+    const loadingIndicesRef = useRef<Set<number>>(new Set());
+    const loadTimersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
+    const loadedUpToRef = useRef(0);
+    // 刚滚出窗口的卡先留 3 秒（隐藏但不删 DOM），快速来回甩不会闪白；到期才真正卸载。
+    const retentionRef = useRef<Map<number, number>>(new Map());
+    // 只取 setter：到期时 setState 触发一次重渲染，把保留表里过期的卡从 DOM 里摘掉。
+    const [, setRetentionTick] = useState(0);
+    const retentionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // 挂到 DOM 的只有 windowedItems（窗口已经就是「焦点 / 旧焦点 / 视口」的并集），封面没有理由再按
-    // 焦点 ±N 另收一道口子：窗口一旦落在焦点半径之外（切页、跳跃过渡的并集），那些卡片就会只显示占位、
-    // 加载不出封面。窗口有多大就认多大的范围，见下面 windowStart/windowEnd。
+    const markLoading = useCallback((indices: number[]) => {
+        if (indices.length === 0) return;
+        // 触底一次跳进多张新卡时只留一个圈：取前进方向最前沿那张（索引最大），
+        // 它才是「右侧正在加载」的那张；一屏冒出好几个圈既吵又像卡住。
+        // 上一批还没到时的圈也一并收掉，任何时刻最多只有一个加载态。
+        loadTimersRef.current.forEach(timer => clearTimeout(timer));
+        loadTimersRef.current.clear();
+        const only = Math.max(...indices);
+        const next = new Set([only]);
+        loadingIndicesRef.current = next;
+        setLoadingIndices(next);
+        loadTimersRef.current.set(only, setTimeout(() => {
+            loadTimersRef.current.delete(only);
+            const cleared = new Set<number>();
+            loadingIndicesRef.current = cleared;
+            setLoadingIndices(prev => (prev.has(only) ? cleared : prev));
+        }, GRID3D_LOAD_FEEDBACK_MS));
+    }, []);
 
-    // 当前视口实际盖住的索引范围，由滚动时（updateCardTransforms）算出。窗口和它取并集，是因为焦点与
-    // 滚动位置在挂载、切页、快速甩动时会短暂不一致：只看焦点，真实可见的卡片就会落在窗口外、整片闪空白。
-    // 带上 itemsSignature：列表换了（同页内不是重挂、只是 props 变）时旧的滚动范围对新列表无意义，直接丢弃。
-    const [viewportRange, setViewportRange] = useState<{ signature: string; start: number; end: number } | null>(null);
-    const activeViewportRange = viewportRange && viewportRange.signature === itemsSignature ? viewportRange : null;
+    const scheduleRetentionEviction = useCallback(() => {
+        if (retentionTimerRef.current) clearTimeout(retentionTimerRef.current);
+        let earliest = Number.POSITIVE_INFINITY;
+        retentionRef.current.forEach(expiry => {
+            if (expiry < earliest) earliest = expiry;
+        });
+        if (!Number.isFinite(earliest)) {
+            retentionTimerRef.current = null;
+            return;
+        }
+        retentionTimerRef.current = setTimeout(() => {
+            retentionTimerRef.current = null;
+            const now = Date.now();
+            retentionRef.current.forEach((expiry, index) => {
+                if (expiry <= now) retentionRef.current.delete(index);
+            });
+            setRetentionTick(tick => tick + 1);
+            if (retentionRef.current.size > 0) scheduleRetentionEviction();
+        }, Math.max(0, earliest - Date.now()));
+    }, []);
 
-    // 焦点切换时窗口要同时盖住「旧焦点卡」到「新焦点卡」的整段：否则程序化平滑滚动经过的中间卡不在窗口里，
-    // 会闪现空位。prevFocusedIndexRef 在 effect 里才更新，所以本帧渲染读到的仍是上一张焦点卡。
-    const focusRange = getGrid3DWindowRange(safeFocusedIndex, items.length, renderWindowRadius);
-    const prevFocusIndex = prevFocusedIndexRef.current;
-    const previousFocusRange = prevFocusIndex === safeFocusedIndex
-        ? focusRange
-        : getGrid3DWindowRange(prevFocusIndex, items.length, renderWindowRadius);
-    const windowStart = Math.min(focusRange.start, previousFocusRange.start, activeViewportRange?.start ?? Number.POSITIVE_INFINITY);
-    const windowEnd = Math.max(focusRange.end, previousFocusRange.end, activeViewportRange?.end ?? 0);
-    const windowedItems = items.slice(windowStart, windowEnd);
-    const leadingSpacerWidth = windowStart * cardPitch;
-    const remainingItemCount = items.length - windowEnd;
-    const trailingSpacerWidth = remainingItemCount > 0
-        ? remainingItemCount * coverSize + Math.max(0, remainingItemCount - 1) * GRID3D_CARD_GAP
-        : 0;
+    // 列表换了（同页内 props 变，不是重挂）旧索引就失效了：窗口归零，清掉所有加载态与延迟卸载。
+    useEffect(() => {
+        windowStartRef.current = 0;
+        setWindowStart(0);
+        loadedUpToRef.current = 0;
+        retentionRef.current.clear();
+        loadTimersRef.current.forEach(timer => clearTimeout(timer));
+        loadTimersRef.current.clear();
+        const cleared = new Set<number>();
+        loadingIndicesRef.current = cleared;
+        setLoadingIndices(cleared);
+    }, [itemsSignature]);
+
+    const windowEnd = Math.min(items.length, windowStart + GRID3D_MAX_MOUNTED_CARDS);
+
+    // 渲染的索引 = 当前 10 张窗口 ∪ 还在 3 秒保留期内的卡。保留卡只隐藏不画，回收完就从这里消失。
+    // 只有 10 来个索引，重渲染时现算即可；保留表过期靠 setRetentionTick 触发重渲染。
+    const renderIndices: number[] = [];
+    const seenIndices = new Set<number>();
+    for (let index = windowStart; index < windowEnd; index += 1) {
+        if (!seenIndices.has(index)) {
+            seenIndices.add(index);
+            renderIndices.push(index);
+        }
+    }
+    retentionRef.current.forEach((_, index) => {
+        if (index >= 0 && index < items.length && !seenIndices.has(index)) {
+            seenIndices.add(index);
+            renderIndices.push(index);
+        }
+    });
+    renderIndices.sort((a, b) => a - b);
 
     // 卡片未缩放时的高度（只跟封面尺寸、卡片样式、内容三行文字有关），按几何键缓存一次。
     // 拖动时每帧只读缓存、不量 DOM：内容层始终按自然尺寸排版，它的 offsetHeight 就是卡片原高。
@@ -395,6 +502,57 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         key: '',
         heights: new Map(),
     });
+
+    // 滚动把视口推近窗口边缘时才挪窗口：往前挪 = 增量加载后面的卡，往后挪 = 加载前面的卡。
+    // 这是唯一改挂载范围的入口；滚轮、拖拽、键盘、程序化滚动都走 handleScroll → 这里。
+    const advanceWindow = useCallback((viewportStart: number) => {
+        if (items.length === 0) return;
+        const nextStart = resolveGrid3DMountedWindowStart({ viewportStart, itemCount: items.length });
+        if (nextStart === windowStartRef.current) return;
+
+        // 分页触底加载还没完时冻结窗口：停在当前元素上，等转圈那批卡就绪再继续推进。
+        // 用 ref 读即时加载态（state 要等重渲染才同步）。程序化居中不冻——那是用户点名的目标。
+        // 注意加载卡是在「本次」推进里 mark 的，所以冻结要在下一次推进时生效，正是加载持续的 180ms。
+        const pendingLoading = Array.from(loadingIndicesRef.current);
+        if (pendingLoading.length > 0 && scrollContainerRef.current) {
+            const container = scrollContainerRef.current;
+            const centerIndex = clampFocusedIndex(
+                Math.round((container.scrollLeft + container.clientWidth / 2 - edgePadding - coverSize / 2) / cardPitch),
+                items.length,
+            );
+            if (shouldFreezeGrid3DWindow(pendingLoading, centerIndex, nextStart > windowStartRef.current, isProgrammaticScrollRef.current)) return;
+        }
+
+        const previousStart = windowStartRef.current;
+        const previousEnd = Math.min(items.length, previousStart + GRID3D_MAX_MOUNTED_CARDS);
+        const nextEnd = Math.min(items.length, nextStart + GRID3D_MAX_MOUNTED_CARDS);
+        const now = Date.now();
+
+        // 离开窗口的卡进保留表（3 秒后才真删）；回到窗口的卡立刻从保留表拿出来。
+        for (let index = previousStart; index < previousEnd; index += 1) {
+            if (index < nextStart || index >= nextEnd) {
+                retentionRef.current.set(index, now + GRID3D_RETAIN_MS);
+            }
+        }
+        for (let index = nextStart; index < nextEnd; index += 1) {
+            retentionRef.current.delete(index);
+        }
+
+        // 连续滚动每次只挪一张，静默挂上就行；只有一次跨过多张的跳跃（跳到远处、大批增量）
+        // 才显示转圈，否则每滚过一张都闪一下加载态反而更卡。
+        const fresh: number[] = [];
+        if (nextStart - previousStart > 1) {
+            for (let index = Math.max(previousEnd, nextStart); index < nextEnd; index += 1) {
+                if (index >= loadedUpToRef.current) fresh.push(index);
+            }
+        }
+        loadedUpToRef.current = Math.max(loadedUpToRef.current, nextEnd);
+        markLoading(fresh);
+        scheduleRetentionEviction();
+
+        windowStartRef.current = nextStart;
+        setWindowStart(nextStart);
+    }, [cardPitch, coverSize, edgePadding, items.length, markLoading, scheduleRetentionEviction]);
 
     const updateCardTransforms = useCallback(() => {
         const container = scrollContainerRef.current;
@@ -411,14 +569,9 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
             items.length,
         );
 
-        // 记下视口当前覆盖的卡片范围（两端各留一点缓冲），渲染窗口与它取并集，保证可见的卡片一定挂上。
-        const viewportStart = Math.max(0, Math.floor((container.scrollLeft - edgePadding) / cardPitch) - RENDER_WINDOW_BUFFER);
-        const viewportEnd = Math.min(items.length, Math.ceil((container.scrollLeft + viewportWidth - edgePadding) / cardPitch) + RENDER_WINDOW_BUFFER);
-        setViewportRange(prev => (
-            prev && prev.signature === itemsSignature && prev.start === viewportStart && prev.end === viewportEnd
-                ? prev
-                : { signature: itemsSignature, start: viewportStart, end: viewportEnd }
-        ));
+        // 视口左端落在哪张卡上，就按它决定 10 张窗口的起点。
+        const viewportStart = Math.max(0, Math.floor((container.scrollLeft - edgePadding) / cardPitch));
+        advanceWindow(viewportStart);
         // 量出来的高度只在同一套版式下有效：换封面尺寸、换卡片样式、换列表都要重新量。
         const measureKey = `${itemsSignature}|${coverSize}|${grid3dCardStyle}`;
         const measured = cardMeasureRef.current;
@@ -429,6 +582,8 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
 
         for (let i = 0; i < cards.length; i++) {
             const el = cards[i];
+            // 保留期的卡已经隐藏，不量不写：既省掉无用样式写入，也不会把 0 高缓存进去。
+            if (el.dataset.grid3dRetained === 'true') continue;
             const itemIndex = Number(el.dataset.grid3dIndex);
             const cardCenter = edgePadding + itemIndex * cardPitch + coverSize / 2;
             const pixelDist = Math.abs(cardCenter - containerCenter);
@@ -504,7 +659,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         }
 
         return closestIndex;
-    }, [cardPitch, coverSize, edgePadding, grid3dCardStyle, items.length, itemsSignature]);
+    }, [advanceWindow, cardPitch, coverSize, edgePadding, grid3dCardStyle, items.length, itemsSignature]);
 
     const reportFocusedIndex = useCallback((index: number) => {
         const nextIndex = clampFocusedIndex(index, items.length);
@@ -727,20 +882,42 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         return () => cancelAnimationFrame(frameId);
     }, [centerIndex, focusedIndex, isLoading, items.length, itemsSignature, reduceMicroMotion, updateCardTransforms]);
 
+    // 集合页正在退场（封面沿飞行动画回原位）时，morph 层把 exit 挂着，飞行结束才收掉。
+    // 这段时间里不能抢着把焦点卡拉回中心：那会先把卡片放回它原来的位置，再被瞬间拽到中间。
+    const morphExitActive = useCollectionMorphStore(state => state.exit !== null);
+
+    const realignFocusedCard = useCallback((behavior: ScrollBehavior) => {
+        const frameId = requestAnimationFrame(() => {
+            centerIndex(clampFocusedIndex(focusedIndex, items.length), behavior);
+            updateCardTransforms();
+        });
+        return () => cancelAnimationFrame(frameId);
+    }, [centerIndex, focusedIndex, items.length, updateCardTransforms]);
+
     // 切回这个页签（被 keep-alive 保持但不活动，现在重新激活）时把焦点卡重新对正：不活动期间可能有一次
     // 没跑完的平滑滚动被打断、或容器尺寸变过，滚动位置会停在半路，而上面那个居中 effect 因为焦点和列表
     // 都没变不会重跑。只在 false → true 这一下动，不干扰活动中的正常滚动。
+    // 从集合页退回来时先等退场飞完（exit 还在）再动，且一律用 smooth 滑过去，不再瞬间跳位。
     const wasInteractiveRef = useRef(isInteractive);
+    const realignPendingRef = useRef(false);
     useEffect(() => {
         const wasInteractive = wasInteractiveRef.current;
         wasInteractiveRef.current = isInteractive;
         if (wasInteractive || !isInteractive || isLoading || items.length === 0) return;
-        const frameId = requestAnimationFrame(() => {
-            centerIndex(clampFocusedIndex(focusedIndex, items.length), 'auto');
-            updateCardTransforms();
-        });
-        return () => cancelAnimationFrame(frameId);
-    }, [centerIndex, focusedIndex, isLoading, isInteractive, items.length, updateCardTransforms]);
+        if (useCollectionMorphStore.getState().exit) {
+            realignPendingRef.current = true;
+            return;
+        }
+        return realignFocusedCard('smooth');
+    }, [isLoading, isInteractive, items.length, realignFocusedCard]);
+
+    // 退场飞行结束（exit 收掉）之后补上这次对正：用户先看到卡片落回原位，再看到整排顺着滑到中心，
+    // 而不是落位的那一帧被拽走。
+    useEffect(() => {
+        if (morphExitActive || !realignPendingRef.current) return;
+        realignPendingRef.current = false;
+        return realignFocusedCard('smooth');
+    }, [morphExitActive, realignFocusedCard]);
 
     const handleScroll = useCallback(() => {
         if (!isInteractive) {
@@ -896,18 +1073,26 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         };
     }, [clearProgrammaticScrollState, isInteractive, smoothDiscreteWheelBy, startMomentum, stopMomentum, stopWheelSmoothing]);
 
-    // Repaints the fixed card window after layout or focus changes.
+    // Repaints the mounted card window after layout or window changes.
     // 在布局阶段（而不是下一帧）就同步刷一次：尺寸是量出来才写下去的，等到 rAF 再写，首帧会闪一下原尺寸。
+    // 新卡从转圈换成内容时也要重排一次，否则它会按 0 高槽位居中、明显往上飘。
     useLayoutEffect(() => {
         updateCardTransforms();
-    }, [containerSize, coverSize, edgePadding, isLoading, itemsSignature, windowStart, windowedItems.length, updateCardTransforms]);
+    }, [containerSize, coverSize, edgePadding, isLoading, itemsSignature, loadingIndices, windowStart, updateCardTransforms]);
+
+    const clearWindowTimers = useCallback(() => {
+        loadTimersRef.current.forEach(timer => clearTimeout(timer));
+        loadTimersRef.current.clear();
+        if (retentionTimerRef.current !== null) clearTimeout(retentionTimerRef.current);
+    }, []);
 
     useEffect(() => {
         return () => {
             clearProgrammaticScrollState();
             stopKineticScroll();
+            clearWindowTimers();
         };
-    }, [clearProgrammaticScrollState, stopKineticScroll]);
+    }, [clearProgrammaticScrollState, stopKineticScroll, clearWindowTimers]);
 
     const focusedItem = items[safeFocusedIndex];
     const focusedDisplayName = focusedItem ? getGrid3DSliderDisplayName(focusedItem) : '';
@@ -918,7 +1103,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         <div ref={containerRef} className="w-full flex-1 flex flex-col relative h-full select-none">
             {!isLoading && focusedItem && (
                 <div
-                    className={`relative shrink-0 text-left z-10 px-8 pointer-events-none ml-[80px] overflow-none ${
+                    className={`relative shrink-0 text-left z-10 px-4 pointer-events-none ml-[80px] [@media(max-height:667px)]:hidden overflow-none  ${
                         hasFloatingPlayer ? 'pt-6 md:pt-8 pb-0 -mb-4 md:-mb-6' : 'pt-5 md:pt-6 pb-4'
                     } ${isDaylight? '[text-shadow:0_0_5px_#fff,0_0_10px_#fff,0_0_20px_#fff]':' [text-shadow:0_0_5px_#000,0_0_10px_#fff,0_0_20px_#000]'}`}
                 >
@@ -930,7 +1115,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                         {focusedSecondaryText ? ` • ${focusedSecondaryText}` : ''}
                     </p>
                     <div className="mt-2 pointer-events-none absolute inset-x-0 z-10">
-                        <div className="mx-auto px-4 md:px-8">
+                        <div className="mx-auto px-4">
                             <div className="flex flex-row gap-3">
                                 {(!isLoading || tabs.length > 0) && (
                                     <GridViewTabs
@@ -940,6 +1125,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                         mapLabel={mapButtonLabel}
                                         mapIcon={<MapIcon size={13} />}
                                         ponderId={ponderControls}
+                                        label={tabsLabel}
                                     />
                                 )}
                                 {actions.length > 0 && (
@@ -947,13 +1133,19 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                         {actions.map(action => (
                                             <button
                                                 data-glass
+                                                data-glass-bend="5"
                                                 key={action.id}
                                                 onClick={action.onClick}
                                                 disabled={action.disabled}
                                                 title={action.title}
-                            className={`flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${isDaylight ? "border-y border-black/[0.08] bg-[#fff4]" : "border-y border-white/[0.12] bg-[#0004]"} outline outline-1 outline-[rgba(35,35,35,0.3)] shadow-[0px_8px_16px_rgba(40,40,40,0.2)]  ${
-                            action.active ? chrome.strongText : chrome.softText
-                            }`}
+                                                className={`flex h-7 disabled:text-[var(--text-primary)]/30 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:saturate-[10%] disabled:opacity-80 outline outline-1 outline-[rgba(35,35,35,0.3)] shadow-[0px_8px_16px_rgba(40,40,40,0.2)]  ${
+                                                action.active ? chrome.strongText : chrome.softText
+                                                }`}
+                                                style={{
+                                                    backgroundColor: isDaylight
+                                                        ? 'rgba(215,215,215,0.42)'
+                                                        : 'rgba(40, 40, 40, 0.42)',
+                                                }}
                                             >
                                                 {action.icon}
                                                 <span className="whitespace-nowrap">{action.label}</span>
@@ -994,25 +1186,34 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                         </div>
                     ) : (
                         <>
-                        {leadingSpacerWidth > 0 && (
-                            <div aria-hidden="true" className="shrink-0" style={{ width: leadingSpacerWidth }} />
-                        )}
-                        {windowedItems.map((item, localIndex) => {
-                            const index = windowStart + localIndex;
+                        {renderIndices.flatMap((index, renderPosition) => {
+                            const item = items[index] as Grid3DSliderItem | undefined;
+                            if (!item) return [];
                             const isFocused = index === safeFocusedIndex;
                             const folderPath = getLocalFolderPath(item);
                             const displayName = getGrid3DSliderDisplayName(item);
                             const secondaryText = getGrid3DSliderSecondaryText(item);
                             const summaryText = getGrid3DSliderSummaryText(item);
+                            const isRetained = index < windowStart || index >= windowEnd;
+                            const isLoadingCard = loadingIndices.has(index);
+                            // 窗口和保留区之间如果有空洞，用 spacer 顶住：滚动条长度和每张卡的位置始终按完整列表算。
+                            const previousEnd = renderPosition === 0 ? 0 : renderIndices[renderPosition - 1] + 1;
+                            const spacerCount = index - previousEnd;
+                            const spacer = spacerCount > 0 ? (
+                                <div key={`spacer-${index}`} aria-hidden="true" className="shrink-0" style={{ width: spacerCount * cardPitch }} />
+                            ) : null;
 
-                            return (
+                            const card = (
                                 <div
                                     key={item.id}
                                     data-grid3d-index={index}
-                                    className="relative self-start shrink-0 cursor-pointer pointer-events-auto select-none"
+                                    data-grid3d-retained={isRetained ? 'true' : undefined}
+                                    aria-hidden={isRetained || undefined}
+                                    className={`relative self-start shrink-0 cursor-pointer pointer-events-auto select-none${isRetained ? ' pointer-events-none' : ''}`}
                                     style={{
                                         width: coverSize,
-                                        marginRight: index < items.length - 1 ? GRID3D_CARD_GAP : 0,
+                                        marginRight: index < items.length - 1 ? cardGap : 0,
+                                        contentVisibility: isRetained ? 'hidden' : undefined,
                                     }}
                                     onClick={() => {
                                         if (!isInteractive || dragDistanceRef.current >= 8) return;
@@ -1027,8 +1228,12 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                         if (item.type !== 'folder' || item.isVirtual || !folderPath) return;
                                         onFolderContextMenu(event, folderPath);
                                     }}
-                                	>
-                                    {grid3dCardStyle === 'image' ? (
+                                >
+                                    {isLoadingCard ? (
+                                        <div className="flex items-center justify-center" style={{ width: coverSize, height: coverSize }}>
+                                            <LoadingRing />
+                                        </div>
+                                    ) : grid3dCardStyle === 'image' ? (
                                         // 尺寸由 updateCardTransforms 逐帧改：这层是「外框」，边框、ring、圆角都画在这里，
                                         // 只用 width/height 变大变小（不用 scale），1px 的线不会跟着变粗；
                                         // 里面的图片按自然尺寸铺满，靠 zoom 跟着外框缩放。
@@ -1066,13 +1271,6 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                             backgroundColor: isDaylight
                                                 ? "rgba(255,255,255,0.4)"
                                                 : "rgba(0,0,0,0.4)",
-                                            borderTop: isDaylight
-                                                ? "1px solid #fff6"
-                                                : "1px solid #fff5",
-                                            borderBottom: isDaylight
-                                                ? "1px solid #fff6"
-                                                : "1px solid #fff5",
-                                            
                                             outline: "1px solid rgba(35,35,35,0.3)",
                                             color: 'var(--text-primary)',
                                             // theme-polaroid-card 自带 transition: all，会把逐帧改的尺寸也一起缓动，
@@ -1173,9 +1371,17 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                     })()}
                                 </div>
                             );
+                            return spacer ? [spacer, card] : [card];
                         })}
-                        {trailingSpacerWidth > 0 && (
-                            <div aria-hidden="true" className="shrink-0" style={{ width: trailingSpacerWidth }} />
+                        {renderIndices.length > 0 && renderIndices[renderIndices.length - 1] < items.length - 1 && (
+                            <div
+                                aria-hidden="true"
+                                className="shrink-0"
+                                style={{
+                                    width: (items.length - renderIndices[renderIndices.length - 1] - 1) * coverSize
+                                        + Math.max(0, items.length - renderIndices[renderIndices.length - 1] - 2) * cardGap,
+                                }}
+                            />
                         )}
                         </>
                     )}

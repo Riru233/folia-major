@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useVisualizerAssetStore } from '../../stores/useVisualizerAssetStore';
-import { DEFAULT_CAPPELLA_TUNING, DEFAULT_CLASSIC_TUNING, DEFAULT_CLADDAGH_TUNING, DEFAULT_DIORAMA_TUNING, DEFAULT_FUME_TUNING, DEFAULT_PARTITA_TUNING, DEFAULT_TILT_TUNING, DIORAMA_PARTICLE_DENSITY_MAX, DIORAMA_PARTICLE_DENSITY_MIN, DIORAMA_PARTICLE_GLOW_INTENSITY_MAX, DIORAMA_PARTICLE_GLOW_INTENSITY_MIN, DIORAMA_PARTICLE_SIZE_MAX, DIORAMA_PARTICLE_SIZE_MIN, type CappellaTuning, type ClassicTuning, type CladdaghTuning, type DioramaTuning, type FumeTuning, type PartitaTuning, type TiltColorScheme, type TiltTuning } from '../../types';
+import { DEFAULT_CAPPELLA_TUNING, DEFAULT_CLASSIC_TUNING, DEFAULT_CLADDAGH_TUNING, DEFAULT_DIORAMA_TUNING, DEFAULT_FUME_TUNING, DEFAULT_PARTITA_TUNING, DEFAULT_TILT_TUNING, DIORAMA_PARTICLE_DENSITY_MAX, DIORAMA_PARTICLE_DENSITY_MIN, DIORAMA_PARTICLE_GLOW_INTENSITY_MAX, DIORAMA_PARTICLE_GLOW_INTENSITY_MIN, DIORAMA_PARTICLE_SIZE_MAX, DIORAMA_PARTICLE_SIZE_MIN, type CappellaTuning, type ClassicTextMaterial, type ClassicTuning, type CladdaghTuning, type DioramaTuning, type FumeTuning, type PartitaTuning, type TiltColorScheme, type TiltTuning } from '../../types';
 import { Button, Group, PictureGrid, Reveal, Row, Segmented, Status, Toggle, Tooltip, type SettingsGroupDef } from '../modal/settings/kit';
 import { type VisualizerSettingsPanelProps } from './definition';
 import { DioramaGeometrySettings } from './diorama/DioramaGeometrySettings';
@@ -17,6 +17,8 @@ import { DEFAULT_LYRIC_RENDER_OVERRIDE } from '../../utils/lyricRenderQuality';
 // Mode-owned preview settings panels used by discoverable visualizer entries. Each returns groups
 // of the settings kit and nothing around them; the window stacks what a panel returns.
 const CLASSIC_GROUP: SettingsGroupDef = { id: 'vis-classic', titleKey: 'options.classicSettings' };
+// 歌词文字材质：原来的「流光（琉璃）」独立样式并进流光后，只剩这一个选项。
+const CLASSIC_MATERIAL_GROUP: SettingsGroupDef = { id: 'vis-classic-material', titleKey: 'options.classicTextMaterialSection' };
 const PARTITA_GROUP: SettingsGroupDef = { id: 'vis-partita', titleKey: 'options.partitaSettings' };
 const FUME_GROUP: SettingsGroupDef = { id: 'vis-fume', titleKey: 'options.fumeSettings' };
 // 浮名是 canvas 2D 舞台：「渲染」组只有分辨率一行（#929）。
@@ -31,6 +33,10 @@ const CLADDAGH_GROUP: SettingsGroupDef = { id: 'vis-claddagh', titleKey: 'option
 const clampPartitaStagger = (value: number) => Math.min(180, Math.max(0, value));
 const clampClassicBreathingFloatMultiplier = (value: number) => Math.min(2, Math.max(0, value));
 const clampClassicWordSpacing = (value: number) => Math.min(2, Math.max(0, value));
+/** 玻璃的透明度是 0..1 的比例：越界与缺失都落到 fallback。 */
+const clampOpacityRatio = (value: number | undefined, fallback: number) => (
+    Math.min(1, Math.max(0, value ?? fallback))
+);
 const clampCladdaghFocusScaleRatio = (val: number) => Math.min(1.5, Math.max(0.0, val));
 const clampCladdaghRadiusScale = (val: number) => Math.min(1.5, Math.max(0.5, val));
 const clampCladdaghEllipseTiltDeg = (val: number) => Math.min(60, Math.max(0, val));
@@ -52,56 +58,110 @@ export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<Classic
             classicTuning.wordSpacing ?? DEFAULT_CLASSIC_TUNING.wordSpacing ?? 0.7
         ),
         avoidOverlap: classicTuning.avoidOverlap ?? DEFAULT_CLASSIC_TUNING.avoidOverlap ?? false,
+        textMaterial: classicTuning.textMaterial === 'glass' ? 'glass' : 'glow',
+        glassBaseOpacity: clampOpacityRatio(classicTuning.glassBaseOpacity, DEFAULT_CLASSIC_TUNING.glassBaseOpacity ?? 0.75),
+        glassHitOpacity: clampOpacityRatio(classicTuning.glassHitOpacity, DEFAULT_CLASSIC_TUNING.glassHitOpacity ?? 0.25),
+        glassGlowStrength: clampOpacityRatio(classicTuning.glassGlowStrength, DEFAULT_CLASSIC_TUNING.glassGlowStrength ?? 0.6),
     };
     const drag = { onDragStart: onSliderPointerDown, onDragEnd: onSliderCommit };
 
     return (
-        <Group def={CLASSIC_GROUP}>
-            <Row label={t('options.classicWordRotation')}>
-                <Toggle
-                    checked={resolvedClassicTuning.enableWordRotation}
-                    onChange={(enabled) => onClassicTuningChange?.({ enableWordRotation: enabled })}
-                />
-            </Row>
-            <Row label={t('options.classicLegacyLayout')}>
-                <Segmented
-                    value={resolvedClassicTuning.useLegacyLayout ? 'legacy' : 'adaptive'}
-                    options={[
-                        { value: 'adaptive', label: t('options.classicLegacyLayoutOff') },
-                        { value: 'legacy', label: t('options.classicLegacyLayoutOn') },
-                    ]}
-                    onChange={(next) => onClassicTuningChange?.({ useLegacyLayout: next === 'legacy' })}
-                />
-            </Row>
-            <SliderRow
-                {...drag}
-                label={t('options.classicBreathingFloatMultiplier')}
-                value={resolvedClassicTuning.breathingFloatMultiplier}
-                min={0}
-                max={2}
-                step={0.05}
-                format={times}
-                onChange={(value) => onClassicTuningChange?.({ breathingFloatMultiplier: value })}
-            />
-            <Reveal when={!resolvedClassicTuning.useLegacyLayout}>
+        <>
+            <Group def={CLASSIC_MATERIAL_GROUP}>
+                <Row label={t('options.classicTextMaterial')} hint={t('options.classicTextMaterialHint')}>
+                    <Segmented
+                        value={resolvedClassicTuning.textMaterial}
+                        options={[
+                            { value: 'glow', label: t('options.classicTextMaterialGlow') },
+                            { value: 'glass', label: t('options.classicTextMaterialGlass') },
+                        ]}
+                        onChange={(next) => onClassicTuningChange?.({ textMaterial: next as ClassicTextMaterial })}
+                    />
+                </Row>
+            </Group>
+            <Group def={CLASSIC_GROUP}>
+                <Row label={t('options.classicWordRotation')}>
+                    <Toggle
+                        checked={resolvedClassicTuning.enableWordRotation}
+                        onChange={(enabled) => onClassicTuningChange?.({ enableWordRotation: enabled })}
+                    />
+                </Row>
+                <Row label={t('options.classicLegacyLayout')}>
+                    <Segmented
+                        value={resolvedClassicTuning.useLegacyLayout ? 'legacy' : 'adaptive'}
+                        options={[
+                            { value: 'adaptive', label: t('options.classicLegacyLayoutOff') },
+                            { value: 'legacy', label: t('options.classicLegacyLayoutOn') },
+                        ]}
+                        onChange={(next) => onClassicTuningChange?.({ useLegacyLayout: next === 'legacy' })}
+                    />
+                </Row>
                 <SliderRow
                     {...drag}
-                    label={t('options.classicWordSpacing')}
-                    value={resolvedClassicTuning.wordSpacing}
+                    label={t('options.classicBreathingFloatMultiplier')}
+                    value={resolvedClassicTuning.breathingFloatMultiplier}
                     min={0}
                     max={2}
                     step={0.05}
                     format={times}
-                    onChange={(value) => onClassicTuningChange?.({ wordSpacing: value })}
+                    onChange={(value) => onClassicTuningChange?.({ breathingFloatMultiplier: value })}
                 />
-                <Row label={t('options.avoidOverlap')} hint={t('options.avoidOverlapHint')}>
-                    <Toggle
-                        checked={resolvedClassicTuning.avoidOverlap}
-                        onChange={(enabled) => onClassicTuningChange?.({ avoidOverlap: enabled })}
+                <Reveal when={!resolvedClassicTuning.useLegacyLayout}>
+                    <SliderRow
+                        {...drag}
+                        label={t('options.classicWordSpacing')}
+                        value={resolvedClassicTuning.wordSpacing}
+                        min={0}
+                        max={2}
+                        step={0.05}
+                        format={times}
+                        onChange={(value) => onClassicTuningChange?.({ wordSpacing: value })}
                     />
-                </Row>
+                    <Row label={t('options.avoidOverlap')} hint={t('options.avoidOverlapHint')}>
+                        <Toggle
+                            checked={resolvedClassicTuning.avoidOverlap}
+                            onChange={(enabled) => onClassicTuningChange?.({ avoidOverlap: enabled })}
+                        />
+                    </Row>
+                </Reveal>
+            </Group>
+            {/* 玻璃的两项透明度只有「琉璃」材质用得上：含义与琉璃样式一致，100% = 只剩玻璃。 */}
+            <Reveal when={resolvedClassicTuning.textMaterial === 'glass'}>
+                <Group def={LIULI_GLASS_GROUP}>
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliBaseOpacity')}
+                        value={resolvedClassicTuning.glassBaseOpacity}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => onClassicTuningChange?.({ glassBaseOpacity: value })}
+                    />
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliHitOpacity')}
+                        value={resolvedClassicTuning.glassHitOpacity}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => onClassicTuningChange?.({ glassHitOpacity: value })}
+                    />
+                    {/* 高亮光晕：正在唱的那个词身后那圈强调色的光。0 = 关掉。 */}
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliGlowStrength')}
+                        value={resolvedClassicTuning.glassGlowStrength}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => onClassicTuningChange?.({ glassGlowStrength: value })}
+                    />
+                </Group>
             </Reveal>
-        </Group>
+        </>
     );
 };
 export const PartitaSettingsPanel: React.FC<VisualizerSettingsPanelProps<PartitaTuning>> = ({
@@ -542,11 +602,17 @@ const TILT_COLOR_SCHEME_LABEL_KEYS: Record<TiltColorScheme, string> = {
     primaryAll: 'options.tiltColorSchemePrimaryAll',
 };
 
-export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning>> = ({
+// 琉璃与倾诉共用这一份面板（排版参数是同一份实现），但玻璃的两项透明度只有琉璃用得上：
+// 由 liuli 的 entry 传 glassOpacity 打开第二组，倾诉那边看不到、也不受影响。
+const LIULI_GLASS_GROUP: SettingsGroupDef = { id: 'vis-liuli-glass', titleKey: 'options.liuliGlassSection' };
+
+export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning> & { glassOpacity?: boolean; hideTiltStyleProbability?: boolean }> = ({
     t,
     theme,
     onSliderPointerDown,
     onSliderCommit,
+    glassOpacity = false,
+    hideTiltStyleProbability = false,
     tuning: tiltTuning = DEFAULT_TILT_TUNING,
     onTuningChange: onTiltTuningChange,
 }) => {
@@ -554,6 +620,8 @@ export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning
         splitProbability: Math.min(1, Math.max(0, tiltTuning.splitProbability ?? DEFAULT_TILT_TUNING.splitProbability)),
         tiltStyleProbability: Math.min(1, Math.max(0, tiltTuning.tiltStyleProbability ?? DEFAULT_TILT_TUNING.tiltStyleProbability)),
         colorScheme: tiltTuning?.colorScheme ?? DEFAULT_TILT_TUNING.colorScheme ?? 'default',
+        glassBaseOpacity: clampOpacityRatio(tiltTuning?.glassBaseOpacity, DEFAULT_TILT_TUNING.glassBaseOpacity ?? 0.75),
+        glassHitOpacity: clampOpacityRatio(tiltTuning?.glassHitOpacity, DEFAULT_TILT_TUNING.glassHitOpacity ?? 0.25),
     };
 
     const handleTiltTuningChange = (patch: Partial<TiltTuning>) => {
@@ -576,42 +644,73 @@ export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning
     }, [primaryColor, accentColor, backgroundColor]);
 
     return (
-        <Group def={TILT_GROUP}>
-            <Row
-                label={t('options.tiltColorScheme')}
-                below={(
-                    <PictureGrid
-                        className="-mx-4"
-                        columns={4}
-                        label={t('options.tiltColorScheme')}
-                        value={resolvedTuning.colorScheme}
-                        options={TILT_COLOR_SCHEMES.map(value => ({ value, label: t(TILT_COLOR_SCHEME_LABEL_KEYS[value]) }))}
-                        picture={schemePicture}
-                        onChange={(next) => handleTiltTuningChange({ colorScheme: next })}
+        <>
+            <Group def={TILT_GROUP}>
+                <Row
+                    label={t('options.tiltColorScheme')}
+                    below={(
+                        <PictureGrid
+                            className="-mx-4"
+                            columns={4}
+                            label={t('options.tiltColorScheme')}
+                            value={resolvedTuning.colorScheme}
+                            options={TILT_COLOR_SCHEMES.map(value => ({ value, label: t(TILT_COLOR_SCHEME_LABEL_KEYS[value]) }))}
+                            picture={schemePicture}
+                            onChange={(next) => handleTiltTuningChange({ colorScheme: next })}
+                        />
+                    )}
+                />
+                <SliderRow
+                    {...drag}
+                    label={t('options.tiltSplitProbability')}
+                    value={resolvedTuning.splitProbability}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    format={percent}
+                    onChange={(value) => handleTiltTuningChange({ splitProbability: value })}
+                />
+                {/* 琉璃没有斜体强调（斜行概率恒为 0，见 VisualizerLiuli），这一行只在倾诉里给。 */}
+                <Reveal when={!hideTiltStyleProbability}>
+                    <SliderRow
+                        {...drag}
+                        label={t('options.tiltStyleProbability')}
+                        value={resolvedTuning.tiltStyleProbability}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => handleTiltTuningChange({ tiltStyleProbability: value })}
                     />
-                )}
-            />
-            <SliderRow
-                {...drag}
-                label={t('options.tiltSplitProbability')}
-                value={resolvedTuning.splitProbability}
-                min={0}
-                max={1}
-                step={0.05}
-                format={percent}
-                onChange={(value) => handleTiltTuningChange({ splitProbability: value })}
-            />
-            <SliderRow
-                {...drag}
-                label={t('options.tiltStyleProbability')}
-                value={resolvedTuning.tiltStyleProbability}
-                min={0}
-                max={1}
-                step={0.05}
-                format={percent}
-                onChange={(value) => handleTiltTuningChange({ tiltStyleProbability: value })}
-            />
-        </Group>
+                </Reveal>
+            </Group>
+            <Reveal when={glassOpacity}>
+                <Group def={LIULI_GLASS_GROUP}>
+                    {/* 100% = 字完全透明（只剩玻璃），0% = 颜色最浓。默认比高亮更透明，
+                        播放时正在唱的那个字在两者之间来回，形成一道浓度波浪。 */}
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliBaseOpacity')}
+                        value={resolvedTuning.glassBaseOpacity}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => handleTiltTuningChange({ glassBaseOpacity: value })}
+                    />
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliHitOpacity')}
+                        value={resolvedTuning.glassHitOpacity}
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        format={percent}
+                        onChange={(value) => handleTiltTuningChange({ glassHitOpacity: value })}
+                    />
+                </Group>
+            </Reveal>
+        </>
     );
 };
 

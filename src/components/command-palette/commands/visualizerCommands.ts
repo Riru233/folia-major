@@ -5,6 +5,7 @@ import { Camera, LayoutGrid, Wallpaper } from 'lucide-react';
 import type { CommandPaletteCommand } from '../types';
 import { createBackgroundCommand, createToggleCommand, createVisualizerCommand } from '../commandFactories';
 import { lyricSegmentationCommand } from './lyricSegmentationCommand';
+import { NOMAND_EFFECT_COMMANDS } from './nomandEffectCommands';
 import { VISUALIZER_REGISTRY } from '../../visualizer/registry';
 import { VISUALIZER_BACKGROUND_REGISTRY } from '../../visualizer/backgrounds/registry';
 import { isBackgroundModeAvailable } from '../../visualizer/backgrounds/availability';
@@ -71,7 +72,6 @@ export const visualizerCommands: CommandPaletteCommand[] = [
         description: 'Browse lyric animation modes and click one to switch',
         keywords: ['visualizer picker', 'pick visualizer', 'browse visualizers', '可视化选择器', '选择可视化', '歌词动画选择'],
         icon: LayoutGrid,
-        capsuleAction: true,
         requiresInput: true,
         surface: visualizerPickerSurface,
         placeholder: context => context.shared.t('commandPalette.pickerFilterPlaceholder', 'Type to filter, then click or press Enter'),
@@ -115,34 +115,19 @@ export const visualizerCommands: CommandPaletteCommand[] = [
             return true;
         },
     }),
-    // 雾笺的窗外和前面的玻璃：只在正在画雾笺时有，换完在状态栏报一声换成了哪个
+    // 雾笺的窗外：只在正在画雾笺时有，换完在状态栏报一声换成了哪个；前面的玻璃和动感效果都跟着窗外走（没有单独的玻璃命令）
     defineCommand({
         id: 'visualizer-nebbia-behind-cycle',
         group: 'visualizer',
         title: 'Nebbia: Switch window scene',
-        description: "Switch what is outside Nebbia's window: night street, Dream Sea Glow or the background; the front glass stays as it is",
-        keywords: ['nebbia scene', 'window scene', 'outside the window', 'aquarium', 'night street', 'dream sea glow', '雾笺', '窗外', '切换窗外', '背景样式', '梦海流萤', '雨夜街景', '水族箱'],
+        description: "Switch what is outside Nebbia's window: drizzle city (an overcast daytime street in light mode, a rainy night in dark mode), Snowstorm Street (snow by day or night with the theme), Dream Sea Glow or the background; the front glass and the beat effect follow the window",
+        keywords: ['nebbia scene', 'window scene', 'outside the window', 'aquarium', 'drizzle city', 'rainy street', 'night street', 'snowy street', 'snow night', 'snowstorm street', 'dream sea glow', '雾笺', '窗外', '切换窗外', '背景样式', '梦海流萤', '细雨都市', '雨夜街景', '风雪街道', '雪夜街道', '下雪', '水族箱'],
         icon: Wallpaper,
         isAvailable: context => (context ? context.visualizer.visualizerMode === 'nebbia' : false),
         execute: (_input, context) => {
             const { t } = context.shared;
             const behind = context.visualizer.cycleNebbiaBehind();
             context.shared.setStatusMsg({ type: 'success', text: `${t('options.nebbiaBehind', 'Outside the window')}: ${t(`options.nebbiaBehind_${behind}`, behind)}` });
-            return true;
-        },
-    }),
-    defineCommand({
-        id: 'visualizer-nebbia-glass-cycle',
-        group: 'visualizer',
-        title: 'Nebbia: Switch front glass',
-        description: "Switch the glass in front of Nebbia's window between rain and dew",
-        keywords: ['nebbia glass', 'front glass', 'glass style', 'rain glass', 'dew', 'condensation', '雾笺', '玻璃', '切换玻璃', '玻璃样式', '雨窗', '凝露'],
-        icon: Wallpaper,
-        isAvailable: context => (context ? context.visualizer.visualizerMode === 'nebbia' : false),
-        execute: (_input, context) => {
-            const { t } = context.shared;
-            const glass = context.visualizer.cycleNebbiaGlass();
-            context.shared.setStatusMsg({ type: 'success', text: `${t('options.nebbiaGlass', 'Front glass')}: ${t(`options.nebbiaGlass_${glass}`, glass)}` });
             return true;
         },
     }),
@@ -202,7 +187,7 @@ export const visualizerCommands: CommandPaletteCommand[] = [
             return true;
         },
     },
-    // Monet has no plain switch command (the two above pick a layout); Latent's variants follow its own.
+    // Monet has no plain switch command (the two above pick a layout); Latent's and Nomand's variants follow their own.
     // 实验性的「视频」背景只在 Shino 实验室里视频播放与 bilibili MV 两项都开着的时候才有切换命令。
     ...VISUALIZER_BACKGROUND_REGISTRY.filter(({ mode }) => isBackgroundModeAvailable(mode, {
         bilibiliMvEnabled: useShinoLabStore.getState().bilibiliMvEnabled,
@@ -210,5 +195,6 @@ export const visualizerCommands: CommandPaletteCommand[] = [
     })).flatMap(({ mode, command }) => [
         ...(command ? [createBackgroundCommand(mode, command.title, command.description, command.keywords)] : []),
         ...(mode === 'latent' ? LATENT_VARIANT_COMMANDS : []),
+        ...(mode === 'nomand' ? NOMAND_EFFECT_COMMANDS : []),
     ]),
 ];

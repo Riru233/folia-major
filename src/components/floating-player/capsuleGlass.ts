@@ -9,7 +9,7 @@ import { panelEdgeColor } from '../panelTab/shell/panelTheme';
 
 /** 表面的底色和模糊，和展开的进度条胶囊同一档。 */
 export const capsuleGlassClass = (isDaylight: boolean) => (
-    `backdrop-blur-xl ${isDaylight ? 'bg-white/60' : 'bg-black/40'}`
+    `${isDaylight ? 'bg-white/50' : 'bg-black/40'}`
 );
 
 /** 投影和边沿：边沿画在阴影里，和播放页面板一样不占布局。文字跟歌曲主题色。 */

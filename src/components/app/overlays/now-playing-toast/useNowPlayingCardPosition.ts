@@ -5,6 +5,9 @@ import { clampCardPoint, relativeCardPosition, resolveCardPoint, type CardViewpo
 import { useNowPlayingCardLayoutStore } from './nowPlayingCardLayoutStore';
 
 // Pointer-frequency positions stay in MotionValues; only Save writes the settings store.
+/** 贴胶囊上方时的锚点：底边是胶囊顶边的弹簧值，水平位置由卡片宽度算居中。 */
+export type AboveBarAnchor = { bottom: MotionValue<number> };
+
 export const useNowPlayingCardPosition = (
     frame: RefObject<HTMLDivElement | null>,
     size: { width: number; height: number },
@@ -13,12 +16,15 @@ export const useNowPlayingCardPosition = (
     invalidate: () => void,
     /** A position from elsewhere (an OBS source has no copy of the settings store); undefined reads the store. */
     savedOverride?: NowPlayingCardPosition | null,
+    /** PC 窄窗口：忽略保存位置，水平居中贴在胶囊上方。 */
+    aboveBar?: AboveBarAnchor | null,
 ) => {
     const stored = useStageSettingsStore(state => state.stageTrackPillPosition);
     const saved = savedOverride === undefined ? stored : savedOverride;
     const positioning = useNowPlayingCardLayoutStore(state => state.isPositioning);
     const left = useMotionValue(24);
     const top = useMotionValue(0);
+    const centeredLeft = useMotionValue(24);
     const draft = useRef<NowPlayingCardPosition | null>(saved);
     const dragging = useRef<{ id: number; dx: number; dy: number } | null>(null);
     const viewport = (): CardViewport => ({
@@ -44,13 +50,25 @@ export const useNowPlayingCardPosition = (
     }, [positioning, visible]);
     useLayoutEffect(() => {
         if (!visible) return;
+        if (aboveBar) {
+            // 贴胶囊上方不读保存坐标：水平居中，垂直跟着锚点的弹簧走。
+            const applyAbove = () => {
+                const width = frame.current?.offsetWidth ?? size.width;
+                centeredLeft.set(Math.max(12, Math.round((window.innerWidth - width) / 2)));
+                invalidate();
+            };
+            applyAbove();
+            const unsubscribe = aboveBar.bottom.on('change', applyAbove);
+            window.addEventListener('resize', applyAbove);
+            return () => { unsubscribe(); window.removeEventListener('resize', applyAbove); };
+        }
         apply();
         const unsubscribe = bottom.on('change', () => {
             if (!(positioning ? draft.current : saved)) apply();
         });
         window.addEventListener('resize', apply);
         return () => { unsubscribe(); window.removeEventListener('resize', apply); };
-    }, [positioning, saved, visible, size.width, size.height]);
+    }, [positioning, saved, visible, size.width, size.height, aboveBar, invalidate]);
     useEffect(() => {
         if (!positioning) return;
         const escape = (event: globalThis.KeyboardEvent) => {
@@ -111,7 +129,9 @@ export const useNowPlayingCardPosition = (
 
     return {
         positioning, save, cancel: finish, reset,
-        style: saved !== null || positioning ? { left, top } : { left: 24, bottom },
+        style: aboveBar
+            ? { left: centeredLeft, bottom: aboveBar.bottom }
+            : saved !== null || positioning ? { left, top } : { left: 24, bottom },
         handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onLostPointerCapture: () => { dragging.current = null; }, onKeyDown },
     };
 };

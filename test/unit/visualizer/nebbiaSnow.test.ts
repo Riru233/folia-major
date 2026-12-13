@@ -12,9 +12,10 @@ vi.mock('@/components/visualizer/nebbia/nebbiaSnowFlakes', () => ({
     buildFlakeAtlas: () => ({}),
 }));
 
-type Flake = { x: number; y: number; r: number; age: number; hold: number; quick: boolean; ox: number; app: number };
+type Flake = { x: number; y: number; r: number; age: number; hold: number; quick: boolean; ox: number; app: number; drop?: { vx: number; vy: number; spin: number } };
 type SnowInternals = {
-    flakes: Flake[]; newFlake: (t: typeof DEFAULT_NEBBIA_TUNING, wind: number) => Flake;
+    flakes: Flake[]; crystals: Flake[]; crystalCount: number;
+    newFlake: (t: typeof DEFAULT_NEBBIA_TUNING, wind: number) => Flake;
     water: { drops: { x: number; y: number; dead: boolean; mass: number }[]; spawn: (x: number, y: number, size: number) => { dead: boolean; mass: number } };
 };
 
@@ -87,6 +88,80 @@ describe('nebbia snow glass', () => {
         snow.step(1 / 60, tuning, [], [400, 500, 600, 500, 12], 1);
         expect(inner.flakes).toHaveLength(1);
         expect(live(inner)).toHaveLength(0);
+    });
+
+    it('settles crystals along the bottom on the snowy street, and keeps glass snow off a non-snow glass', async () => {
+        const { NebbiaSnow } = await import('@/components/visualizer/nebbia/nebbiaSnow');
+        const snow = new NebbiaSnow();
+        snow.resize(1280, 720);
+        const inner = snow as unknown as SnowInternals & { crystalCount: number };
+        const snowing = { ...DEFAULT_NEBBIA_TUNING, glass: 'snow' as const, snow: 1 };
+        snow.step(0, snowing, [], [], 1, { bottom: true, glass: false });
+        expect(inner.crystalCount).toBeGreaterThan(0);
+        expect(inner.flakes).toHaveLength(0);
+        const [, count] = snow.flakeInstances([]);
+        expect(count).toBeGreaterThanOrEqual(inner.crystalCount);
+        snow.step(0, snowing, [], [], 1, { bottom: false, glass: false });
+        expect(inner.crystalCount).toBe(0);
+    });
+
+    it('piles up bottom crystals longer with weak snowmelt and melts them away faster with strong snowmelt', async () => {
+        const { NebbiaSnow } = await import('@/components/visualizer/nebbia/nebbiaSnow');
+        const run = (snowGroundMelt: number) => {
+            const snow = new NebbiaSnow();
+            snow.resize(1280, 720);
+            const street = { ...DEFAULT_NEBBIA_TUNING, glass: 'snow' as const, snow: 1, snowGroundMelt };
+            // 同一种子下比较：撒完底雪后再走 30 秒，弱的积得多、强的化得快
+            for (let i = 0; i < 1800; i += 1) snow.step(1 / 60, street, [], [], 1, { bottom: true, glass: false });
+            return (snow as unknown as SnowInternals & { crystalCount: number }).crystalCount;
+        };
+        const weak = run(0.2), strong = run(3);
+        expect(weak).toBeGreaterThan(strong);
+        expect(strong).toBeGreaterThanOrEqual(0);
+    });
+
+    it('rests some of the snow falling past the window bottom on the sill', async () => {
+        const { NebbiaSnow } = await import('@/components/visualizer/nebbia/nebbiaSnow');
+        const snow = new NebbiaSnow();
+        snow.resize(1280, 720);
+        const inner = snow as unknown as SnowInternals;
+        const snowing = { ...DEFAULT_NEBBIA_TUNING, glass: 'snow' as const, snow: 1 };
+        // 先撒底，再清空：之后的数量只能是落过窗底的雪积上来的
+        snow.step(0, snowing, [], [], 1, { bottom: true, glass: false });
+        inner.crystals.length = 0;
+        inner.crystalCount = 0;
+        for (let i = 0; i < 1800; i += 1) snow.step(1 / 60, snowing, [], [], 1, { bottom: true, glass: false });
+        expect(inner.crystals.length).toBeGreaterThan(0);
+    });
+
+    it('shakes some bottom crystals off when the bus jolts, and drops them out of the window', async () => {
+        const { NebbiaSnow } = await import('@/components/visualizer/nebbia/nebbiaSnow');
+        const snow = new NebbiaSnow();
+        snow.resize(1280, 720);
+        const inner = snow as unknown as SnowInternals;
+        const snowing = { ...DEFAULT_NEBBIA_TUNING, glass: 'snow' as const, snow: 1 };
+        snow.step(0, snowing, [], [], 1, { bottom: true, glass: false });
+        expect(inner.crystals.length).toBeGreaterThan(0);
+        // 一下很重的颠簸：一部分雪晶被抖下去（带 drop，往下掉）
+        snow.step(1 / 60, snowing, [], [], 1, { bottom: true, jolt: 100 });
+        expect(inner.crystals.some(c => c.drop)).toBe(true);
+        // 之后不再颠：抖下去的那些掉出画面就被移除
+        for (let i = 0; i < 90; i += 1) snow.step(1 / 60, snowing, [], [], 1, { bottom: true });
+        expect(inner.crystals.every(c => !c.drop)).toBe(true);
+    });
+
+    it('melts the sill crystals away after the snow stops', async () => {
+        const { NebbiaSnow } = await import('@/components/visualizer/nebbia/nebbiaSnow');
+        const snow = new NebbiaSnow();
+        snow.resize(1280, 720);
+        const inner = snow as unknown as SnowInternals & { crystalCount: number };
+        const snowing = { ...DEFAULT_NEBBIA_TUNING, glass: 'snow' as const, snow: 1, snowGroundMelt: 3 };
+        // 先下很久积满窗沿，再停雪（snow=0）：没有新雪补上来，按强融化强度全部化掉
+        for (let i = 0; i < 3600; i += 1) snow.step(1 / 60, snowing, [], [], 1, { bottom: true, glass: false });
+        expect(inner.crystalCount).toBeGreaterThan(0);
+        const stopped = { ...snowing, snow: 0 };
+        for (let i = 0; i < 900; i += 1) snow.step(1 / 60, stopped, [], [], 1, { bottom: true, glass: false });
+        expect(inner.crystalCount).toBe(0);
     });
 
     it('blows flakes in from further ahead and faster when the bus goes faster', async () => {

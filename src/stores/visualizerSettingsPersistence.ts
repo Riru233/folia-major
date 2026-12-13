@@ -8,13 +8,15 @@ import {
     DEFAULT_VISUALIZER_MODE,
     isBuiltinVisualizerBackgroundMode,
     isBuiltinVisualizerMode,
+    LEGACY_CLASSIC_LIULI_MODE,
+    resolveVisualizerModeAlias,
 } from '../types/visualizerModes';
 import type { StoredTuning } from '../components/visualizer/tuningDefinition';
 import { resolveSmartBeatSettings, type SmartBeatPatch } from '../services/beatFx/smartBeatSettings';
 import { parseVisualizerFrameRate, VISUALIZER_FRAME_RATE_STORAGE_KEY } from '../utils/frameRateLimiter';
 import { DEFAULT_LYRIC_RENDER_QUALITY, LYRIC_RENDER_QUALITY_STORAGE_KEY, normalizeLyricRenderQuality } from '../utils/lyricRenderQuality';
 
-import { getStoredString } from './storagePrimitives';
+import { getStoredString, readStoredString, setStoredString } from './storagePrimitives';
 import { normalizeRandomVisualizerModes } from '../utils/randomVisualizerModes';
 
 export const RANDOM_VISUALIZER_MODES_STORAGE_KEY = 'random_visualizer_modes';
@@ -91,7 +93,7 @@ export const readStoredVisualizerMode = (): VisualizerMode => {
         return DEFAULT_VISUALIZER_MODE;
     }
 
-    const saved = localStorage.getItem('visualizer_mode');
+    const saved = resolveVisualizerModeAlias(localStorage.getItem('visualizer_mode'));
     if (saved === 'cadenza' || saved === 'cadenze') {
         return 'cadenza';
     }
@@ -117,6 +119,60 @@ export const readStoredLyricRenderQuality = (): LyricRenderQuality => {
         return DEFAULT_LYRIC_RENDER_QUALITY;
     }
 };
+
+/**
+ * 独立的「透明」背景已经去掉，并进漫游的 `transparent` 效果（2026-11-30）。留着旧值的用户升级后
+ * 会读到一个不再存在的模式、掉回默认背景，所以这里把那一份旧值一次改成「漫游 + 透明效果」。
+ * 放在模块加载时做：背景 tuning 比模式字段先被读进来，晚一步改就让渲染先看到漫游原来的效果。
+ */
+const LEGACY_TRANSPARENT_BACKGROUND = 'transparent';
+const NOMAND_TUNING_STORAGE_KEY = 'nomand_background_tuning';
+
+const migrateLegacyTransparentBackground = () => {
+    if (readStoredString('visualizer_background_mode') !== LEGACY_TRANSPARENT_BACKGROUND) return;
+    setStoredString('visualizer_background_mode', 'nomand');
+    // 漫游的 tuning 是一整份 JSON；读不出来（从没存过、存坏了）就从空对象开始，交给 read 补默认值。
+    let base: Record<string, unknown> = {};
+    const held = getStoredString(NOMAND_TUNING_STORAGE_KEY, '');
+    if (held) {
+        try {
+            const parsed: unknown = JSON.parse(held);
+            if (parsed && typeof parsed === 'object') base = { ...(parsed as Record<string, unknown>) };
+        } catch {
+            base = {};
+        }
+    }
+    setStoredString(NOMAND_TUNING_STORAGE_KEY, JSON.stringify({ ...base, effect: 'transparent' }));
+};
+
+/**
+ * 「流光（琉璃）」并进流光后不再是独立样式（现在只是流光的「琉璃」文字材质）。存过那个模式的
+ * 用户升级后会掉回流光默认的发光字，所以这里一次改成「流光 + 琉璃材质」，观感不变。
+ * 同样放在模块加载时：流的 tuning 比模式字段先被读进来。
+ */
+const CLASSIC_TUNING_STORAGE_KEY = 'classic_tuning';
+
+const migrateLegacyClassicLiuliMode = () => {
+    if (readStoredString('visualizer_mode') !== LEGACY_CLASSIC_LIULI_MODE) return;
+    setStoredString('visualizer_mode', 'classic');
+    // 流光的 tuning 是一整份 JSON；读不出来就从空对象开始，交给 read 补默认值。
+    let base: Record<string, unknown> = {};
+    const held = getStoredString(CLASSIC_TUNING_STORAGE_KEY, '');
+    if (held) {
+        try {
+            const parsed: unknown = JSON.parse(held);
+            if (parsed && typeof parsed === 'object') base = { ...(parsed as Record<string, unknown>) };
+        } catch {
+            base = {};
+        }
+    }
+    setStoredString(CLASSIC_TUNING_STORAGE_KEY, JSON.stringify({ ...base, textMaterial: 'glass' }));
+};
+
+if (typeof window !== 'undefined') {
+    migrateLegacyTransparentBackground();
+    migrateLegacyClassicLiuliMode();
+}
 
 export const readStoredVisualizerBackgroundMode = (): VisualizerBackgroundMode | null => {
     if (typeof window === 'undefined') {
