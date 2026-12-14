@@ -1,7 +1,7 @@
 import { FolderCog, Languages, LifeBuoy, PackageMinus, PanelsLeftBottom, PictureInPicture2, Sparkles, Terminal } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HomeViewTab } from '../../types';
-import shinoBanner from '../../../assets/banners/folia-shino-27.0.2.jpg?url';
+import shinoBanner from '../../../assets/banners/folia-shino-27.0.2.png?url';
 
 // src/components/modal/newFeaturesRelease.ts
 // 当前版本的介绍：卡片 id 和文案 key 对不上会在 test/unit/newFeaturesRelease.test.ts 里报出来。
