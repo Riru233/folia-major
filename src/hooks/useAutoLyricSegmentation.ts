@@ -163,7 +163,7 @@ export function useAutoLyricSegmentation({ visualizerMode, isLyricsLoading, save
                     console.warn('[AutoLyricSegmentation] Segmentation failed', error);
                     if (!reportedFailureRef.current) {
                         reportedFailureRef.current = true;
-                        setStatusMessage({ type: 'error', text: i18n.t('lyricSegmentation.autoFailed') });
+                        setStatusMessage({ type: 'error', text: i18n.t('lyricSegmentation.autoFailed'),subtitle: i18n.t('lyricSegmentation.autoFailedDesc') });
                     }
                 } finally {
                     if (inFlightRef.current.get(songKey) === controller) {
