@@ -7,7 +7,7 @@ export default {
     "groupInstall": "Cài đặt",
     "groupOther": "Nguồn khác",
     "searchStates": "Bật, chỉ để khớp, tắt",
-    "listFoot": "Nguồn đã tắt không có trong bộ chuyển, cửa sổ đăng nhập, tìm kiếm và nguồn lời bài hát; bài hát của nó vẫn ở trong hàng đợi và danh sách phát, và trở lại khi bật lại. \"Chỉ để khớp\" chỉ tìm lời và thông tin cho bài hát cục bộ, như chưa đăng nhập. Cục tẩy là xóa dữ liệu: đăng xuất và xóa bộ nhớ đệm cùng dữ liệu mod, có hỏi trước; tắt thì không xóa dữ liệu.",
+    "listFoot": "Nguồn đã tắt được ẩn khỏi bộ chuyển, cửa sổ đăng nhập, tìm kiếm và nguồn lời bài hát (bài hát của nó vẫn ở trong hàng đợi và danh sách phát), và trở lại khi bạn bật lại. \"Chỉ để khớp\" chỉ được dùng để khớp thông tin bài hát và lời cho media cục bộ. Nút \"Xóa dữ liệu\" bên phải sẽ đăng xuất và xóa toàn bộ dữ liệu nền tảng.",
     "empty": "Không đọc được nguồn nào.",
     "stateEnabled": "Bật",
     "stateMatching": "Chỉ để khớp",

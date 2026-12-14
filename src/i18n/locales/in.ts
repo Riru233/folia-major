@@ -7,7 +7,7 @@ export default {
     "groupInstall": "Pasang",
     "groupOther": "Sumber lain",
     "searchStates": "Aktif, hanya untuk pencocokan, nonaktif",
-    "listFoot": "Sumber yang nonaktif hilang dari pengalih, jendela masuk, pencarian, dan sumber lirik; lagunya tetap di antrean dan daftar putar, dan kembali saat diaktifkan. \"Hanya untuk pencocokan\" cuma mencari lirik dan info lagu lokal, tanpa login. Penghapus membersihkan data: keluar dan menghapus cache serta data mod, setelah bertanya; menonaktifkan tidak menghapus data.",
+    "listFoot": "Sumber yang dinonaktifkan disembunyikan dari pengalih, jendela masuk, pencarian, dan sumber lirik (lagunya tetap di antrean dan daftar putar), dan kembali saat Anda mengaktifkannya lagi. \"Hanya untuk pencocokan\" hanya dipakai untuk mencocokkan info lagu dan lirik bagi media lokal. Tombol \"Hapus data\" di kanan akan keluar dan menghapus semua data platform.",
     "empty": "Tidak ada sumber yang terbaca.",
     "stateEnabled": "Aktif",
     "stateMatching": "Hanya untuk pencocokan",

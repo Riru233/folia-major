@@ -7,7 +7,7 @@ export default {
     "groupInstall": "Install",
     "groupOther": "Other sources",
     "searchStates": "Enabled, only for matching, disabled",
-    "listFoot": "A disabled source leaves the switcher, the sign-in window, search and the lyric sources; its songs stay in queues and playlists and come back when it is enabled. \"Only for matching\" just finds lyrics and details for local songs, signed out. The eraser clears data: it signs out and deletes the cache and mod data, after asking; disabling keeps data.",
+    "listFoot": "A disabled source is hidden from the switcher, the sign-in window, search and the lyric sources (its songs stay in queues and playlists), and comes back when you re-enable it. \"Only for matching\" is used only to match song details and lyrics for local media. The \"Clear data\" button on the right signs you out and clears all platform data.",
     "empty": "No sources were read.",
     "stateEnabled": "Enabled",
     "stateMatching": "Only for matching",
