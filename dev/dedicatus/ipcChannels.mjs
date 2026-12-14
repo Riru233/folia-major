@@ -72,6 +72,8 @@ export const IPC_CHANNELS = {
     'obs-browser-source-publish-config': { level: 'first-party', why: '现状：有来源校验' },
     'obs-browser-source-regenerate-token': { level: 'first-party', why: '现状：有来源校验' },
     'obs-browser-source-set-enabled': { level: 'first-party', why: '现状：有来源校验' },
+    'mini-mode-get-prompt': { level: 'first-party', why: '读主窗口要不要画迷你播放器的提示页（firstParty）' },
+    'mini-mode-answer': { level: 'first-party', why: '改主窗口的尺寸（进出迷你播放器），只给主窗口（firstParty）' },
     'open-external-url': { level: 'first-party', why: '打开系统浏览器，协议白名单在 openExternalUrl（firstParty）' },
     'perf-check-apply': { level: 'first-party', why: '只收性能检测窗口的（按它的 webContents 校验），转给主窗口改画面设置' },
     'perf-check-done': { level: 'first-party', why: '让主窗口放开检测期间的暂停，只收性能检测窗口的（按它的 webContents 校验）' },

@@ -20,6 +20,7 @@ import { useDeviceSimulationStore } from '../../../stores/useDeviceSimulationSto
 import { isDesktopApp } from '../../../utils/platform';
 import { COMPACT_BOTTOM_LAYOUT_ENTER_BELOW_PX } from '../../../utils/playerBottomBarLayout';
 import OffsetTuningBar from './OffsetTuningBar';
+import MiniModePromptHost from '../mini-mode/MiniModePromptHost';
 import { useOffsetTuningStore } from '../../../shinoinject/lab/videoBackground/useOffsetTuningStore';
 
 // 用户说的「窗口进紧凑档」是宽度这件事；PC 档的胶囊本体仍是桌面宽屏档，只有卡片改成贴胶囊上方。
@@ -145,6 +146,9 @@ const AppOverlays: React.FC<AppOverlaysProps> = ({ model }) => {
             )}
 
             {isOffsetTuningOpen && floatingControls && <OffsetTuningBar isDaylight={floatingControls.isDaylight} />}
+
+            {/* 迷你播放器的提示页：主进程把窗口缩成 600×200 时才画，盖住整窗（那时它就是整个画面）。 */}
+            <MiniModePromptHost />
 
             {/* The one HiFi signal-path sheet: the badge, the controls tab tile and the palette command open it through hifiPanelStore. */}
             <HifiSignalPathPanel />

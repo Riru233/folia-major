@@ -223,6 +223,14 @@ contextBridge.exposeInMainWorld('electron', {
     quitApp: () => ipcRenderer.invoke('app-quit'),
     isWindowMaximized: () => ipcRenderer.invoke('window-is-maximized'),
     isWindowFullscreen: () => ipcRenderer.invoke('window-is-fullscreen'),
+    // 迷你播放器：现在要不要画提示页（'enter' / 'exit' / null），用户的回答（true 是「是」），以及提示页变化。
+    getMiniModePrompt: () => ipcRenderer.invoke('mini-mode-get-prompt'),
+    answerMiniModePrompt: (accept) => ipcRenderer.invoke('mini-mode-answer', accept === true),
+    onMiniModePromptChanged: (callback) => {
+        const listener = (_event, prompt) => callback(prompt);
+        ipcRenderer.on('mini-mode-prompt-changed', listener);
+        return () => ipcRenderer.removeListener('mini-mode-prompt-changed', listener);
+    },
     hasNativeTrafficLights: () => ipcRenderer.invoke('window-has-native-traffic-lights'),
     setTrafficLightsVisible: (visible) => ipcRenderer.invoke('window-set-traffic-lights-visible', visible),
     onWindowFullscreenChanged: (callback) => {

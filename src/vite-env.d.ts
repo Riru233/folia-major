@@ -317,6 +317,9 @@ declare global {
     unlockHoverActive?: boolean;
   }
 
+  /** 迷你播放器的提示页：'enter' 问要不要进去，'exit' 问要不要出来，null 不用画。 */
+  type ElectronMiniModePrompt = 'enter' | 'exit' | null;
+
   type ElectronObsBrowserSourceStatus = import('./types/obsBrowserSource').ObsBrowserSourceStatus;
   type ElectronObsBrowserSourceConfig = import('./types/obsBrowserSource').ObsBrowserSourceConfig;
   type ElectronObsBrowserSourceClock = import('./types/obsBrowserSource').ObsBrowserSourceClock;
@@ -980,6 +983,11 @@ declare global {
       quitApp: () => Promise<boolean>;
       isWindowMaximized: () => Promise<boolean>;
       isWindowFullscreen: () => Promise<boolean>;
+      /** 迷你播放器：现在要不要画提示页（null 是不用画）。 */
+      getMiniModePrompt: () => Promise<ElectronMiniModePrompt>;
+      /** 用户对提示页的回答：true 进 / 退出迷你播放器，false 保持原样。 */
+      answerMiniModePrompt: (accept: boolean) => Promise<boolean>;
+      onMiniModePromptChanged: (callback: (prompt: ElectronMiniModePrompt) => void) => () => void;
       hasNativeTrafficLights: () => Promise<boolean>;
       setTrafficLightsVisible: (visible: boolean) => Promise<boolean>;
       onWindowFullscreenChanged: (callback: (fullscreen: boolean) => void) => () => void;

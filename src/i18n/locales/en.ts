@@ -1530,6 +1530,16 @@ export default {
       "settings-language-vi": { "title": "Switch language to Vietnamese", "description": "Use Vietnamese in the interface" }
     }
   },
+  "miniMode": {
+    "enterTitle": "Switch to the mini player?",
+    "enterDescription": "The window is now shorter than 600px. In the mini player it stays at 600×100 and keeps only the playback bar; drag the window taller to leave it.",
+    "enterConfirm": "Use the mini player",
+    "stayNormal": "Keep this size",
+    "exitTitle": "Leave the mini player?",
+    "exitDescription": "The window goes back to the size it had before the mini player. Playback keeps going.",
+    "exitConfirm": "Leave the mini player",
+    "stayMini": "Stay in the mini player"
+  },
   "ui": {
     "visualizerRandom": "Random",
     "scene": "Scene",

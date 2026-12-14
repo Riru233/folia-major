@@ -1528,6 +1528,16 @@ export default {
       "settings-language-vi": { "title": "Chuyển sang tiếng Việt", "description": "Sử dụng tiếng Việt cho giao diện" }
     }
   },
+  "miniMode": {
+    "enterTitle": "Chuyển sang trình phát thu nhỏ?",
+    "enterDescription": "Cửa sổ hiện thấp hơn 600px. Ở chế độ thu nhỏ, cửa sổ giữ nguyên 600×100 và chỉ còn thanh phát; kéo cửa sổ cao lên để thoát.",
+    "enterConfirm": "Dùng trình phát thu nhỏ",
+    "stayNormal": "Giữ nguyên kích thước",
+    "exitTitle": "Thoát trình phát thu nhỏ?",
+    "exitDescription": "Cửa sổ trở về kích thước trước khi vào chế độ thu nhỏ. Nhạc vẫn phát tiếp.",
+    "exitConfirm": "Thoát chế độ thu nhỏ",
+    "stayMini": "Ở lại chế độ thu nhỏ"
+  },
   "ui": {
     "visualizerRandom": "Ngẫu nhiên",
     "scene": "Cảnh",

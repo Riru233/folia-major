@@ -21,6 +21,7 @@ const { MOD_SYSTEM_STORE_NAME, isFreshProfile: judgeFreshProfile } = require('./
 const { MOD_PROTOCOL_PRIVILEGED_SCHEME, legacyMediaPrivilegedSchemes } = require('./modSystem/modProtocol.cjs');
 const { BUILTIN_LEGACY_MEDIA_SCHEMES } = require('./modSystem/builtinSources.cjs');
 const { createWindowPlaybackHandoffStore } = require('./windowPlaybackHandoff.cjs');
+const { attachMiniModeWindow } = require('./miniModeWindow.cjs');
 const { applyTileMemoryBudget } = require('./tileMemoryBudget.cjs');
 const { BACKGROUND_THROTTLING_SETTING_KEY, createBackgroundThrottling } = require('./backgroundThrottling.cjs');
 const {
@@ -2631,6 +2632,9 @@ let mainWindowClickThroughUnlockHover = false;
 let mainWindowClickThroughUnlockHoverTimer = null;
 let mainWindowSkipTaskbarEnabled = false;
 let videoExportWindowRestoreState = null;
+// 迷你播放器（electron/miniModeWindow.cjs）：主窗口的接线和它现在要画的提示页（null / 'enter' / 'exit'）。
+let miniModeWindow = null;
+let miniModePrompt = null;
 // The 后台节流 switch; refresh() wherever one of its stand-down reasons can change.
 const backgroundThrottling = createBackgroundThrottling({
   isEnabled: () => readStoredBoolean(BACKGROUND_THROTTLING_SETTING_KEY, false),
@@ -3092,6 +3096,11 @@ function saveWindowState(win, options = {}) {
   // bounds a normal window restores to after leaving wallpaper mode (same reason as the X11
   // guards — the Windows wallpaper path just has no separate window set to check against).
   if (!win || win.isDestroyed() || isX11WallpaperMode() || x11WallpaperWindows.has(win) || win.__wallpaperGeometry === true || win.__transparentFullscreen === true) {
+    return;
+  }
+  // 迷你播放器里存下来的是 600×100 或提示页的 600×200，存进去下次启动就照着这个尺寸开，回不到原来的大小。
+  // 迷你档和提示页里都不写；退出迷你档时窗口已经回到原来的尺寸，那一次照常存。
+  if (win === mainWindow && miniModeWindow && miniModeWindow.controller.phase() !== 'normal') {
     return;
   }
 
@@ -6239,6 +6248,27 @@ function createWindow(options = {}) {
   // itself is no longer rendered in wallpaper mode.
   setMainWindowClickThroughEnabled(mainWindowClickThroughEnabled);
   windowsThumbar.reset();
+  // 迷你播放器：松手后高度低于 600 就问要不要缩成 600×100；迷你档里往外拉就问要不要出来。
+  // 窗口重建（换透明模式、壁纸进出）时旧的接线跟着窗口一起丢。
+  miniModeWindow?.dispose();
+  miniModePrompt = null;
+  miniModeWindow = useWallpaperGeometry ? null : attachMiniModeWindow({
+    win,
+    isEligible: () => {
+      if (!mainWindow || mainWindow.isDestroyed() || mainWindow !== win) return false;
+      if (isWallpaperModeEnabled() || win.__wallpaperGeometry === true) return false;
+      if (videoExportWindowRestoreState) return false;
+      if (win.isMaximized() || isMainWindowFullscreen(win)) return false;
+      return true;
+    },
+    workAreaFor: (bounds) => screen.getDisplayMatching(bounds).workArea,
+    onPrompt: (nextPrompt) => {
+      if (miniModePrompt === nextPrompt) return;
+      miniModePrompt = nextPrompt;
+      if (!win.isDestroyed()) win.webContents.send('mini-mode-prompt-changed', nextPrompt);
+    },
+  });
+  if (miniModeWindow) miniModeWindow.controller.seed(win.getBounds());
   win.on('resize', () => {
     saveWindowState(win, { deferred: true });
   });
@@ -6288,6 +6318,9 @@ function createWindow(options = {}) {
   win.on('closed', () => {
     if (mainWindow === win) {
       mainWindow = null;
+      miniModeWindow?.dispose();
+      miniModeWindow = null;
+      miniModePrompt = null;
       modSystem?.noteMainWindowChanged();
       macDockMenu.reset();
       // macOS keeps the app running when its window is closed, so no `before-quit` follows: for
@@ -7786,8 +7819,15 @@ ipcMain.handle('app-quit', (event) => {
   return true;
 });
 
-ipcMain.handle('window-is-maximized', () => {
-  if (!mainWindow || mainWindow.isDestroyed()) {
+// 迷你播放器提示页：渲染层问现在要不要画（'enter' / 'exit' / null），以及用户的回答（true 是「是」）。
+ipcMain.handle('mini-mode-get-prompt', firstParty('mini-mode-get-prompt', () => miniModePrompt));
+
+ipcMain.handle('mini-mode-answer', firstParty('mini-mode-answer', (_event, accept) => {
+  if (!miniModeWindow) return false;
+  return miniModeWindow.answer(accept === true);
+}));
+
+ipcMain.handle('window-is-maximized', () => {  if (!mainWindow || mainWindow.isDestroyed()) {
     return false;
   }
 

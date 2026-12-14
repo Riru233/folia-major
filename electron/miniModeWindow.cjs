@@ -1,0 +1,215 @@
+// electron/miniModeWindow.cjs
+// 迷你播放器：窗口矮到 600 以下松手时问要不要进去（进去就缩成 600×100），迷你档里往外拉时问要不要出来。
+// 决定全在 createMiniModeController 里——一个没有副作用的阶段机，交回“把窗口设成这个尺寸、提示页画成什么样”；
+// attachMiniModeWindow 才把它接到一个 BrowserWindow 上。两段分开是为了让 test/formal 能穷举所有交错。
+
+/** 迷你档的窗口尺寸（用户说的 W600 H100）。 */
+const MINI_MODE_WINDOW_WIDTH = 600;
+const MINI_MODE_WINDOW_HEIGHT = 100;
+/** 提示页的窗口尺寸（用户说的 W600 H200）。 */
+const MINI_MODE_PROMPT_HEIGHT = 200;
+/** 矮于它松手就问要不要进迷你档。 */
+const MINI_MODE_ENTER_BELOW_HEIGHT = 600;
+/** 迷你档里高过迷你高度这么多，就算在往外拉。小于它的是拖动时的抖动。 */
+const MINI_MODE_OPEN_TOLERANCE_PX = 20;
+/** 松手后才判断：最后一次 resize 之后安静这么久算松手。 */
+const MINI_MODE_RESIZE_SETTLE_MS = 260;
+/** 没有记住正常尺寸时（一开机就矮着）退回去的尺寸。 */
+const MINI_MODE_FALLBACK_BOUNDS = { width: 1200, height: 800 };
+
+const roundBounds = (bounds) => ({
+    x: Math.round(bounds.x),
+    y: Math.round(bounds.y),
+    width: Math.round(bounds.width),
+    height: Math.round(bounds.height),
+});
+
+/**
+ * 阶段：normal（正常窗口）、askingEnter（问要不要进）、mini（600×100）、askingExit（问要不要出）。
+ * `prompt` 是要画在窗口里的提示页：null / 'enter' / 'exit'，和阶段一一对应。
+ *
+ * 窗口尺寸变化分两种：用户拖出来的，和我们自己设的。自己设完必然跟来一次 resize 事件，所以每次设完把尺寸记进
+ * `expected`，下一个长这样的 resize 事件当作回声丢掉；不丢的话，“设成 600×200”会被当成用户又拖了一下，
+ * 迷你档里立刻又被判成“要拉开”。
+ */
+function createMiniModeController(options = {}) {
+    const width = options.width ?? MINI_MODE_WINDOW_WIDTH;
+    const miniHeight = options.miniHeight ?? MINI_MODE_WINDOW_HEIGHT;
+    const promptHeight = options.promptHeight ?? MINI_MODE_PROMPT_HEIGHT;
+    const enterBelowHeight = options.enterBelowHeight ?? MINI_MODE_ENTER_BELOW_HEIGHT;
+    const openTolerance = options.openTolerance ?? MINI_MODE_OPEN_TOLERANCE_PX;
+    const fallback = options.fallbackBounds ?? MINI_MODE_FALLBACK_BOUNDS;
+    /** 设完窗口再夹一次（夹到屏幕里）：回声记的是夹过之后的尺寸，不然夹过的窗口会被当成用户拖的。 */
+    const clamp = typeof options.clamp === 'function' ? options.clamp : (bounds) => bounds;
+
+    let phase = 'normal';
+    /** 最近一次正常尺寸：只在正常档里、高度不低于 600 时录。 */
+    let restore = null;
+    /** 我们刚设过的尺寸；下一个长这样的 resize 事件是回声。 */
+    let expected = null;
+    let prompt = null;
+
+    const sized = (bounds, nextWidth, nextHeight) => ({ x: bounds.x, y: bounds.y, width: nextWidth, height: nextHeight });
+
+    /** 把窗口设成 bounds，顺带决定提示页画什么；返回值就是调用方要做的两件事。 */
+    const apply = (bounds, nextPrompt) => {
+        const next = roundBounds(clamp(roundBounds(bounds)));
+        prompt = nextPrompt;
+        expected = { width: next.width, height: next.height };
+        return { bounds: next, prompt: nextPrompt };
+    };
+
+    const isEcho = (bounds) => {
+        if (!expected) return false;
+        const rounded = roundBounds(bounds);
+        if (rounded.width !== expected.width || rounded.height !== expected.height) return false;
+        expected = null;
+        return true;
+    };
+
+    /** 退出迷你档要回到的尺寸：记住的正常尺寸，没有就用退路。 */
+    const restoreTarget = (bounds) => restore ?? {
+        x: Math.round(bounds.x),
+        y: Math.round(bounds.y),
+        width: fallback.width,
+        height: fallback.height,
+    };
+
+    return {
+        phase: () => phase,
+        prompt: () => prompt,
+        restoreBounds: () => (restore ? { ...restore } : null),
+
+        /**
+         * 建窗时先记一次正常尺寸。开机时窗口本来就矮（上次留下的状态）不算一次松手，不弹提示。
+         * 只在正常档且高度够时记；别的时候什么都不做。
+         */
+        seed: (bounds) => {
+            if (phase !== 'normal') return;
+            if (Math.round(bounds.height) < enterBelowHeight) return;
+            restore = roundBounds(bounds);
+        },
+
+        /** 一次 resize（已经松手）。要设窗口 / 改提示页时交回效果，什么都不用做时交回 null。 */
+        onResize: (bounds) => {
+            if (isEcho(bounds)) return null;
+            // 提示页的窗口尺寸是我们定的（600×200），用户在这两档里的拖动不理；被拖走了就拉回提示页的尺寸。
+            if (phase === 'askingEnter' || phase === 'askingExit') {
+                const rounded = roundBounds(bounds);
+                if (rounded.width === width && rounded.height === promptHeight) return null;
+                return apply(sized(bounds, width, promptHeight), prompt);
+            }
+            const height = Math.round(bounds.height);
+            if (phase === 'mini') {
+                // 容差以内的抖动不算在往外拉；窗口本身仍然钉在 600×100。
+                if (height <= miniHeight + openTolerance) {
+                    const rounded = roundBounds(bounds);
+                    if (rounded.width === width && rounded.height === miniHeight) return null;
+                    return apply(sized(bounds, width, miniHeight), null);
+                }
+                // 一口气拉回 600 以上：这就是明摆着要走，不再问，直接算退出迷你档，窗口留在拉到的这个高度。
+                if (height >= enterBelowHeight) {
+                    phase = 'normal';
+                    restore = roundBounds(bounds);
+                    return null;
+                }
+                phase = 'askingExit';
+                return apply(sized(bounds, width, promptHeight), 'exit');
+            }
+            if (height >= enterBelowHeight) {
+                restore = roundBounds(bounds);
+                return null;
+            }
+            phase = 'askingEnter';
+            return apply(sized(bounds, width, promptHeight), 'enter');
+        },
+
+        /** 用户对提示页的回答。accept 为真表示「是」。不在问的时候交回 null。 */
+        answer: (accept, bounds) => {
+            if (phase === 'askingEnter') {
+                if (accept === true) {
+                    phase = 'mini';
+                    return apply(sized(bounds, width, miniHeight), null);
+                }
+                phase = 'normal';
+                const target = restoreTarget(bounds);
+                return apply(target, null);
+            }
+            if (phase === 'askingExit') {
+                if (accept === true) {
+                    phase = 'normal';
+                    const target = restoreTarget(bounds);
+                    return apply(target, null);
+                }
+                phase = 'mini';
+                return apply(sized(bounds, width, miniHeight), null);
+            }
+            return null;
+        },
+    };
+}
+
+/**
+ * 把一个 BrowserWindow 接到阶段机上：听 resize（松手才算）、把效果设到窗口上、把提示页交给渲染层。
+ * `isEligible()` 为假时不判断（最大化、全屏、壁纸、导出这些时候窗口尺寸不由用户说了算）。
+ */
+function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {}, workAreaFor = null }) {
+    const clamp = workAreaFor
+        ? (bounds) => {
+            const workArea = workAreaFor(bounds);
+            if (!workArea) return bounds;
+            const width = Math.min(bounds.width, workArea.width);
+            const height = Math.min(bounds.height, workArea.height);
+            const x = Math.min(Math.max(bounds.x, workArea.x), workArea.x + workArea.width - width);
+            const y = Math.min(Math.max(bounds.y, workArea.y), workArea.y + workArea.height - height);
+            return { x, y, width, height };
+        }
+        : null;
+    const controller = createMiniModeController(clamp ? { clamp } : {});
+    let timer = null;
+
+    const applyEffect = (effect) => {
+        if (!effect) return;
+        if (!win.isDestroyed()) win.setBounds(effect.bounds, false);
+        onPrompt(effect.prompt);
+    };
+
+    const settle = () => {
+        timer = null;
+        if (win.isDestroyed() || !isEligible()) return;
+        applyEffect(controller.onResize(win.getBounds()));
+    };
+
+    const onResize = () => {
+        clearTimeout(timer);
+        timer = setTimeout(settle, MINI_MODE_RESIZE_SETTLE_MS);
+    };
+
+    win.on('resize', onResize);
+
+    return {
+        controller,
+        /** 提示页上的回答。窗口已经没了时交回 false。 */
+        answer: (accept) => {
+            if (win.isDestroyed()) return false;
+            applyEffect(controller.answer(accept === true, win.getBounds()));
+            return true;
+        },
+        dispose: () => {
+            clearTimeout(timer);
+            timer = null;
+            win.removeListener('resize', onResize);
+        },
+    };
+}
+
+module.exports = {
+    MINI_MODE_WINDOW_WIDTH,
+    MINI_MODE_WINDOW_HEIGHT,
+    MINI_MODE_PROMPT_HEIGHT,
+    MINI_MODE_ENTER_BELOW_HEIGHT,
+    MINI_MODE_OPEN_TOLERANCE_PX,
+    MINI_MODE_RESIZE_SETTLE_MS,
+    createMiniModeController,
+    attachMiniModeWindow,
+};

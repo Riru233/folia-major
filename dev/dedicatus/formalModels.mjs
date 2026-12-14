@@ -116,6 +116,11 @@ export const FORMAL_MODELS = [
         invariants: '同上：播放匹配和预匹配按解除代数、问了哪些来源和已记过的搜索判断这次没搜到算不算数',
     },
     {
+        module: 'electron/miniModeWindow.cjs',
+        model: 'test/formal/miniModeWindow.model.test.ts',
+        invariants: '提示页和阶段一一对应（正常/迷你档里没有提示页）；迷你档的窗口就是 600×100，问的时候是 600×200；记住的正常尺寸永远不矮于 600；程序自己设完尺寸跟来的那次 resize 事件不被当成用户在拖；不在问的时候回答不起作用；答「是」按问的那一档进出，答「否」留在原档；拖到 600 以上不问；放着不管（收掉回声、问题都答「否」）最终回到正常档并回到记住的尺寸',
+    },
+    {
         module: 'src/components/visualizer/tune/mood.ts',
         model: 'test/formal/tuneMood.model.test.ts',
         invariants: '调谐小角色的姿势：离地高度一帧最多变 2、蹲坐一帧最多变一级，坐着手放下，跳起不超过 0.45 s；有节拍表时点头落在节拍表时钟的拍头上；平缓主题不跳不挥手；没信号时不停步、不因响度坐着；停步不超过 12 s 且脚在着地帧；坐下、站起之间至少 1.3 s（拖进度除外）；歌一句接一句地唱着时最终站在地上、不停步',

@@ -1529,6 +1529,16 @@ export default {
       "settings-language-vi": { "title": "Ganti bahasa ke Bahasa Vietnam", "description": "Gunakan Bahasa Vietnam di antarmuka" }
     }
   },
+  "miniMode": {
+    "enterTitle": "Beralih ke pemutar mini?",
+    "enterDescription": "Jendela sekarang lebih pendek dari 600px. Dalam mode mini jendela tetap 600×100 dan hanya menyisakan bilah pemutaran; tarik jendela lebih tinggi untuk keluar.",
+    "enterConfirm": "Pakai pemutar mini",
+    "stayNormal": "Biarkan ukuran ini",
+    "exitTitle": "Keluar dari pemutar mini?",
+    "exitDescription": "Jendela kembali ke ukuran sebelum mode mini. Pemutaran tetap berjalan.",
+    "exitConfirm": "Keluar dari mode mini",
+    "stayMini": "Tetap di mode mini"
+  },
   "ui": {
     "visualizerRandom": "Acak",
     "scene": "Adegan",

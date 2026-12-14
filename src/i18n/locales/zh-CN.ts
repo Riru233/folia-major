@@ -1529,6 +1529,16 @@ export default {
       "settings-language-vi": { "title": "切换为越南语", "description": "界面使用 Tiếng Việt" }
     }
   },
+  "miniMode": {
+    "enterTitle": "进入迷你播放器？",
+    "enterDescription": "窗口高度已低于 600px。进入后窗口固定为 600×100，只留下一条播放栏；把窗口拉高即可退出。",
+    "enterConfirm": "进入迷你模式",
+    "stayNormal": "保持原样",
+    "exitTitle": "退出迷你播放器？",
+    "exitDescription": "窗口回到进入迷你模式之前的大小，播放不会中断。",
+    "exitConfirm": "退出迷你模式",
+    "stayMini": "留在迷你模式"
+  },
   "ui": {
     "visualizerRandom": "随机",
     "scene": "场景",
