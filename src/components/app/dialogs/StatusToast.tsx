@@ -39,6 +39,7 @@ const EASE_IN = [0.4, 0, 1, 1] as const;
 const useToastTime = (key: string, ms: number | undefined, persistent: boolean | undefined, revision: number) => {
     const control = useRef<{ pause: () => void; resume: () => void } | null>(null);
     const barRef = useRef<HTMLSpanElement | null>(null);
+    const restingRef = useRef(false);
     useEffect(() => {
         if (persistent || !ms) return;
         let left = ms;
@@ -68,8 +69,8 @@ const useToastTime = (key: string, ms: number | undefined, persistent: boolean |
             pause();
             control.current = null;
         };
-    }, [key, ms, persistent]);
-    return { control, barRef };
+    }, [key, ms, persistent, revision]);
+    return { control, barRef, restingRef };
 };
 
 export const StatusToast: React.FC<{
@@ -80,7 +81,7 @@ export const StatusToast: React.FC<{
     const { t } = useTranslation();
     const { ref: toastLayoutRef, invalidate: invalidateLayout } = usePlayerOverlayObstacle('status-toast', 'notification');
     const displayMs = toast.durationMs ?? 3000;
-    const { control: clock, barRef } = useToastTime(toast.toastKey, displayMs, toast.persistent);
+    const { control: clock, barRef, restingRef } = useToastTime(toast.toastKey, displayMs, toast.persistent, toast.toastRevision ?? 0);
     const { subtitle, quote, countdown, isDaylight } = toast;
     // The stack is drawn in the body, outside the shell's colour variables: the theme comes in here,
     // and the card is made of the theme's own background, text and accent.
