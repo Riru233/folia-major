@@ -38,8 +38,6 @@ const VideoProviderDialog: React.FC<VideoProviderDialogProps> = ({ open, onClose
 
     const panelStyle: React.CSSProperties = {
         backgroundColor: isDaylight ? 'rgba(238,238,238,0.62)' : 'rgba(30,30,30,0.62)',
-        outline: '1px solid rgba(35,35,35,0.28)',
-        boxShadow: '0 18px 48px rgba(0,0,0,0.32)',
     };
     const itemStyle: React.CSSProperties = {
         backgroundColor: isDaylight ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.06)',

@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "react";
-import { clearDetachedGlassChrome, installGlassJelly, installGlassLight, installGlassPress, makeGlass } from './liquidglass.ts';
+import { installGlassJelly, installGlassLight, installGlassPress, makeGlass } from './liquidglass.ts';
 import { makeTextGlass } from './liquidglasstext.ts';
 
 // src/mods/useGlass.tsx
@@ -10,16 +10,13 @@ import { makeTextGlass } from './liquidglasstext.ts';
 // installGlassJelly 幂等：window 级拖拽果冻监听只装一次，带 data-glass-jelly 的玻璃才参与。
 // installGlassLight 同理：window 级拖拽光效监听只装一次，带 data-glass-light 的元素才参与（不依赖 data-glass）。
 // installGlassPress 同理：带 data-glass 的元素按下统一缩到 0.8、松手回弹，只装一次 window 级监听。
-// clearDetachedGlassChrome 收尾：节点被复用、data-glass 被摘掉时（命令面板 / 播放胶囊按档位切换），
-// 还原 makeGlass 写上去的描边与投影。
 export const useGlass = (selector = "[data-glass]") => {
   useLayoutEffect(() => {
     document.querySelectorAll<HTMLElement>(selector).forEach(makeGlass);
     document.querySelectorAll<HTMLElement>("[data-text-glass]").forEach(makeTextGlass);
-    clearDetachedGlassChrome();
     installGlassJelly();
     installGlassLight();
-        installGlassPress();
+    installGlassPress();
   });
 };
 

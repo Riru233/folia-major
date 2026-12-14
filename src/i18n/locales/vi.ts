@@ -5048,10 +5048,6 @@ export default {
     },
     "v27_0_2": {
       "intro": "Chào mừng bạn đến với 27.0.2, Fresco Update — một bản cập nhật lớn. NetEase giờ do một mod nguồn cộng đồng cung cấp, và lời bài hát vẫn lấy được ẩn danh từ những nền tảng bạn chưa cài; thư viện nội bộ theo thẻ trong tệp và chỉ bổ sung phần còn thiếu từ mạng; có kiểu lời bài hát mới là Tune; và dải thông tin trang chủ Bravais mở thành hai cột khi cửa sổ đủ rộng. Bản này cũng sửa lỗi ứng dụng tự thoát khoảng mười giây sau khi mở trên một số mạng (khi không kết nối được GitHub và việc kiểm tra cập nhật chuyển sang các máy chủ gương).",
-      "communitySources": {
-        "title": "NetEase thành mod cộng đồng",
-        "description": "NetEase không còn tích hợp sẵn: giờ do một mod nguồn cộng đồng cung cấp, cài bằng một lần bấm trong kho mod, và kho mod giờ cũng cài và cập nhật được mod nguồn phát hành trên GitHub. Bản cài mới bật sẵn mod cộng đồng. Nguồn Qishui tích hợp đã bị gỡ; người dùng cũ có thể giữ bản lưu trữ có chữ ký chính thức."
-      },
       "lyricFallback": {
         "title": "Dự phòng lời bài hát ẩn danh",
         "description": "Khi một nền tảng chưa được cài hoặc chưa sẵn sàng, Folia lấy ẩn danh lời bài hát, thông tin bài và đoạn điệp khúc từ API web của QQ Music, KuGou và NetEase, có gắn nhãn “Ẩn danh”. Bật tắt trong Cài đặt → Nguồn. Việc khớp giờ cũng nhận ra tên khác của nghệ sĩ và tên dịch trong ngoặc."
@@ -5067,6 +5063,18 @@ export default {
       "bravaisHome": {
         "title": "Trang chủ Bravais",
         "description": "Khi cửa sổ đủ rộng, dải thông tin giữa trang chủ mở rộng thành hai cột, gáy sách và trang mục lục, và công cụ của trang có thêm công tắc tường hữu hạn. Danh sách phát Folia có chế độ gỡ bài: nhấn X trong danh sách hoặc trên tường để bỏ bài ra."
+      },
+      "miniMode": {
+        "title": "Chế độ thu nhỏ",
+        "description": "Khi kéo cỡ cửa sổ, hạ xuống đúng độ cao sẽ hiện một lời nhắc."
+      },
+      "sourceTrim": {
+        "title": "Bớt nguồn tích hợp",
+        "description": "NetEase, Apple Music, Spotify, YouTube Music, Bodian, FnMusic và LX Music không còn được tích hợp sẵn."
+      },
+      "wording": {
+        "title": "Trau chuốt câu chữ",
+        "description": "Các lời nhắc thân thiện và sinh động hơn."
       },
       "moreDetails": {
         "title": "Thêm cải tiến khác",

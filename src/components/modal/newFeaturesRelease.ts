@@ -1,4 +1,4 @@
-import { FolderCog, LifeBuoy, PanelsLeftBottom, Puzzle, Sparkles, Terminal } from 'lucide-react';
+import { FolderCog, Languages, LifeBuoy, PackageMinus, PanelsLeftBottom, PictureInPicture2, Sparkles, Terminal } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HomeViewTab } from '../../types';
 import shinoBanner from '../../../assets/banners/folia-shino-27.0.1.jpg?url';
@@ -35,11 +35,13 @@ export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
     i18nKey: 'releaseNotes.v27_0_2',
     majorUpdate: { codename: 'Severance', servicePack: 2 },
     features: [
-        { id: 'communitySources', icon: Puzzle },
         { id: 'lyricFallback', icon: LifeBuoy },
         { id: 'localLibrary', icon: FolderCog },
         { id: 'tune', icon: Terminal },
         { id: 'bravaisHome', icon: PanelsLeftBottom },
+        { id: 'miniMode', icon: PictureInPicture2 },
+        { id: 'sourceTrim', icon: PackageMinus },
+        { id: 'wording', icon: Languages },
         { id: 'moreDetails', icon: Sparkles },
     ],
 };

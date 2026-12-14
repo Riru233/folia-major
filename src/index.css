@@ -28,6 +28,7 @@
   --font-sans: "Segoe UI", ui-sans-serif, system-ui, var(--font-cjk-sans), sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
+
 @font-face {
   font-family: 'Folia Noto Serif SC';
   font-style: normal;
@@ -54,6 +55,12 @@ body {
 
 body:lang(vi) {
   font-family: 'Inter', "Segoe UI", system-ui, var(--font-cjk-sans), sans-serif;
+}
+
+/* 玻璃边框样式 */
+[data-glass]{
+   box-shadow: 0px 8px 16px rgba(40,40,40,0.2);
+   outline: 1px solid rgba(35,35,35,0.3);
 }
 
 /* 播放页空闲时隐藏鼠标指针。挂点在播放页的视觉层容器上，弹窗和浮动控件都在它外面，

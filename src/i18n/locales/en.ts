@@ -5081,10 +5081,6 @@ export default {
     },
     "v27_0_2": {
       "intro": "Welcome to 27.0.2, the Fresco Update—a major update. NetEase now comes from a community source mod, and lyrics can still be fetched anonymously from platforms you have not installed; the local library follows your file tags and only fills gaps online; there is a new lyric style, Tune; and the Bravais home info strip opens into two columns on wide windows. It also fixes the app quitting about ten seconds after start on some networks (when GitHub could not be reached and the update check asked the mirrors).",
-      "communitySources": {
-        "title": "NetEase is a community mod",
-        "description": "NetEase is no longer built in: it comes from a community source mod you can install in one click from the mod market, which can now also install and update source mods released on GitHub. Fresh installs have community mods turned on. The built-in Qishui source is gone; existing users can keep the officially signed archived version."
-      },
       "lyricFallback": {
         "title": "Anonymous lyrics fallback",
         "description": "When a platform is not installed or not ready yet, Folia fetches lyrics, song details and the chorus anonymously from the QQ Music, KuGou and NetEase web APIs, marked “Anonymous”. Turn it on or off in Settings → Sources. Matching now also knows artist aliases and translated titles in brackets."
@@ -5100,6 +5096,18 @@ export default {
       "bravaisHome": {
         "title": "Bravais home",
         "description": "On wide windows the info strip in the middle of the home page widens into two columns, a spine and a contents page, and the page tools gain a finite wall switch. Folia playlists have a remove mode: press X in the list or on the wall to take songs out."
+      },
+      "miniMode": {
+        "title": "Mini mode",
+        "description": "When you resize the window, dragging it down to the right height brings up a prompt."
+      },
+      "sourceTrim": {
+        "title": "Fewer built-in sources",
+        "description": "NetEase, Apple Music, Spotify, YouTube Music, Bodian, FnMusic and LX Music are no longer built in."
+      },
+      "wording": {
+        "title": "Wording polish",
+        "description": "Prompts are friendlier and livelier."
       },
       "moreDetails": {
         "title": "More improvements",

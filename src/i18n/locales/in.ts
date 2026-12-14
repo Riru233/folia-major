@@ -5080,10 +5080,6 @@ export default {
     },
     "v27_0_2": {
       "intro": "Selamat datang di 27.0.2, Fresco Update — sebuah pembaruan besar. NetEase kini disediakan oleh mod sumber komunitas, dan lirik tetap bisa diambil secara anonim dari platform yang belum dipasang; pustaka lokal mengikuti tag file dan hanya melengkapi yang kosong secara online; ada gaya lirik baru, Tune; dan strip info beranda Bravais terbuka menjadi dua kolom di jendela lebar. Versi ini juga memperbaiki aplikasi yang tertutup sekitar sepuluh detik setelah dibuka di beberapa jaringan (saat GitHub tidak bisa dijangkau dan pemeriksaan pembaruan beralih ke mirror).",
-      "communitySources": {
-        "title": "NetEase kini mod komunitas",
-        "description": "NetEase tidak lagi bawaan: kini disediakan oleh mod sumber komunitas yang bisa dipasang sekali klik dari pasar mod, yang kini juga bisa memasang dan memperbarui mod sumber yang dirilis di GitHub. Instalasi baru menyalakan mod komunitas. Sumber Qishui bawaan dihapus; pengguna lama bisa menyimpan versi arsip yang ditandatangani resmi."
-      },
       "lyricFallback": {
         "title": "Cadangan lirik anonim",
         "description": "Saat sebuah platform belum dipasang atau belum siap, Folia mengambil lirik, info lagu, dan reff secara anonim dari API web QQ Music, KuGou, dan NetEase, ditandai “Anonim”. Nyalakan atau matikan di Pengaturan → Sumber. Pencocokan kini juga mengenali alias artis dan judul terjemahan dalam kurung."
@@ -5099,6 +5095,18 @@ export default {
       "bravaisHome": {
         "title": "Beranda Bravais",
         "description": "Di jendela lebar, strip info di tengah beranda melebar menjadi dua kolom, punggung buku dan halaman daftar isi, dan alat halaman mendapat sakelar dinding terbatas. Playlist Folia punya mode hapus: tekan X di daftar atau di dinding untuk mengeluarkan lagu."
+      },
+      "miniMode": {
+        "title": "Mode mini",
+        "description": "Saat mengubah ukuran, seret jendela turun ke tinggi yang pas dan akan muncul pemberitahuan."
+      },
+      "sourceTrim": {
+        "title": "Sumber bawaan lebih sedikit",
+        "description": "NetEase, Apple Music, Spotify, YouTube Music, Bodian, FnMusic, dan LX Music tidak lagi bawaan."
+      },
+      "wording": {
+        "title": "Kalimat antarmuka",
+        "description": "Pemberitahuan kini lebih ramah dan lebih hidup."
       },
       "moreDetails": {
         "title": "Peningkatan lainnya",

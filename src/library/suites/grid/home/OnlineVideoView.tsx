@@ -79,9 +79,6 @@ const VideoCard: React.FC<{
     const { t } = useTranslation();
     const cardStyle: React.CSSProperties = {
         backgroundColor: isDaylight ? 'rgba(255,255,255,0.42)' : 'rgba(35,35,35,0.42)',
-        borderTop: '1px solid rgba(255,255,255,0.35)',
-        borderBottom: '1px solid rgba(255,255,255,0.18)',
-        outline: '1px solid rgba(35,35,35,0.18)',
     };
     const duration = formatDuration(video.durationSec);
 
@@ -205,10 +202,7 @@ const OnlineVideoView: React.FC<OnlineVideoViewProps> = ({ tab, isDaylight, isCo
     };
 
     const cardStyle: React.CSSProperties = {
-        backgroundColor: isDaylight ? 'rgba(255,255,255,0.42)' : 'rgba(35,35,35,0.42)',
-        borderTop: '1px solid rgba(255,255,255,0.35)',
-        borderBottom: '1px solid rgba(255,255,255,0.18)',
-        outline: '1px solid rgba(35,35,35,0.18)',
+        backgroundColor: isDaylight ? 'rgba(255,255,255,0.42)' : 'rgba(35,35,35,0.42)'
     };
 
     const grid = (
