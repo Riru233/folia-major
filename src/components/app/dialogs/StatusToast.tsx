@@ -8,7 +8,6 @@ import { usePlayerOverlayObstacle } from '../../../hooks/usePlayerOverlayLayout'
 import { dismissToast } from '../../../stores/useStatusMessageStore';
 import type { AppStatusToast } from './buildAppDialogsModel';
 import { LoadingBars } from '../../shared/LoadingBars';
-import { onAccentColor, useSettingsKitTheme } from '../../modal/settings/kit/kitTheme';
 import './statusToast.css';
 import { useGlass } from '@/shinoinject/useGlass';
 
@@ -30,16 +29,13 @@ const EASE_IN = [0.4, 0, 1, 1] as const;
 /**
  * Counts one toast's display time on its own clock. Resting pauses it and resumes with the time
  * that was left; it holds no global flag, so other toasts keep running while this one is read.
- * The bar along the card's bottom edge is the same clock: its CSS animation is paused/resumed
- * alongside the timer, so the bar always shows the time actually left rather than running on while
- * the toast is held.
- * The pause/resume pair is kept in a ref so the effect owns one clock for the toast's whole life; a card
- * replaced in place (a new revision) starts its clock over.
+ * The bottom drain bar is the same clock: its CSS animation is paused/resumed alongside the timer,
+ * so the bar always shows the time actually left rather than running on while the toast is held.
+ * The pause/resume pair is kept in a ref so the effect owns one clock for the toast's whole life.
  */
-const useToastTime = (key: string, ms: number | undefined, persistent: boolean | undefined, revision: number) => {
+const useToastTime = (key: string, ms: number | undefined, persistent: boolean | undefined) => {
     const control = useRef<{ pause: () => void; resume: () => void } | null>(null);
     const barRef = useRef<HTMLSpanElement | null>(null);
-    const restingRef = useRef(false);
     useEffect(() => {
         if (persistent || !ms) return;
         let left = ms;
@@ -63,14 +59,13 @@ const useToastTime = (key: string, ms: number | undefined, persistent: boolean |
             hold(false);
         };
         control.current = { pause, resume };
-        if (restingRef.current) hold(true);
-        else resume();
+        resume();
         return () => {
             pause();
             control.current = null;
         };
-    }, [key, ms, persistent, revision]);
-    return { control, barRef, restingRef };
+    }, [key, ms, persistent]);
+    return { control, barRef };
 };
 
 export const StatusToast: React.FC<{
@@ -80,20 +75,10 @@ export const StatusToast: React.FC<{
     const isPresent = useIsPresent();
     const { t } = useTranslation();
     const { ref: toastLayoutRef, invalidate: invalidateLayout } = usePlayerOverlayObstacle('status-toast', 'notification');
-    const displayMs = toast.durationMs ?? 3000;
-    const { control: clock, barRef, restingRef } = useToastTime(toast.toastKey, displayMs, toast.persistent, toast.toastRevision ?? 0);
+    const { control: clock, barRef } = useToastTime(toast.toastKey, toast.durationMs ?? 3000, toast.persistent);
     const { subtitle, quote, countdown, isDaylight } = toast;
-    // The stack is drawn in the body, outside the shell's colour variables: the theme comes in here,
-    // and the card is made of the theme's own background, text and accent.
-    const { theme } = useSettingsKitTheme();
-    const themeVars = theme ? {
-        '--toast-theme-bg': theme.backgroundColor,
-        '--toast-theme-ink': theme.primaryColor,
-        '--toast-accent': theme.accentColor,
-        '--toast-on-accent': onAccentColor(theme.accentColor),
-    } as React.CSSProperties : undefined;
 
-    // Once dismissed the card is only playing its exit animation: freeze its ring where it was.
+    // Once dismissed the card is only playing its exit animation: freeze its bar where it was.
     useEffect(() => {
         if (!isPresent) clock.current?.pause();
     }, [isPresent, clock]);
@@ -116,7 +101,6 @@ export const StatusToast: React.FC<{
     }, []);
     const rest = (on: boolean) => {
         if (!isPresent) return;
-        restingRef.current = on;
         if (on) clock.current?.pause(); else clock.current?.resume();
         if (openTimer.current !== null) window.clearTimeout(openTimer.current);
         openTimer.current = opens ? window.setTimeout(() => setOpen(on), on ? OPEN_AFTER_MS : CLOSE_AFTER_MS) : null;
@@ -136,16 +120,23 @@ export const StatusToast: React.FC<{
     return (
         <motion.div
             data-glass
+            style={{
+                  borderTop: isDaylight
+                    ? "1px solid #fff6"
+                    : "1px solid #fff5",
+                  borderBottom: isDaylight
+                    ? "1px solid #fff6"
+                    : "1px solid #fff5",
+                  outline: "1px solid rgba(35,35,35,0.3)",
+                  boxShadow: "0px 8px 16px rgba(40,40,40,0.2)",
+                }}
             ref={toastLayoutRef}
             onUpdate={invalidateLayout}
-            // The others slide to their new places when one comes or goes, instead of jumping there.
-            layout={calm ? false : 'position'}
-            style={themeVars}
-            initial={calm ? { opacity: 0 } : { opacity: 0, x: 24 }}
+            initial={calm ? { opacity: 0 } : { opacity: 0, x: 16 }}
             animate={calm ? { opacity: 1, transition: { duration: 0.15 } }
                 : { opacity: 1, x: 0, transition: { duration: 0.28, ease: EASE_OUT } }}
             exit={calm ? { opacity: 0, transition: { duration: 0.15 } } : { opacity: 0, x: 8, transition: { duration: 0.2, ease: EASE_IN } }}
-            className={`status-toast ${toast.activity ? ' has-activity' : ''}${cancel || action ? ' has-buttons' : ''}${open ? ' is-open' : ''}${calm ? ' is-calm' : ''}${isPresent ? '' : ' is-leaving'}`}
+            className={`status-toast${toast.activity ? ' has-activity' : ''}${cancel || action ? ' has-buttons' : ''}${open ? ' is-open' : ''}${calm ? ' is-calm' : ''}${isPresent ? '' : ' is-leaving'}`}
             role={toast.activity ? 'status' : undefined}
             aria-live={toast.activity ? 'polite' : undefined}
             onPointerEnter={() => rest(true)}
@@ -169,28 +160,26 @@ export const StatusToast: React.FC<{
                                     : <Sparkles size={18} className="status-toast-glyph" />}
                 </span>
                 <div className="status-toast-copy">
-                    <div className="status-toast-head">
-                        <div className="status-toast-title-row">
-                            <span className="status-toast-title">{toast.text}</span>
-                            <button
-                                type="button"
-                                onClick={() => dismissToast(toast.toastKey)}
-                                aria-label={t('ui.close')}
-                                title={t('ui.close')}
-                                className="status-toast-close"
-                            >
-                                <X size={13} strokeWidth={2.5} />
-                            </button>
-                        </div>
-                        {subtitle && <div className="status-toast-subtitle">{subtitle}</div>}
-                        {hasSub && (
-                            <div className="status-toast-sub">
-                                {toast.note && <span className="status-toast-note">{toast.note}</span>}
-                                {quote && <span ref={chipRef} className="status-toast-chip">{quote.code ?? quote.text}</span>}
-                                {countdown && <span className="status-toast-count-inline">{countdown.text}</span>}
-                            </div>
-                        )}
+                    <div className="status-toast-title-row">
+                        <span className="status-toast-title">{toast.text}</span>
+                        <button
+                            type="button"
+                            onClick={() => dismissToast(toast.toastKey)}
+                            aria-label={t('ui.close')}
+                            title={t('ui.close')}
+                            className="status-toast-close"
+                        >
+                            <X size={13} strokeWidth={2.5} />
+                        </button>
                     </div>
+                    {subtitle && <div className="status-toast-subtitle">{subtitle}</div>}
+                    {hasSub && (
+                        <div className="status-toast-sub">
+                            {toast.note && <span className="status-toast-note">{toast.note}</span>}
+                            {quote && <span ref={chipRef} className="status-toast-chip">{quote.code ?? quote.text}</span>}
+                            {countdown && <span className="status-toast-count-inline">{countdown.text}</span>}
+                        </div>
+                    )}
                     {(cancel || action) && (
                         <span className="status-toast-buttons">
                             {cancel && (
@@ -230,12 +219,10 @@ export const StatusToast: React.FC<{
             )}
             {!toast.persistent && (
                 <div className="status-toast-timer" aria-hidden>
-                    {/* Keyed on the duration: the clock restarts when it changes, so the bar starts over with it. */}
                     <span
-                        key={displayMs}
                         ref={barRef}
                         className="status-toast-timer-track"
-                        style={{ animationDuration: `${displayMs}ms` }}
+                        style={{ animationDuration: `${toast.durationMs ?? 3000}ms` }}
                     />
                 </div>
             )}
