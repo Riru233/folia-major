@@ -5048,38 +5048,11 @@ export default {
     "noDescription": "暂无详细介绍",
   },
   "releaseNotes": {
-    "v27_0_1": {
-      "intro": "欢迎来到 27.0.1「Cryogel Update」：重大更新。琉璃和冬雪交织——歌词新增琉璃视觉效果，玻璃边框改为真正渐变，雾笺带来雨天、雪地与昼夜场景，通知移到右侧。",
-      "banner": {
-        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
-      },
-      "glazeText": {
-        "title": "琉璃文字",
-        "description": "本次更新新增琉璃视觉效果，覆盖琉璃、流光歌词。"
-      },
-      "glassMaterial": {
-        "title": "玻璃材质微调",
-        "description": "引入真正渐变的边框，更加自然。"
-      },
-      "glassRefraction": {
-        "title": "液态玻璃折射修复",
-        "description": "直边改为垂直折射、圆角斜向折射，折射带里显示的是被压扁的内容；修掉了圆角处打卷和折射带边缘折线的问题。"
-      },
-      "nebbia": {
-        "title": "更好的雾笺",
-        "description": "雨天、雪地、昼夜，场景更加丰富。"
-      },
-      "rightToast": {
-        "title": "右侧吐司",
-        "description": "顶部通知移动到了右侧，底部还有隐藏倒计时显示，信息更详细。"
-      },
-      "otherUpdates": {
-        "title": "其他更新",
-        "description": "设置顶部渐变模糊、触控调整，以及问题修复。"
-      }
-    },
     "v27_0_2": {
       "intro": "欢迎来到 27.0.2「Fresco Update」：这是一次重大更新。精简内置音源。本地曲库调整；新增歌词样式「调谐」；Bravais 调整。修复部分问题。",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.2 · Fresco Update Ultimate"
+      },
       "lyricFallback": {
         "title": "匿名歌词保底",
         "description": "无指定平台的情况下，从平台接口匿名获取信息的结果标「匿名」。在「设置 → 音源」中调整。匹配可以识别歌手别名、标题译名。"
@@ -5111,6 +5084,36 @@ export default {
       "moreDetails": {
         "title": "更多改进",
         "description": "修复部分网络下启动后闪退、全部设置增加可导入导出的功能。漫游背景新增字符画效果。修复 Windows 上高采样率音源导出视频失败。"
+      }
+    },
+    "v27_0_1": {
+      "intro": "欢迎来到 27.0.1「Cryogel Update」：重大更新。琉璃和冬雪交织——歌词新增琉璃视觉效果，玻璃边框改为真正渐变，雾笺带来雨天、雪地与昼夜场景，通知移到右侧。",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
+      },
+      "glazeText": {
+        "title": "琉璃文字",
+        "description": "本次更新新增琉璃视觉效果，覆盖琉璃、流光歌词。"
+      },
+      "glassMaterial": {
+        "title": "玻璃材质微调",
+        "description": "引入真正渐变的边框，更加自然。"
+      },
+      "glassRefraction": {
+        "title": "液态玻璃折射修复",
+        "description": "直边改为垂直折射、圆角斜向折射，折射带里显示的是被压扁的内容；修掉了圆角处打卷和折射带边缘折线的问题。"
+      },
+      "nebbia": {
+        "title": "更好的雾笺",
+        "description": "雨天、雪地、昼夜，场景更加丰富。"
+      },
+      "rightToast": {
+        "title": "右侧吐司",
+        "description": "顶部通知移动到了右侧，底部还有隐藏倒计时显示，信息更详细。"
+      },
+      "otherUpdates": {
+        "title": "其他更新",
+        "description": "设置顶部渐变模糊、触控调整，以及问题修复。"
       }
     },
     "v0_8_2": {

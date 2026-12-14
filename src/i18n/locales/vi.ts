@@ -5016,38 +5016,11 @@ export default {
     "noDescription": "Chưa có mô tả",
   },
   "releaseNotes": {
-    "v27_0_1": {
-      "intro": "27.0.1, Cryogel Update - bản cập nhật lớn với sự giao thoa của kính lưu ly và tuyết mùa đông: hiệu ứng lời bài hát Lưu ly, viền kính chuyển sắc thật, cảnh Nebbia mưa/tuyết ngày/đêm phong phú hơn và thông báo chuyển sang bên phải.",
-      "banner": {
-        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
-      },
-      "glazeText": {
-        "title": "Chữ Lưu ly",
-        "description": "Hiệu ứng thị giác Lưu ly mới, áp dụng cho cả kiểu lời bài hát Lưu ly và Chảy sáng."
-      },
-      "glassMaterial": {
-        "title": "Điều chỉnh chất liệu kính",
-        "description": "Viền kính giờ dùng chuyển sắc thật, tự nhiên hơn."
-      },
-      "glassRefraction": {
-        "title": "Sửa khúc xạ kính lỏng",
-        "description": "Cạnh thẳng giờ khúc xạ vuông góc và góc bo khúc xạ chéo, dải khúc xạ hiển thị nội dung bị nén dẹt; đã hết xoáy ở góc và vệt gấp dọc mép dải."
-      },
-      "nebbia": {
-        "title": "Nebbia tốt hơn",
-        "description": "Mưa, tuyết và ngày/đêm làm phong phú thêm cảnh vật."
-      },
-      "rightToast": {
-        "title": "Thông báo bên phải",
-        "description": "Thông báo từ đầu màn hình chuyển sang bên phải, có đồng hồ đếm ngược ẩn ở dưới để biết rõ hơn."
-      },
-      "otherUpdates": {
-        "title": "Cập nhật khác",
-        "description": "Làm mờ chuyển sắc ở đầu trang cài đặt, chỉnh cảm ứng và sửa lỗi."
-      }
-    },
     "v27_0_2": {
       "intro": "Chào mừng bạn đến với 27.0.2, Fresco Update — một bản cập nhật lớn. NetEase giờ do một mod nguồn cộng đồng cung cấp, và lời bài hát vẫn lấy được ẩn danh từ những nền tảng bạn chưa cài; thư viện nội bộ theo thẻ trong tệp và chỉ bổ sung phần còn thiếu từ mạng; có kiểu lời bài hát mới là Tune; và dải thông tin trang chủ Bravais mở thành hai cột khi cửa sổ đủ rộng. Bản này cũng sửa lỗi ứng dụng tự thoát khoảng mười giây sau khi mở trên một số mạng (khi không kết nối được GitHub và việc kiểm tra cập nhật chuyển sang các máy chủ gương).",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.2 · Fresco Update Ultimate"
+      },
       "lyricFallback": {
         "title": "Dự phòng lời bài hát ẩn danh",
         "description": "Khi một nền tảng chưa được cài hoặc chưa sẵn sàng, Folia lấy ẩn danh lời bài hát, thông tin bài và đoạn điệp khúc từ API web của QQ Music, KuGou và NetEase, có gắn nhãn “Ẩn danh”. Bật tắt trong Cài đặt → Nguồn. Việc khớp giờ cũng nhận ra tên khác của nghệ sĩ và tên dịch trong ngoặc."
@@ -5079,6 +5052,36 @@ export default {
       "moreDetails": {
         "title": "Thêm cải tiến khác",
         "description": "Sửa lỗi ứng dụng tự thoát ngay sau khi mở trên một số mạng: khi máy chủ trả về mã trạng thái bất thường cho việc kiểm tra cập nhật, chợ mod hoặc nguồn nhạc, giờ chỉ yêu cầu đó thất bại chứ không làm ứng dụng thoát. Thông báo giờ hiện ở bên phải, thông báo giống nhau thay thế cái trước thay vì chồng lên. Xuất và nhập toàn bộ cài đặt. Nền dạo chơi có hiệu ứng vẽ bằng ký tự mới. Xuất video từ nguồn tần số lấy mẫu cao trên Windows không còn lỗi."
+      }
+    },
+    "v27_0_1": {
+      "intro": "27.0.1, Cryogel Update - bản cập nhật lớn với sự giao thoa của kính lưu ly và tuyết mùa đông: hiệu ứng lời bài hát Lưu ly, viền kính chuyển sắc thật, cảnh Nebbia mưa/tuyết ngày/đêm phong phú hơn và thông báo chuyển sang bên phải.",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
+      },
+      "glazeText": {
+        "title": "Chữ Lưu ly",
+        "description": "Hiệu ứng thị giác Lưu ly mới, áp dụng cho cả kiểu lời bài hát Lưu ly và Chảy sáng."
+      },
+      "glassMaterial": {
+        "title": "Điều chỉnh chất liệu kính",
+        "description": "Viền kính giờ dùng chuyển sắc thật, tự nhiên hơn."
+      },
+      "glassRefraction": {
+        "title": "Sửa khúc xạ kính lỏng",
+        "description": "Cạnh thẳng giờ khúc xạ vuông góc và góc bo khúc xạ chéo, dải khúc xạ hiển thị nội dung bị nén dẹt; đã hết xoáy ở góc và vệt gấp dọc mép dải."
+      },
+      "nebbia": {
+        "title": "Nebbia tốt hơn",
+        "description": "Mưa, tuyết và ngày/đêm làm phong phú thêm cảnh vật."
+      },
+      "rightToast": {
+        "title": "Thông báo bên phải",
+        "description": "Thông báo từ đầu màn hình chuyển sang bên phải, có đồng hồ đếm ngược ẩn ở dưới để biết rõ hơn."
+      },
+      "otherUpdates": {
+        "title": "Cập nhật khác",
+        "description": "Làm mờ chuyển sắc ở đầu trang cài đặt, chỉnh cảm ứng và sửa lỗi."
       }
     },
     "v0_8_2": {

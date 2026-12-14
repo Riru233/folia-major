@@ -5048,38 +5048,11 @@ export default {
     "noDescription": "Tidak ada deskripsi tersedia"
   },
   "releaseNotes": {
-    "v27_0_1": {
-      "intro": "27.0.1, Cryogel Update - pembaruan besar perpaduan kaca glaze dan salju musim dingin: efek lirik Glaze, tepi kaca dengan gradasi asli, adegan Nebbia hujan/salju siang/malam yang lebih kaya, dan notifikasi di kanan.",
-      "banner": {
-        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
-      },
-      "glazeText": {
-        "title": "Teks Glaze",
-        "description": "Efek visual Glaze baru kini mencakup gaya lirik Glaze dan Cahaya Mengalir."
-      },
-      "glassMaterial": {
-        "title": "Penyesuaian material kaca",
-        "description": "Tepi kaca kini memakai gradasi asli agar tampak lebih alami."
-      },
-      "glassRefraction": {
-        "title": "Perbaikan refraksi kaca cair",
-        "description": "Tepi lurus kini membiaskan tegak lurus dan sudut bulat secara diagonal, dan pita refraksi menampilkan isi yang dipipihkan; pusaran di sudut dan garis lipatan di tepi pita sudah hilang."
-      },
-      "nebbia": {
-        "title": "Nebbia lebih baik",
-        "description": "Hujan, salju, dan siang/malam membuat adegan lebih beragam."
-      },
-      "rightToast": {
-        "title": "Toast di kanan",
-        "description": "Notifikasi dari atas dipindah ke kanan, dengan hitung mundur tersembunyi di bawah agar lebih informatif."
-      },
-      "otherUpdates": {
-        "title": "Pembaruan lain",
-        "description": "Blur gradasi di header pengaturan, penyesuaian sentuh, dan perbaikan masalah."
-      }
-    },
     "v27_0_2": {
       "intro": "Selamat datang di 27.0.2, Fresco Update — sebuah pembaruan besar. NetEase kini disediakan oleh mod sumber komunitas, dan lirik tetap bisa diambil secara anonim dari platform yang belum dipasang; pustaka lokal mengikuti tag file dan hanya melengkapi yang kosong secara online; ada gaya lirik baru, Tune; dan strip info beranda Bravais terbuka menjadi dua kolom di jendela lebar. Versi ini juga memperbaiki aplikasi yang tertutup sekitar sepuluh detik setelah dibuka di beberapa jaringan (saat GitHub tidak bisa dijangkau dan pemeriksaan pembaruan beralih ke mirror).",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.2 · Fresco Update Ultimate"
+      },
       "lyricFallback": {
         "title": "Cadangan lirik anonim",
         "description": "Saat sebuah platform belum dipasang atau belum siap, Folia mengambil lirik, info lagu, dan reff secara anonim dari API web QQ Music, KuGou, dan NetEase, ditandai “Anonim”. Nyalakan atau matikan di Pengaturan → Sumber. Pencocokan kini juga mengenali alias artis dan judul terjemahan dalam kurung."
@@ -5111,6 +5084,36 @@ export default {
       "moreDetails": {
         "title": "Peningkatan lainnya",
         "description": "Memperbaiki aplikasi yang tertutup tak lama setelah dibuka di beberapa jaringan: jika server menjawab pemeriksaan pembaruan, pasar mod, atau sumber dengan status tidak valid, kini hanya permintaan itu yang gagal, bukan aplikasinya. Pemberitahuan kini muncul di kanan, dan pemberitahuan yang sama menggantikan yang sebelumnya alih-alih menumpuk. Ekspor dan impor semua pengaturan. Latar jelajah punya efek seni ASCII baru. Ekspor video dari sumber sample rate tinggi di Windows tidak lagi gagal."
+      }
+    },
+    "v27_0_1": {
+      "intro": "27.0.1, Cryogel Update - pembaruan besar perpaduan kaca glaze dan salju musim dingin: efek lirik Glaze, tepi kaca dengan gradasi asli, adegan Nebbia hujan/salju siang/malam yang lebih kaya, dan notifikasi di kanan.",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
+      },
+      "glazeText": {
+        "title": "Teks Glaze",
+        "description": "Efek visual Glaze baru kini mencakup gaya lirik Glaze dan Cahaya Mengalir."
+      },
+      "glassMaterial": {
+        "title": "Penyesuaian material kaca",
+        "description": "Tepi kaca kini memakai gradasi asli agar tampak lebih alami."
+      },
+      "glassRefraction": {
+        "title": "Perbaikan refraksi kaca cair",
+        "description": "Tepi lurus kini membiaskan tegak lurus dan sudut bulat secara diagonal, dan pita refraksi menampilkan isi yang dipipihkan; pusaran di sudut dan garis lipatan di tepi pita sudah hilang."
+      },
+      "nebbia": {
+        "title": "Nebbia lebih baik",
+        "description": "Hujan, salju, dan siang/malam membuat adegan lebih beragam."
+      },
+      "rightToast": {
+        "title": "Toast di kanan",
+        "description": "Notifikasi dari atas dipindah ke kanan, dengan hitung mundur tersembunyi di bawah agar lebih informatif."
+      },
+      "otherUpdates": {
+        "title": "Pembaruan lain",
+        "description": "Blur gradasi di header pengaturan, penyesuaian sentuh, dan perbaikan masalah."
       }
     },
     "v0_8_2": {

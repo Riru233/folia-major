@@ -5049,38 +5049,11 @@ export default {
     "noDescription": "No description available",
   },
   "releaseNotes": {
-    "v27_0_1": {
-      "intro": "27.0.1, Cryogel Update - a major update where glaze and winter snow intertwine: glaze visuals for lyrics, truly gradient glass borders, richer Nebbia rain/snow and day/night scenes, and notifications on the right.",
-      "banner": {
-        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
-      },
-      "glazeText": {
-        "title": "Glaze text",
-        "description": "New glaze visual effects now cover both the Glaze and Flowing Light lyric styles."
-      },
-      "glassMaterial": {
-        "title": "Glass material tweaks",
-        "description": "Borders now use a true gradient for a more natural look."
-      },
-      "glassRefraction": {
-        "title": "Liquid glass refraction fix",
-        "description": "Straight edges now refract perpendicular and rounded corners diagonally, and the refraction band shows squeezed content; the corner swirl and the crease along the band are gone."
-      },
-      "nebbia": {
-        "title": "Better Nebbia",
-        "description": "Rain, snow and day/night make the scenes richer."
-      },
-      "rightToast": {
-        "title": "Toasts on the right",
-        "description": "Top notifications moved to the right, with a discreet countdown at the bottom for more detail."
-      },
-      "otherUpdates": {
-        "title": "Other updates",
-        "description": "Gradient blur in the settings header, touch adjustments, and fixes."
-      }
-    },
     "v27_0_2": {
       "intro": "Welcome to 27.0.2, the Fresco Update—a major update. NetEase now comes from a community source mod, and lyrics can still be fetched anonymously from platforms you have not installed; the local library follows your file tags and only fills gaps online; there is a new lyric style, Tune; and the Bravais home info strip opens into two columns on wide windows. It also fixes the app quitting about ten seconds after start on some networks (when GitHub could not be reached and the update check asked the mirrors).",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.2 · Fresco Update Ultimate"
+      },
       "lyricFallback": {
         "title": "Anonymous lyrics fallback",
         "description": "When a platform is not installed or not ready yet, Folia fetches lyrics, song details and the chorus anonymously from the QQ Music, KuGou and NetEase web APIs, marked “Anonymous”. Turn it on or off in Settings → Sources. Matching now also knows artist aliases and translated titles in brackets."
@@ -5112,6 +5085,36 @@ export default {
       "moreDetails": {
         "title": "More improvements",
         "description": "Fixed the app closing shortly after start on some networks: when a server answers the update check, the mod market or a source with an invalid status, only that request fails now, not the app. Notices now appear on the right, and a repeated notice replaces the last one instead of piling up. Export and import all your settings. The roaming background has a new ASCII-art effect. Exporting video from high-sample-rate sources on Windows no longer fails."
+      }
+    },
+    "v27_0_1": {
+      "intro": "27.0.1, Cryogel Update - a major update where glaze and winter snow intertwine: glaze visuals for lyrics, truly gradient glass borders, richer Nebbia rain/snow and day/night scenes, and notifications on the right.",
+      "banner": {
+        "alt": "Folia Deluxe 27.0.1 · Cryogel Update"
+      },
+      "glazeText": {
+        "title": "Glaze text",
+        "description": "New glaze visual effects now cover both the Glaze and Flowing Light lyric styles."
+      },
+      "glassMaterial": {
+        "title": "Glass material tweaks",
+        "description": "Borders now use a true gradient for a more natural look."
+      },
+      "glassRefraction": {
+        "title": "Liquid glass refraction fix",
+        "description": "Straight edges now refract perpendicular and rounded corners diagonally, and the refraction band shows squeezed content; the corner swirl and the crease along the band are gone."
+      },
+      "nebbia": {
+        "title": "Better Nebbia",
+        "description": "Rain, snow and day/night make the scenes richer."
+      },
+      "rightToast": {
+        "title": "Toasts on the right",
+        "description": "Top notifications moved to the right, with a discreet countdown at the bottom for more detail."
+      },
+      "otherUpdates": {
+        "title": "Other updates",
+        "description": "Gradient blur in the settings header, touch adjustments, and fixes."
       }
     },
     "v0_8_2": {
