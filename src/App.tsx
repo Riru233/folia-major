@@ -518,7 +518,7 @@ export default function App() {
         setStatusMsg({
             type: 'info',
             text: t(`status.playerChrome${mode === 'always-hidden' ? 'AlwaysHidden' : mode === 'always-visible' ? 'AlwaysVisible' : 'AutoHide'}`),
-            nonce: Date.now(),
+            channel: 'player-chrome',
         });
     }, [t]);
 

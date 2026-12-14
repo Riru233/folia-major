@@ -556,7 +556,7 @@ describe('command palette registry', () => {
         expect(scene.command.id).toBe('visualizer-nebbia-behind-cycle');
         expect(scene.command.execute(scene.input, context)).toBe(true);
         expect(context.visualizer.cycleNebbiaBehind).toHaveBeenCalled();
-        expect(context.shared.setStatusMsg).toHaveBeenCalledWith({ type: 'success', text: 'Outside the window: aquarium' });
+        expect(context.shared.setStatusMsg).toHaveBeenCalledWith({ type: 'success', text: 'Outside the window: aquarium', channel: 'setting:nebbia_tuning:behind' });
 
         // 玻璃没有单独的命令：它跟着窗外
         expect(getCommandPaletteMatches('切换玻璃', createContext())

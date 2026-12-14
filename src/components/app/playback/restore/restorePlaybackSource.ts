@@ -36,7 +36,7 @@ import { onlineFailureOf, type OnlineFailure } from '../../../../services/online
 import { getCachedSongCoverUrl, getSongCacheWithLegacyMigration } from '../../../../services/onlineMusic/resourceCache';
 import { getSongCoverUrl } from '../../../../services/onlineMusic/songMetadata';
 import { useOnlineProviderAccountStore } from '../../../../stores/useOnlineProviderAccountStore';
-import { setStatusMessage as setStatusMsg, useStatusMessageStore } from '../../../../stores/useStatusMessageStore';
+import { updateStatusChannel } from '../../../../stores/useStatusMessageStore';
 import { setActiveLocalLyricsSource, setAudioSrc, setCachedCoverUrl, setCurrentSong, setDuration, usePlaybackStore } from '../../../../stores/usePlaybackStore';
 import { askedSongKeyRef, keepSongsOfProvidersStanding, providerDropsSoFar, replaceShownSong } from '../currentSong';
 import { onlineFailureToast } from '../source/onlineFailureToast';
@@ -142,9 +142,13 @@ const deferredHifiLoad = (overtaken: () => boolean) => ({
 // this song while that play loads). Answers whether the message shows: one kept off the screen this
 // way is not told to the extensions either.
 const showRestoreMessage = (message: StatusMessage): boolean => {
-    if (useStatusMessageStore.getState().message?.persistent) return false;
-    setStatusMsg(message);
-    return true;
+    let shown = false;
+    updateStatusChannel('playback-load', current => {
+        if (current?.persistent) return current;
+        shown = true;
+        return { ...message, channel: 'playback-load' };
+    });
+    return shown;
 };
 
 /**

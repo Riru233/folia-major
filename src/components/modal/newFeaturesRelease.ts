@@ -1,4 +1,4 @@
-import { CloudSnow, Droplets, Layers, PanelRight, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { FolderCog, LifeBuoy, PanelsLeftBottom, Puzzle, Sparkles, Terminal } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HomeViewTab } from '../../types';
 import shinoBanner from '../../../assets/banners/folia-shino-27.0.1.jpg?url';
@@ -32,16 +32,14 @@ type NewFeaturesRelease = {
 
 
 export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
-    i18nKey: 'releaseNotes.v27_0_1',
-    displayVersion: '27.0.1',
-    majorUpdate: { codename: 'Cryogel' },
-    banner: { imageUrl: shinoBanner, i18nKey: 'releaseNotes.v27_0_1.banner' },
+    i18nKey: 'releaseNotes.v27_0_2',
+    majorUpdate: { codename: 'Severance', servicePack: 2 },
     features: [
-        { id: 'glazeText', icon: Sparkles },
-        { id: 'glassMaterial', icon: Layers },
-        { id: 'glassRefraction', icon: Droplets },
-        { id: 'nebbia', icon: CloudSnow },
-        { id: 'rightToast', icon: PanelRight },
-        { id: 'otherUpdates', icon: SlidersHorizontal },
+        { id: 'communitySources', icon: Puzzle },
+        { id: 'lyricFallback', icon: LifeBuoy },
+        { id: 'localLibrary', icon: FolderCog },
+        { id: 'tune', icon: Terminal },
+        { id: 'bravaisHome', icon: PanelsLeftBottom },
+        { id: 'moreDetails', icon: Sparkles },
     ],
 };

@@ -8,6 +8,7 @@ import { usePlayerOverlayObstacle } from '../../../hooks/usePlayerOverlayLayout'
 import { dismissToast } from '../../../stores/useStatusMessageStore';
 import type { AppStatusToast } from './buildAppDialogsModel';
 import { LoadingBars } from '../../shared/LoadingBars';
+import { onAccentColor, useSettingsKitTheme } from '../../modal/settings/kit/kitTheme';
 import './statusToast.css';
 import { useGlass } from '@/shinoinject/useGlass';
 
@@ -32,9 +33,10 @@ const EASE_IN = [0.4, 0, 1, 1] as const;
  * The bar along the card's bottom edge is the same clock: its CSS animation is paused/resumed
  * alongside the timer, so the bar always shows the time actually left rather than running on while
  * the toast is held.
- * The pause/resume pair is kept in a ref so the effect owns one clock for the toast's whole life.
+ * The pause/resume pair is kept in a ref so the effect owns one clock for the toast's whole life; a card
+ * replaced in place (a new revision) starts its clock over.
  */
-const useToastTime = (key: string, ms: number | undefined, persistent: boolean | undefined) => {
+const useToastTime = (key: string, ms: number | undefined, persistent: boolean | undefined, revision: number) => {
     const control = useRef<{ pause: () => void; resume: () => void } | null>(null);
     const barRef = useRef<HTMLSpanElement | null>(null);
     useEffect(() => {
@@ -60,7 +62,8 @@ const useToastTime = (key: string, ms: number | undefined, persistent: boolean |
             hold(false);
         };
         control.current = { pause, resume };
-        resume();
+        if (restingRef.current) hold(true);
+        else resume();
         return () => {
             pause();
             control.current = null;
@@ -79,6 +82,15 @@ export const StatusToast: React.FC<{
     const displayMs = toast.durationMs ?? 3000;
     const { control: clock, barRef } = useToastTime(toast.toastKey, displayMs, toast.persistent);
     const { subtitle, quote, countdown, isDaylight } = toast;
+    // The stack is drawn in the body, outside the shell's colour variables: the theme comes in here,
+    // and the card is made of the theme's own background, text and accent.
+    const { theme } = useSettingsKitTheme();
+    const themeVars = theme ? {
+        '--toast-theme-bg': theme.backgroundColor,
+        '--toast-theme-ink': theme.primaryColor,
+        '--toast-accent': theme.accentColor,
+        '--toast-on-accent': onAccentColor(theme.accentColor),
+    } as React.CSSProperties : undefined;
 
     // Once dismissed the card is only playing its exit animation: freeze its ring where it was.
     useEffect(() => {
@@ -103,6 +115,7 @@ export const StatusToast: React.FC<{
     }, []);
     const rest = (on: boolean) => {
         if (!isPresent) return;
+        restingRef.current = on;
         if (on) clock.current?.pause(); else clock.current?.resume();
         if (openTimer.current !== null) window.clearTimeout(openTimer.current);
         openTimer.current = opens ? window.setTimeout(() => setOpen(on), on ? OPEN_AFTER_MS : CLOSE_AFTER_MS) : null;
@@ -124,7 +137,10 @@ export const StatusToast: React.FC<{
             data-glass
             ref={toastLayoutRef}
             onUpdate={invalidateLayout}
-            initial={calm ? { opacity: 0 } : { opacity: 0, x: 16 }}
+            // The others slide to their new places when one comes or goes, instead of jumping there.
+            layout={calm ? false : 'position'}
+            style={themeVars}
+            initial={calm ? { opacity: 0 } : { opacity: 0, x: 24 }}
             animate={calm ? { opacity: 1, transition: { duration: 0.15 } }
                 : { opacity: 1, x: 0, transition: { duration: 0.28, ease: EASE_OUT } }}
             exit={calm ? { opacity: 0, transition: { duration: 0.15 } } : { opacity: 0, x: 8, transition: { duration: 0.2, ease: EASE_IN } }}
