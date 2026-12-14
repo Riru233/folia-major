@@ -17,21 +17,12 @@ const constant = (file: string, name: string) => {
     return value;
 };
 
-/** 每个平台的键在哪个文件的哪个常量里。 */
+/** 每个平台的键在哪个文件的哪个常量里。只查随包的音源：外部的和退役的行没有内置副本，也就没有常量可对。 */
 const KEY_CONSTANTS: Record<string, Array<[file: string, name: string]>> = {
     kugou: [['sources/kugou/main/kugouApiBridge.cjs', 'SESSION_KEY'], ['sources/kugou/main/kugouApiBridge.cjs', 'LEGACY_SESSION_KEY']],
     qq: [['sources/qq/main/qqAuthSessionRepository.cjs', 'SESSION_KEY']],
-    bodian: [['sources/bodian/main/session.cjs', 'SESSION_KEY'], ['sources/bodian/main/session.cjs', 'DEVICE_KEY']],
     // 已退役的内建音源：移除提示读、清的是同样两个键。
     qishui: [['electron/qishuiRetiredNotice.cjs', 'QISHUI_SESSION_KEY'], ['electron/qishuiRetiredNotice.cjs', 'QISHUI_DEVICE_KEY']],
-    ytm: [['sources/ytm/main/session.cjs', 'SESSION_KEY'], ['sources/ytm/main/webSignIn.cjs', 'WEB_SESSION_KEY']],
-    spotify: [
-        ['sources/spotify/main/session.cjs', 'SESSION_KEY'],
-        ['sources/spotify/main/soloist.cjs', 'CONFIG_KEY'],
-        ['sources/spotify/main/spotifyApiBridge.cjs', 'PLAYBACK_KEY'],
-        ['sources/spotify/main/spotifyApiBridge.cjs', 'DEVICE_KEY'],
-    ],
-    fnmusic: [['sources/fnmusic/main/fnmusicApiBridge.cjs', 'CONFIG_STORE_KEY'], ['sources/fnmusic/main/fnmusicApiBridge.cjs', 'DEVICE_STORE_KEY']],
 };
 
 describe('D507: the built-in source table names the store keys the platforms use', () => {
@@ -40,8 +31,15 @@ describe('D507: the built-in source table names the store keys the platforms use
             .toEqual(constants.map(([file, name]) => constant(file, name)));
     });
 
-    it('covers every source in the table that has store keys', () => {
-        const withKeys = Object.keys(BUILTIN_SOURCE_TABLE).filter(modId => BUILTIN_SOURCE_TABLE[modId].storeKeys?.length);
-        expect(withKeys.sort(), 'D507：表里新加了带 storeKeys 的音源，在这里登记它的常量').toEqual(Object.keys(KEY_CONSTANTS).sort());
+    it('covers every carried source in the table that has store keys, and the retired rows', () => {
+        // 外部的行（受信表里标 external 的）留着旧键给接管副本核对 claims，但它们的内置副本已经不在仓库里，
+        // 没有常量可对；带 storeKeys 又不在登记里的只允许是这些。
+        const unlisted = Object.keys(BUILTIN_SOURCE_TABLE).filter(modId => (
+            BUILTIN_SOURCE_TABLE[modId].storeKeys?.length && !Object.hasOwn(KEY_CONSTANTS, modId)
+        ));
+        expect(unlisted.filter(modId => !BUILTIN_SOURCE_TABLE[modId].external).sort(), 'D507：表里新加了带 storeKeys 的音源，在这里登记它的常量').toEqual([]);
+        expect(Object.keys(KEY_CONSTANTS).sort()).toEqual(Object.keys(BUILTIN_SOURCE_TABLE)
+            .filter(modId => BUILTIN_SOURCE_TABLE[modId].storeKeys?.length && !BUILTIN_SOURCE_TABLE[modId].external)
+            .sort());
     });
 });

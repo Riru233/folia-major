@@ -8,12 +8,6 @@ Folium 2.0 起每个平台是仓库内的一个音源模组（`sources/<id>/`）
 | --- | --- |
 | 酷狗音乐 | [`sources/kugou/README.md`](../../../sources/kugou/README.md) |
 | QQ 音乐 | [`sources/qq/README.md`](../../../sources/qq/README.md) |
-| 波点 | [`sources/bodian/README.md`](../../../sources/bodian/README.md) |
-| YouTube Music | [`sources/ytm/README.md`](../../../sources/ytm/README.md) |
-| Spotify | [`sources/spotify/README.md`](../../../sources/spotify/README.md) |
-| Apple Music | [`sources/appleMusic/README.md`](../../../sources/appleMusic/README.md) |
-| 飞牛音乐 | [`sources/fnmusic/README.md`](../../../sources/fnmusic/README.md) |
-| 洛雪音源（用户导入的自定义源脚本） | [`sources/lxmusic/README.md`](../../../sources/lxmusic/README.md) |
 
 网易云音乐不随包（受信表 `electron/modSystem/builtinSources.cjs` 里是 `external` 行），由外部音源模组接管，它的上游不在这里跟。
 

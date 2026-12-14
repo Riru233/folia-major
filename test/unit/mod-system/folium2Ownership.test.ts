@@ -192,7 +192,7 @@ describe('the compliance plan (pure rules)', () => {
     // NetEase: no longer shipped; a third-party source mod (from an Awesome-Folia GitHub Release, unsigned) replaces it.
     it('3b. lets any source mod take over an external row, unsigned, with the old data of the row', () => {
         expect(builtinSourceRow('netease')).toMatchObject({ external: { awesome: 'folium-netease' } });
-        expect(EXTERNAL_SOURCES).toEqual({ netease: { modId: 'netease', awesome: 'folium-netease' } });
+        expect(EXTERNAL_SOURCES.netease).toEqual({ modId: 'netease', awesome: 'folium-netease' });
         expect(BUILTIN_SOURCE_IDS).not.toContain('netease');
         expect(readBundledSources('/app', { readFile: () => JSON.stringify({ name: 'folia' }) }).ids).not.toContain('netease');
 

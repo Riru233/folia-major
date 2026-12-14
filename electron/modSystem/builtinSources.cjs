@@ -10,18 +10,20 @@
 // package.json (written at build time, like `foliaReleaseChannel`). Without it the installation carries every
 // source of the table that is neither retired nor external.
 //
-// A built-in source removed for good keeps its row, marked `retired` (Qishui, 2026-12: its upstream library was
-// archived): no installation carries it any more, so it is not among BUILTIN_SOURCE_IDS (nor the fallback below), and
-// only an officially signed copy (signature status 'verified') may take its short id and its old data over
-// (sourceOwnership.cjs). That is how the archived copy the mod market offers keeps the sign-in it had; an unsigned
-// copy claiming the row runs under its own id without the old data.
+// Two sources are built in (2026-12): QQ Music and KuGou. Every other row is marked `external`: a built-in
+// source Folia no longer ships whose replacement is a third-party source mod. No installation carries those
+// (not among BUILTIN_SOURCE_IDS, nor the fallback), but any source mod may take one over the way it takes over
+// any source the installation does not carry (plan §5.1): with the user's confirmation, signed or not. Their
+// rows stay so that a takeover's claims are checked against the old data the id's sign-in lived in, and so
+// "clear data" still reaches it. `external.awesome` names the replacement's entry id in Awesome-Folia (the mod
+// market's GitHub Release install), where one is published; a row without it still allows a takeover, it just
+// has no recommended download to offer.
 //
-// A row marked `external` (one whose upstream library was emptied and archived, 2026-12) is a built-in
-// source Folia no longer ships whose replacement is a third-party source mod: no installation carries it either (not
-// among BUILTIN_SOURCE_IDS, nor the fallback), but unlike a retired row any source mod may take it over the way it takes
-// over any source the installation does not carry (plan §5.1): with the user's confirmation, signed or not. `external`
-// says where that replacement comes from: `awesome` is its entry id in Awesome-Folia (the mod market's GitHub Release
-// install), for the prompts that point the listener at it.
+// A built-in source removed for good keeps its row, marked `retired` (Qishui, 2026-12: its upstream library was
+// archived): no installation carries it any more, and only an officially signed copy (signature status
+// 'verified') may take its short id and its old data over (sourceOwnership.cjs). That is how the archived copy
+// the mod market offers keeps the sign-in it had; an unsigned copy claiming the row runs under its own id
+// without the old data.
 
 'use strict';
 
@@ -76,6 +78,7 @@ const BUILTIN_SOURCE_TABLE = Object.freeze({
         partitions: [],
         userDataDirs: [],
         native: [],
+        external: Object.freeze({}),
     }),
     // Retired (see the top of this file): the built-in source was removed in 2026-12; the archived official copy in
     // the mod market claims it. electron/qishuiRetiredNotice.cjs reads and clears these keys.
@@ -94,6 +97,7 @@ const BUILTIN_SOURCE_TABLE = Object.freeze({
         partitions: ['folia-ytm', 'folia-ytm-sandbox'],
         userDataDirs: ['ytm-sign-in'],
         native: [],
+        external: Object.freeze({}),
     }),
     spotify: Object.freeze({
         sources: ['spotify'],
@@ -103,6 +107,7 @@ const BUILTIN_SOURCE_TABLE = Object.freeze({
         native: ['librespot'],
         // Its encrypted audio files, in a folder of the media cache folder the listener chose (api.cache.legacyDir).
         legacyCacheDirs: ['spotify'],
+        external: Object.freeze({}),
     }),
     'apple-music': Object.freeze({
         sources: ['appleMusic'],
@@ -110,6 +115,7 @@ const BUILTIN_SOURCE_TABLE = Object.freeze({
         partitions: [],
         userDataDirs: ['apple-music-companion'],
         native: ['apple-music-companion'],
+        external: Object.freeze({}),
     }),
     fnmusic: Object.freeze({
         sources: ['fnmusic'],
@@ -121,6 +127,7 @@ const BUILTIN_SOURCE_TABLE = Object.freeze({
         // Answered by this built-in mod only: a third-party mod that takes the short id over (takeover) does not get it,
         // and the saved addresses of the old scheme answer 404 while it holds the id. Its routes need not mean the same thing.
         legacyMediaSchemes: ['folia-fnmusic'],
+        external: Object.freeze({}),
     }),
     // The tenth, added after the nine platforms moved (2026-11-21): it runs LX Music "custom source" scripts the
     // listener imports. No sign-in and nothing from before it was a mod, so no keys or folders; the partition is the
@@ -131,6 +138,7 @@ const BUILTIN_SOURCE_TABLE = Object.freeze({
         partitions: ['folia-lxmusic-sandbox'],
         userDataDirs: [],
         native: [],
+        external: Object.freeze({}),
     }),
 });
 
