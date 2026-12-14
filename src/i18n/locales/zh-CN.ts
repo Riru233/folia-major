@@ -1530,14 +1530,14 @@ export default {
     }
   },
   "miniMode": {
-    "enterTitle": "进入迷你播放器？",
-    "enterDescription": "窗口高度已低于 600px。进入后窗口固定为 600×100，只留下一条播放栏；把窗口拉高即可退出。",
-    "enterConfirm": "进入迷你模式",
-    "stayNormal": "保持原样",
-    "exitTitle": "退出迷你播放器？",
-    "exitDescription": "窗口回到进入迷你模式之前的大小，播放不会中断。",
-    "exitConfirm": "退出迷你模式",
-    "stayMini": "留在迷你模式"
+    "enterTitle": "你可能想进入迷你模式",
+    "enterDescription": "进入后播放器仅保留播放栏，确定要继续吗？",
+    "enterConfirm": "确定",
+    "stayNormal": "取消",
+    "exitTitle": "你可能想退出迷你模式",
+    "exitDescription": "退出后窗口恢复到原本的完整模式状态，确定要退出吗？",
+    "exitConfirm": "确定",
+    "stayMini": "取消"
   },
   "ui": {
     "visualizerRandom": "随机",

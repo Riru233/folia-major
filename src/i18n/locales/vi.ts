@@ -1529,14 +1529,14 @@ export default {
     }
   },
   "miniMode": {
-    "enterTitle": "Chuyển sang trình phát thu nhỏ?",
-    "enterDescription": "Cửa sổ hiện thấp hơn 600px. Ở chế độ thu nhỏ, cửa sổ giữ nguyên 600×100 và chỉ còn thanh phát; kéo cửa sổ cao lên để thoát.",
-    "enterConfirm": "Dùng trình phát thu nhỏ",
-    "stayNormal": "Giữ nguyên kích thước",
-    "exitTitle": "Thoát trình phát thu nhỏ?",
-    "exitDescription": "Cửa sổ trở về kích thước trước khi vào chế độ thu nhỏ. Nhạc vẫn phát tiếp.",
-    "exitConfirm": "Thoát chế độ thu nhỏ",
-    "stayMini": "Ở lại chế độ thu nhỏ"
+    "enterTitle": "Có thể bạn muốn trình phát thu nhỏ",
+    "enterDescription": "Chế độ này chỉ giữ lại thanh phát. Tiếp tục chứ?",
+    "enterConfirm": "Tiếp tục",
+    "stayNormal": "Hủy",
+    "exitTitle": "Có thể bạn muốn thoát trình phát thu nhỏ",
+    "exitDescription": "Cửa sổ trở về giao diện đầy đủ như trước. Thoát chế độ thu nhỏ chứ?",
+    "exitConfirm": "Tiếp tục",
+    "stayMini": "Hủy"
   },
   "ui": {
     "visualizerRandom": "Ngẫu nhiên",

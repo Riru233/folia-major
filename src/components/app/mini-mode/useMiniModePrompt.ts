@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { MiniModePromptState } from './miniModePromptState';
 
 // src/components/app/mini-mode/useMiniModePrompt.ts
-// 主进程在窗口矮到 600 以下松手时（或迷你档里往外拉时）把窗口缩成 600×200 并要一页提示；
+// 主进程在窗口矮到 600 以下松手时（或迷你档里往外拉时）把窗口缩成 600×250 并要一页提示；
 // 这里读那一页要不要画，以及把用户的回答交回去。浏览器里没有这些通道，一直是 null。
 
 const miniModeApi = () => (typeof window === 'undefined' ? undefined : window.electron);

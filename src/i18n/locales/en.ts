@@ -1531,14 +1531,14 @@ export default {
     }
   },
   "miniMode": {
-    "enterTitle": "Switch to the mini player?",
-    "enterDescription": "The window is now shorter than 600px. In the mini player it stays at 600×100 and keeps only the playback bar; drag the window taller to leave it.",
-    "enterConfirm": "Use the mini player",
-    "stayNormal": "Keep this size",
-    "exitTitle": "Leave the mini player?",
-    "exitDescription": "The window goes back to the size it had before the mini player. Playback keeps going.",
-    "exitConfirm": "Leave the mini player",
-    "stayMini": "Stay in the mini player"
+    "enterTitle": "You may want the mini player",
+    "enterDescription": "It keeps only the playback bar. Continue?",
+    "enterConfirm": "Continue",
+    "stayNormal": "Cancel",
+    "exitTitle": "You may want to leave the mini player",
+    "exitDescription": "The window goes back to the full layout it had before. Leave the mini player?",
+    "exitConfirm": "Continue",
+    "stayMini": "Cancel"
   },
   "ui": {
     "visualizerRandom": "Random",

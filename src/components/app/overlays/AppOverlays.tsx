@@ -105,6 +105,9 @@ const AppOverlays: React.FC<AppOverlaysProps> = ({ model }) => {
 
             {memoryMonitor && <MemoryMonitorWindow {...memoryMonitor} />}
 
+            {/* 迷你播放器的提示页：主进程把窗口缩成 600×250 时才画，盖住整窗（那时它就是整个画面）。 */}
+            <MiniModePromptHost />
+            
             {/* 停靠栏只取它自己要的那几项：歌名 / 歌手 / 封面它自己从播放 store 读，
                 其余回调与状态来自这份模型（与浮动胶囊同一份来源，两套外观看到的是同一首歌）。 */}
             {showPlayerBar && floatingControls && playerBarStyle === 'docked' && (
@@ -146,9 +149,6 @@ const AppOverlays: React.FC<AppOverlaysProps> = ({ model }) => {
             )}
 
             {isOffsetTuningOpen && floatingControls && <OffsetTuningBar isDaylight={floatingControls.isDaylight} />}
-
-            {/* 迷你播放器的提示页：主进程把窗口缩成 600×200 时才画，盖住整窗（那时它就是整个画面）。 */}
-            <MiniModePromptHost />
 
             {/* The one HiFi signal-path sheet: the badge, the controls tab tile and the palette command open it through hifiPanelStore. */}
             <HifiSignalPathPanel />

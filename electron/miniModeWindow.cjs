@@ -14,8 +14,16 @@ const MINI_MODE_ENTER_BELOW_HEIGHT = 600;
 const MINI_MODE_OPEN_TOLERANCE_PX = 20;
 /** 松手后才判断：最后一次 resize 之后安静这么久算松手。 */
 const MINI_MODE_RESIZE_SETTLE_MS = 260;
+/** 我们自己改窗口尺寸时的动画时长（逐帧 setBounds，主进程这一层，不靠渲染层的 CSS）。 */
+const MINI_MODE_ANIMATION_MS = 220;
+/** 动画的一帧。 */
+const MINI_MODE_ANIMATION_FRAME_MS = 16;
+/** 动画结束后再安静这么久才重新听 resize：最后几帧的 resize 事件可能晚于动画收尾到。 */
+const MINI_MODE_ANIMATION_GRACE_MS = 120;
 /** 没有记住正常尺寸时（一开机就矮着）退回去的尺寸。 */
 const MINI_MODE_FALLBACK_BOUNDS = { width: 1200, height: 800 };
+
+const easeOutCubic = (t) => 1 - (1 - t) ** 3;
 
 const roundBounds = (bounds) => ({
     x: Math.round(bounds.x),
@@ -23,6 +31,43 @@ const roundBounds = (bounds) => ({
     width: Math.round(bounds.width),
     height: Math.round(bounds.height),
 });
+
+/**
+ * 从 from 平滑走到 to：按帧插值，每帧一次 setBounds。返回取消函数。
+ * 逐帧设而不是一次跳过去，是为了让窗口尺寸变化看起来是长过去的——这件事只能在主进程做，
+ * 渲染层的 CSS 过渡改不了原生窗口的大小。
+ */
+function animateWindowBounds({ win, from, to, durationMs = MINI_MODE_ANIMATION_MS, onDone = () => {} }) {
+    const startedAt = Date.now();
+    let timer = null;
+    const step = () => {
+        timer = null;
+        // 窗口没了就收尾：不调 onDone 的话调用方的“正在动画”会一直挂着，之后再也不听 resize。
+        if (win.isDestroyed()) {
+            onDone();
+            return;
+        }
+        const progress = durationMs <= 0 ? 1 : Math.min(1, (Date.now() - startedAt) / durationMs);
+        const eased = easeOutCubic(progress);
+        const at = {
+            x: Math.round(from.x + (to.x - from.x) * eased),
+            y: Math.round(from.y + (to.y - from.y) * eased),
+            width: Math.round(from.width + (to.width - from.width) * eased),
+            height: Math.round(from.height + (to.height - from.height) * eased),
+        };
+        win.setBounds(at, false);
+        if (progress >= 1) {
+            onDone();
+            return;
+        }
+        timer = setTimeout(step, MINI_MODE_ANIMATION_FRAME_MS);
+    };
+    timer = setTimeout(step, MINI_MODE_ANIMATION_FRAME_MS);
+    return () => {
+        clearTimeout(timer);
+        timer = null;
+    };
+}
 
 /**
  * 阶段：normal（正常窗口）、askingEnter（问要不要进）、mini（600×100）、askingExit（问要不要出）。
@@ -151,9 +196,11 @@ function createMiniModeController(options = {}) {
 
 /**
  * 把一个 BrowserWindow 接到阶段机上：听 resize（松手才算）、把效果设到窗口上、把提示页交给渲染层。
+ * 我们自己改尺寸时逐帧走过去（animateWindowBounds），动画期间和刚结束的一小段里收到的 resize 都是我们自己造成的，
+ * 不当作一次松手——否则动画的每一帧都会重新触发判断。
  * `isEligible()` 为假时不判断（最大化、全屏、壁纸、导出这些时候窗口尺寸不由用户说了算）。
  */
-function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {}, workAreaFor = null }) {
+function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {}, workAreaFor = null, animationMs = MINI_MODE_ANIMATION_MS }) {
     const clamp = workAreaFor
         ? (bounds) => {
             const workArea = workAreaFor(bounds);
@@ -166,23 +213,46 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
         }
         : null;
     const controller = createMiniModeController(clamp ? { clamp } : {});
-    let timer = null;
+    let settleTimer = null;
+    let cancelAnimation = null;
+    /** 动画还在跑，或者刚跑完（那段尾巴里的 resize 也是我们自己弄出来的）。 */
+    let animating = false;
 
     const applyEffect = (effect) => {
         if (!effect) return;
-        if (!win.isDestroyed()) win.setBounds(effect.bounds, false);
+        // 提示页先画出来：窗口还在长过去的时候内容就该在了，不然会长到一半才闪出提示。
         onPrompt(effect.prompt);
+        cancelAnimation?.();
+        animating = true;
+        clearTimeout(settleTimer);
+        settleTimer = null;
+        const from = win.isDestroyed() ? effect.bounds : win.getBounds();
+        cancelAnimation = animateWindowBounds({
+            win,
+            from,
+            to: effect.bounds,
+            durationMs: animationMs,
+            onDone: () => {
+                cancelAnimation = null;
+                settleTimer = setTimeout(() => {
+                    settleTimer = null;
+                    animating = false;
+                }, MINI_MODE_ANIMATION_GRACE_MS);
+            },
+        });
     };
 
     const settle = () => {
-        timer = null;
+        settleTimer = null;
         if (win.isDestroyed() || !isEligible()) return;
         applyEffect(controller.onResize(win.getBounds()));
     };
 
     const onResize = () => {
-        clearTimeout(timer);
-        timer = setTimeout(settle, MINI_MODE_RESIZE_SETTLE_MS);
+        // 动画自己的帧、以及收尾那一小段里的 resize，都不是用户在拖。
+        if (animating) return;
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(settle, MINI_MODE_RESIZE_SETTLE_MS);
     };
 
     win.on('resize', onResize);
@@ -196,8 +266,11 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
             return true;
         },
         dispose: () => {
-            clearTimeout(timer);
-            timer = null;
+            clearTimeout(settleTimer);
+            settleTimer = null;
+            cancelAnimation?.();
+            cancelAnimation = null;
+            animating = false;
             win.removeListener('resize', onResize);
         },
     };
@@ -210,6 +283,10 @@ module.exports = {
     MINI_MODE_ENTER_BELOW_HEIGHT,
     MINI_MODE_OPEN_TOLERANCE_PX,
     MINI_MODE_RESIZE_SETTLE_MS,
+    MINI_MODE_ANIMATION_MS,
+    MINI_MODE_ANIMATION_FRAME_MS,
+    MINI_MODE_ANIMATION_GRACE_MS,
+    animateWindowBounds,
     createMiniModeController,
     attachMiniModeWindow,
 };

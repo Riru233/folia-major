@@ -5,7 +5,7 @@ import type { MiniModePrompt as MiniModePromptKind } from './miniModePromptState
 import { useMiniModeAnswer } from './useMiniModePrompt';
 
 // src/components/app/mini-mode/MiniModePrompt.tsx
-// 迷你播放器的提示页：主进程把窗口缩成 600×200 后整窗只画这一页，问「进不进去 / 出不出来」。
+// 迷你播放器的提示页：主进程把窗口缩成 600×250 后整窗只画这一页，问「进不进去 / 出不出来」。
 // 它盖住整个应用（窗口在这一刻就是这一页），所以不走弹窗外框，也不受下面那些层的 z 序影响。
 
 type MiniModePromptProps = {
@@ -31,9 +31,8 @@ const MiniModePrompt: React.FC<MiniModePromptProps> = ({ prompt, isDaylight }) =
             aria-labelledby="mini-mode-prompt-title"
             className="fixed inset-0 z-[10050] flex flex-col justify-center gap-3 px-6 py-4"
             style={{
-                backgroundColor: 'color-mix(in srgb, var(--bg-color) 92%, transparent)',
+                backgroundColor: 'color-mix(in srgb, var(--bg-color) 70%, transparent)',
                 color: 'var(--text-primary)',
-                backdropFilter: 'blur(18px)',
             }}
         >
             <div className="flex items-center gap-2.5">
@@ -44,19 +43,20 @@ const MiniModePrompt: React.FC<MiniModePromptProps> = ({ prompt, isDaylight }) =
             <div className="mt-1 flex items-center justify-end gap-2">
                 <button
                     type="button"
-                    onClick={() => answer(false)}
-                    className={`h-8 rounded-lg px-3 text-[13px] transition-colors ${
+                    onClick={() => answer(false)} data-glass data-glass-light data-glass-jelly data-glass-bend="5"
+                    className={`h-8 rounded-full px-3 text-[13px] ${
                         isDaylight ? 'bg-black/5 hover:bg-black/10' : 'bg-white/10 hover:bg-white/15'
                     }`}
                 >
                     {stay}
                 </button>
                 <button
+                    data-glass data-glass-light data-glass-jelly data-glass-bend="5"
                     type="button"
                     data-autofocus
                     onClick={() => answer(true)}
-                    className="h-8 rounded-lg px-3 text-[13px] transition-opacity hover:opacity-90"
-                    style={{ backgroundColor: 'var(--text-accent)', color: 'var(--text-on-accent)' }}
+                    className="h-8 rounded-full px-3 text-[13px] transition-opacity hover:opacity-90"
+                    style={{ backgroundColor: 'color-mix(var(--text-accent) 60%,transparent)' }}
                 >
                     {confirm}
                 </button>
