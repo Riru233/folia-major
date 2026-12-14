@@ -5068,8 +5068,8 @@ export default {
         "description": "Gradient blur in the settings header, touch adjustments, and fixes."
       }
     },
-    "v0_8_4": {
-      "intro": "Welcome to 0.8.4, Fresco Update SP1. It fixes the app closing about ten seconds after start on some networks (when GitHub could not be reached and the update check asked the mirrors). If you skipped 0.8.3, here is what the major update brought: NetEase now comes from a community source mod, and lyrics can still be fetched anonymously from platforms you have not installed; the local library trusts your file tags and only fills gaps online; there is a new lyric style, Tune; and the Bravais home info strip opens into two columns on wide windows.",
+    "v27_0_2": {
+      "intro": "Welcome to 27.0.2, the Fresco Update—a major update. NetEase now comes from a community source mod, and lyrics can still be fetched anonymously from platforms you have not installed; the local library follows your file tags and only fills gaps online; there is a new lyric style, Tune; and the Bravais home info strip opens into two columns on wide windows. It also fixes the app quitting about ten seconds after start on some networks (when GitHub could not be reached and the update check asked the mirrors).",
       "communitySources": {
         "title": "NetEase is a community mod",
         "description": "NetEase is no longer built in: it comes from a community source mod you can install in one click from the mod market, which can now also install and update source mods released on GitHub. Fresh installs have community mods turned on. The built-in Qishui source is gone; existing users can keep the officially signed archived version."
@@ -5093,33 +5093,6 @@ export default {
       "moreDetails": {
         "title": "More improvements",
         "description": "Fixed the app closing shortly after start on some networks: when a server answers the update check, the mod market or a source with an invalid status, only that request fails now, not the app. Notices now appear on the right, and a repeated notice replaces the last one instead of piling up. Export and import all your settings. The roaming background has a new ASCII-art effect. Exporting video from high-sample-rate sources on Windows no longer fails."
-      }
-    },
-    "v0_8_3": {
-      "intro": "Welcome to 0.8.3, Fresco Update—a major update. NetEase now comes from a community source mod, and lyrics can still be fetched anonymously from platforms you have not installed; the local library trusts your file tags and only fills gaps online; there is a new lyric style, Tune; and the Bravais home info strip opens into two columns on wide windows.",
-      "communitySources": {
-        "title": "NetEase is a community mod",
-        "description": "NetEase is no longer built in: it comes from a community source mod you can install in one click from the mod market, which can now also install and update source mods released on GitHub. Fresh installs have community mods turned on. The built-in Qishui source is gone; existing users can keep the officially signed archived version."
-      },
-      "lyricFallback": {
-        "title": "Anonymous lyrics fallback",
-        "description": "When a platform is not installed or not ready yet, Folia fetches lyrics, song details and the chorus anonymously from the QQ Music, KuGou and NetEase web APIs, marked “Anonymous”. Turn it on or off in Settings → Sources. Matching now also knows artist aliases and translated titles in brackets."
-      },
-      "localLibrary": {
-        "title": "Local library",
-        "description": "Local songs follow your file tags, and online data only fills what is missing. The new Settings → Local library page has the online completion switch, ignore rules and folder watching. Edit a song’s details on the player page and restore them from the file in one click; the Local tab is grouped and can match lyrics and metadata directly."
-      },
-      "tune": {
-        "title": "Lyric style: Tune",
-        "description": "Pixel lyrics drift through an ASCII-art scene while a little character listens with you: it moves to the music and lyrics, does small desktop-pet things when idle, and brings out a prop when a keyword is sung. Switch scenes in one tap from the Controls tab; lyric keywords take the theme’s colors."
-      },
-      "bravaisHome": {
-        "title": "Bravais home",
-        "description": "On wide windows the info strip in the middle of the home page widens into two columns, a spine and a contents page, and the page tools gain a finite wall switch. Folia playlists have a remove mode: press X in the list or on the wall to take songs out."
-      },
-      "moreDetails": {
-        "title": "More improvements",
-        "description": "Notices now appear on the right, and a repeated notice replaces the last one instead of piling up. Export and import all your settings. The roaming background has a new ASCII-art effect. Exporting video from high-sample-rate sources on Windows no longer fails."
       }
     },
     "v0_8_2": {
