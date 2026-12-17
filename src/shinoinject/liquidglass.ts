@@ -1290,14 +1290,14 @@ export const setLiquidGlassLightEnabled = (enabled: boolean) => {
 };
 
 /* —— 按压缩放（data-glass 注入）——
-   带 data-glass 的元素按下即缩到 0.9，松手回弹。写的是 CSS 独立属性 scale，不碰 transform：
+   带 data-glass 的元素按下即缩到 1.1，松手回弹。写的是 CSS 独立属性 scale，不碰 transform：
    果冻的位移/形变与 framer-motion 的动画都在 transform 上，两边互不覆盖；用 WAAPI 而不是
    CSS transition，也就不用去改元素本来有的 transition-property（改简写会把颜色过渡一起吃掉）。
    含可交互后代的大玻璃面板（命令面板、搜索、速记簿…）整块缩一圈像页面在抖，跳过不缩：
    自身是控件（button / a / role=button…），或者内部没有交互件（纯装饰玻璃），才参与。 */
 
 // 按下后的缩放比与两段时长：按下快、回弹稍慢并带一点过冲，手感才对。
-const PRESS_SCALE = 0.9;
+const PRESS_SCALE = 1.1;
 const PRESS_DOWN_MS = 90;
 const PRESS_UP_MS = 190;
 const PRESS_DOWN_EASE = 'cubic-bezier(0.3, 0.7, 0.4, 1)';
@@ -1317,7 +1317,7 @@ let pressStartX = 0;
 let pressStartY = 0;
 
 // 松手：先读当前生效值（可能按下动画才走到一半），再取消按下、从这个值弹回 1。
-// 中途松手也不会先跳回 0.9 或 1，是一次连续的回落。
+// 中途松手也不会先跳回 1.1 或 1，是一次连续的回落。
 const pressRelease = () => {
     const el = pressEl;
     if (!el) return;

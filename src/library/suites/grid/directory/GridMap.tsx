@@ -123,7 +123,8 @@ const MapCard = React.memo<{
 
         return (
             <div
-                className={`rounded-xl p-3 flex flex-col items-center border backdrop-blur-md transition-all duration-300 shadow-lg theme-polaroid-card  ${
+                data-glass
+                className={`rounded-[40px] p-3 flex flex-col items-center border backdrop-blur-md transition-all duration-300 shadow-lg theme-polaroid-card  ${
                     isPlaylistSelectionDisabled ? 'cursor-default' : 'cursor-pointer hover:shadow-2xl'
                 } ${isBatchMode && !isBatchSelected ? 'opacity-35 grayscale' : ''}`}
                 style={{
@@ -143,7 +144,7 @@ const MapCard = React.memo<{
                 }}
             >
                 {/* Square Polaroid Photo Area */}
-                <div className="w-full aspect-square rounded-lg overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0">
+                <div className="w-full aspect-square rounded-[28.8px] overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 relative shadow-inner flex items-center justify-center shrink-0">
                     {item.coverUrl ? (
                         <>
                             <img
@@ -210,7 +211,7 @@ const MapCard = React.memo<{
                 {/* Bottom Polaroid Frame Label Details */}
                 <div className="w-full flex-1 flex flex-col justify-between pt-3 text-left min-w-0">
                     <div className="space-y-1 mb-2">
-                        <div className="text-xs font-bold tracking-tight opacity-90 max-w-full line-clamp-2 whitespace-normal break-words">
+                        <div className="text-xl font-lighter tracking-tight opacity-90 max-w-full line-clamp-2 whitespace-normal break-words">
                             {displayName}
                         </div>
                         {item.description && (

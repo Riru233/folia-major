@@ -50,6 +50,10 @@ interface UseHomeTabThumbOptions<K extends string> {
 const THUMB_SPRING = { stiffness: 320, damping: 32, mass: 0.9 } as const;
 // 按住时把基准盒子「宽 + DRAG_GROW_PX、高 + DRAG_GROW_PX」用的弹簧（增量本身在 thumbStretch.ts 定）。
 const DRAG_GROW_SPRING = { stiffness: 500, damping: 30 } as const;
+// 按下整条切换器时，外层容器（玻璃底 + 摇杆 + 页签一起）整体放大到这个比例，松手弹回 1。
+// 容器放大改变了轨道在屏幕上的比例，指针换算必须乘同一个当前值，否则拖动时摇杆会比指针快。
+const DRAG_CONTAINER_SCALE = 1.1;
+const CONTAINER_SCALE_SPRING = { stiffness: 500, damping: 34 } as const;
 const TAP_MOVE_THRESHOLD_PX = 4;
 // 拖动时的速度形变（squash & stretch）的全部参数在 ./thumbStretch.ts，这里只负责采样和写入。
 // 松手把摇杆吸附到最近页签后不立刻切页面：等摇杆真的停下再等这样一拍，来回拖动时松手就不会
@@ -92,6 +96,13 @@ export const useHomeTabThumb = <K extends string>({
     // 速度形变强度（0 → 1）另存，两者相乘／相加后得到两个轴的盒子比例：
     // 松手时增量回到 0、形变同时收回，两段互不干扰。这些都是 MotionValue，拖动期间不触发 React 重渲染。
     const dragGrow = useSpring(0, DRAG_GROW_SPRING);
+    // 容器整体的缩放：拖动期间一直读它做坐标换算（MotionValue，不进 React state），所以放大动画的
+    // 每一帧换算都跟着变，不会出现「动画还没到位、换算已经按 1.1 算」的错位。
+    const containerScale = useSpring(1, CONTAINER_SCALE_SPRING);
+    const setContainerScale = useCallback((target: number) => {
+        if (prefersReducedMotion()) containerScale.jump(target);
+        else containerScale.set(target);
+    }, [containerScale]);
     // 速度算出来的目标形变（0 → 1）先写进 stretchTarget，再由 stretch 这个弹簧追上去：
     // 拖动时形变因此有迟滞和轻微过冲，像被手指拖着甩的对象，而不是硬贴着速度缩放。
     const stretchTarget = useMotionValue(0);
@@ -275,12 +286,14 @@ export const useHomeTabThumb = <K extends string>({
     // 同时把钳制后的 left 与上界一起交出去：拖动中判断「有没有触边」要用这两个值，
     // 用钳制后的而不是原始指针位置——指针拖出轨道之后 left 不再变化，那正是顶住的状态。
     const pointerTarget = useCallback((clientX: number): { left: number; max: number } => {
-        const scale = trackScaleRef.current || 1;
+        // 容器放大时 transform-origin 钉在轨道左端：左端不动、只有比例变，所以这里把容器当前
+        // 缩放乘进轨道自己的 CSS 缩放，换算出来的 left 仍是轨道布局坐标。
+        const scale = (trackScaleRef.current || 1) * containerScale.get();
         const localX = (clientX - trackRectLeftRef.current) / scale;
         const { max } = leftBounds();
         const rawLeft = localX - thumbWidth.get() / 2;
         return { left: Math.max(0, Math.min(max, rawLeft)), max };
-    }, [leftBounds, thumbWidth]);
+    }, [containerScale, leftBounds, thumbWidth]);
 
     const pointerTargetLeft = useCallback((clientX: number) => pointerTarget(clientX).left, [pointerTarget]);
 
@@ -307,10 +320,10 @@ export const useHomeTabThumb = <K extends string>({
     // 中心换算沿用 pointerTarget 的 scale 处理；跳过不可用页签。
     const indexAtClient = useCallback((clientX: number) => {
         if (layoutRef.current.length === 0) return 0;
-        const scale = trackScaleRef.current || 1;
+        const scale = (trackScaleRef.current || 1) * containerScale.get();
         const localX = (clientX - trackRectLeftRef.current) / scale;
         return nearestTabIndex(localX);
-    }, [nearestTabIndex]);
+    }, [containerScale, nearestTabIndex]);
 
     // 拖动中按指针所在位置取「最近页签」的基准宽度，让摇杆宽度经过哪个页签就像哪个页签。
     const widthAtClient = useCallback((clientX: number) => {
@@ -390,6 +403,7 @@ export const useHomeTabThumb = <K extends string>({
             stretchSampleRef.current = null;
             setDragging(false);
             dragGrow.set(0);
+            setContainerScale(1);
             settleStretch();
         };
         window.addEventListener('pointerup', release);
@@ -400,7 +414,7 @@ export const useHomeTabThumb = <K extends string>({
             window.removeEventListener('pointercancel', release);
             window.removeEventListener('blur', release);
         };
-    }, [dragging, dragGrow, settleStretch]);
+    }, [dragging, dragGrow, setContainerScale, settleStretch]);
 
     // 拖动中每次移动采样一次横向速度，平滑后交给 stretchAmountForDrag：幅度由速度决定（有最小速度门槛），
     // 符号由「有没有触边」决定，不看拖动方向。结果写进目标形变，不进 React state；弹簧负责把目标化成形变。
@@ -439,7 +453,11 @@ export const useHomeTabThumb = <K extends string>({
         const track = trackRef.current;
         const rect = track?.getBoundingClientRect();
         trackRectLeftRef.current = rect?.left ?? 0;
-        trackScaleRef.current = track && rect && track.offsetWidth > 0 ? rect.width / track.offsetWidth : 1;
+        // 量到的矩形含容器此刻的放大（可能是上一次松手还没弹完），先把这一层除掉、只留轨道自身的
+        // CSS 缩放；拖动中再把容器当前比例乘回去，连着快速按下时换算也不会把 1.1 算两遍。
+        trackScaleRef.current = track && rect && track.offsetWidth > 0
+            ? rect.width / track.offsetWidth / (containerScale.get() || 1)
+            : 1;
         gestureRef.current = { pointerId: event.pointerId, startX: event.clientX, moved: false };
         dragPointerXRef.current = event.clientX;
         // 按下即吸附到「落点所在页签」的完整几何（中心 + 宽度），一条弹簧直达目标页签。
@@ -448,6 +466,7 @@ export const useHomeTabThumb = <K extends string>({
         // 真正拖动时 pointermove 会立刻接管成跟手，不受这个初始吸附影响。
         glideToIndex(indexAtClient(event.clientX));
         dragGrow.set(DRAG_GROW_PX);
+        setContainerScale(DRAG_CONTAINER_SCALE);
         // 系统开了「减少动态效果」就只保留放大、不做速度形变（与 data-glass-jelly 的处理一致）。
         stretchAllowedRef.current = !prefersReducedMotion();
         if (!stretchAllowedRef.current) return;
@@ -455,7 +474,7 @@ export const useHomeTabThumb = <K extends string>({
         clearStretchIdleTimer();
         stretchSpeedRef.current = 0;
         stretchSampleRef.current = { x: event.clientX, t: event.timeStamp };
-    }, [cancelPendingActivation, clearStretchIdleTimer, dragGrow, glideToIndex, indexAtClient, trackRef]);
+    }, [cancelPendingActivation, clearStretchIdleTimer, containerScale, dragGrow, glideToIndex, indexAtClient, setContainerScale, trackRef]);
 
     // 越过阈值才算真正拖动：这时才夺指针并阻止默认行为（否则点页签的 click 会被吞掉）。
     const handlePointerMove = useCallback((event: React.PointerEvent<HTMLElement>) => {
@@ -493,6 +512,7 @@ export const useHomeTabThumb = <K extends string>({
 
         // 松手：宽高增量收回 0（弹簧），形变同时用 0.3s 收回拖动时的值；两段一起收，看起来就是一下弹回。
         dragGrow.set(0);
+        setContainerScale(1);
         settleStretch();
         stretchSampleRef.current = null;
 
@@ -507,7 +527,7 @@ export const useHomeTabThumb = <K extends string>({
             armActivationAfterSettle(key);
         }
         if (!gesture.moved) onTapActive?.();
-    }, [armActivationAfterSettle, dragGrow, glideToIndex, nearestTabIndex, onTapActive, pointerTargetLeft, settleStretch, thumbWidth]);
+    }, [armActivationAfterSettle, dragGrow, glideToIndex, nearestTabIndex, onTapActive, pointerTargetLeft, setContainerScale, settleStretch, thumbWidth]);
 
     return {
         // 基准盒子（未放大、未形变）：位置与宽度仍是吸附/几何的唯一来源，一般不需要直接渲染。
@@ -522,6 +542,9 @@ export const useHomeTabThumb = <K extends string>({
         thumbBoxHeight,
         // 轨道内容宽度弹簧：给外层胶囊容器设 width，大类切换时平滑伸缩。
         trackWidth,
+        // 按下整条切换器时外层容器放大到 1.1、松手弹回，直接绑到容器 style.scale。指针换算内部
+        // 已经乘了同一个当前值，容器不用再做别的补偿。
+        containerScale,
         thumbHandlers: {
             onPointerDown: handlePointerDown,
             onPointerMove: handlePointerMove,

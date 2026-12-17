@@ -46,6 +46,9 @@ interface UseNavTabThumbOptions<K extends string> {
 const THUMB_SPRING = { stiffness: 320, damping: 32, mass: 0.9 } as const;
 /** 按住时把基准盒子「宽 + DRAG_GROW_PX、高 + DRAG_GROW_PX」用的弹簧（增量在 thumbStretch.ts 定）。 */
 const DRAG_GROW_SPRING = { stiffness: 500, damping: 30 } as const;
+/** 按下整条竖栏时外层容器（玻璃底 + 摇杆 + 页签一起）整体放大到这个比例，松手弹回 1。 */
+const DRAG_CONTAINER_SCALE = 1.1;
+const CONTAINER_SCALE_SPRING = { stiffness: 500, damping: 34 } as const;
 /** 越过这个位移才算拖动：没越过就仍是点击，页签自己的 click 照常触发。 */
 const TAP_MOVE_THRESHOLD_PX = 4;
 /** 松手吸附到位后等这样一拍再切页签：来回拖动时不会连发切页。 */
