@@ -193,6 +193,19 @@ export const useHomeTabThumb = <K extends string>({
         }
     }, [trackRef, trackWidth]);
 
+    // 容器按中心放大时轨道的左端会跟着移动（中心不动、两端往外扩），按下那一刻缓存的左端若一直用下去，
+    // 拖动时摇杆就会和指针错开。缩放动画的每一帧重读一次轨道矩形：只在按下/松手的这几百毫秒里读，
+    // 稳定拖动期间（弹簧停下后没有 change 事件）仍然一帧都不读布局，动画停稳后缓存自然落到最终值。
+    useMotionValueEvent(containerScale, 'change', () => {
+        const track = trackRef.current;
+        if (!track) return;
+        const rect = track.getBoundingClientRect();
+        trackRectLeftRef.current = rect.left;
+        trackScaleRef.current = track.offsetWidth > 0
+            ? rect.width / track.offsetWidth / (containerScale.get() || 1)
+            : 1;
+    });
+
     // Glide onto a tab's measured box; used by every non-drag reposition so motion stays smooth.
     const glideToIndex = useCallback((index: number) => {
         const entry = layoutRef.current[Math.min(index, layoutRef.current.length - 1)];

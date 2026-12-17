@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+﻿import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search, Loader2, Cable, X, Clapperboard, Compass, Disc3, FolderOpen, Hash, Heart, LayoutGrid, ListMusic, Mic2, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -520,6 +520,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         thumbBoxHeight,
         thumbHandlers,
         trackWidth,
+        containerScale,
     } =
         useHomeTabThumb({
             trackRef: pillTrackRef,
@@ -830,6 +831,9 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                 aria-hidden={isGridMapOpen}
                 inert={isGridMapOpen}
                 className={`z-[20] select-none ${isGridMapOpen ? 'pointer-events-none' : ''}`}
+                // 胶囊被按住放大时整条页头抬到最上层：子元素自己的 z-index 跳不出这个层叠上下文，
+                // 不抬父级的话胶囊仍会被同页头里的其它控件压住。松手交还给默认的 z-[20]。
+                style={{ zIndex: thumbDragging ? 2147483000 : undefined }}
             >
                 {/* 页头是道推拉门：紧凑档点开搜索时，整排按钮向左滑出，搜索框从右边滑进来占满整条页头；
                 收起时两边各自滑回。进出都只做 transform——不给祖先加 opacity 或 filter，那会把
@@ -925,13 +929,22 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                         // Dev 模拟 PC 时窗口能窄到 md 以下，那时也必须是桌面档的原始尺寸。
                                         // left-0：定位父级是本行内容盒（外层容器已 pl-[80px]），起点就是内容起点；
                                         // top-1/2 也按行高算，矮屏收起 pb 时不会上移。
+                                        // 按下整条胶囊时连同摇杆一起以中心为锚点放大 1.1x，松手弹回。
+                                        // 同时抬到最上层，放大后压在页头其它控件之上。
+                                        // 中心放大时轨道左端会移动，hook 在缩放动画的每一帧同步重读轨道矩形，
+                                        // 摇杆跟手才不会和指针错开。
                                         className={`origin-center rounded-full ${isCompact
                                             ? 'absolute left-0 top-1/2 -translate-y-1/2'
                                             : 'relative mt-[5px] ml-[10px] -inset-1'}`}
                                         // 容器宽度不跟着按钮集合瞬间跳变：改成读 useHomeTabThumb 测出的内容宽度
                                         // 弹簧，大类切换（在线四页 / 本地三页 / Folia 两页）时平滑伸缩。轨道按钮
                                         // 仍按自然宽度排布，玻璃背景（-inset-1）跟着容器一起变。
-                                        style={{ overflow: 'visible', width: trackWidth }}
+                                        style={{
+                                            overflow: 'visible',
+                                            width: trackWidth,
+                                            scale: containerScale,
+                                            zIndex: thumbDragging ? 2147483000 : undefined,
+                                        }}
                                     >
                                         {/* 玻璃底色单独做绝对定位层，与摇杆、页签同为兄弟层级：摇杆不再嵌在玻璃元素里，
                                 否则它自己的流体玻璃 backdrop 只能采到父级已经模糊过的背景，被削弱。 */}

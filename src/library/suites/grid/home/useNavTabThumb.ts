@@ -88,6 +88,13 @@ export const useNavTabThumb = <K extends string>({
     // 按住时的基础放大是「宽高各加 DRAG_GROW_PX 像素」（0 → DRAG_GROW_PX 的弹簧），
     // 与速度形变强度（-1 → 1）分开存：放大是加法、形变是乘法，先加再乘得到两个轴的盒子尺寸。
     const dragGrow = useSpring(0, DRAG_GROW_SPRING);
+    // 容器整体缩放：拖动期间一直读它做坐标换算（MotionValue，不进 React state），放大动画的每一帧
+    // 换算都跟着变，不会出现「动画还没到位、换算已经按 1.1 算」的错位。
+    const containerScale = useSpring(1, CONTAINER_SCALE_SPRING);
+    const setContainerScale = useCallback((target: number) => {
+        if (prefersReducedMotion()) containerScale.jump(target);
+        else containerScale.set(target);
+    }, [containerScale]);
     const stretchTarget = useMotionValue(0);
     const stretch = useSpring(stretchTarget, STRETCH_SPRING);
     const alongRatio = useTransform(stretch, (amount: number) => 1 + amount * STRETCH_ALONG);
@@ -242,6 +249,20 @@ export const useNavTabThumb = <K extends string>({
             : track.offsetTop + track.clientHeight / 2);
     }, [crossCenter, trackRef, vertical]);
 
+    // 容器按中心（Y 轴中心）放大时轨道的顶边会跟着移动，按下那一刻缓存的顶边若一直用下去，
+    // 拖动时摇杆就会和手指错开。缩放动画的每一帧重读一次轨道矩形：只在按下/松手的这几百毫秒里读，
+    // 稳定拖动期间（弹簧停下后没有 change 事件）仍然一帧都不读布局，停稳后缓存自然落到最终值。
+    useMotionValueEvent(containerScale, 'change', () => {
+        const track = trackRef.current;
+        if (!track) return;
+        const rect = track.getBoundingClientRect();
+        trackStartRef.current = vertical ? rect.top : rect.left;
+        const base = vertical
+            ? (track.offsetHeight > 0 ? rect.height / track.offsetHeight : 1)
+            : (track.offsetWidth > 0 ? rect.width / track.offsetWidth : 1);
+        trackScaleRef.current = base / (containerScale.get() || 1);
+    });
+
     // 导航内部滚动时把滚动量记下来：摇杆是绝对定位的，内容动了它得跟着动。
     useEffect(() => {
         const track = trackRef.current;
@@ -303,7 +324,7 @@ export const useNavTabThumb = <K extends string>({
     const indexAtClient = useCallback((clientAlong: number) => {
         const layout = layoutRef.current;
         if (layout.length === 0) return -1;
-        const scale = trackScaleRef.current || 1;
+        const scale = (trackScaleRef.current || 1) * containerScale.get();
         const local = (clientAlong - trackStartRef.current) / scale;
         let best = -1;
         let bestDistance = Number.POSITIVE_INFINITY;
@@ -316,7 +337,7 @@ export const useNavTabThumb = <K extends string>({
             }
         }
         return best;
-    }, []);
+    }, [containerScale]);
 
     // 字号、标签宽度、折行变化都要重量（当前项切粗体会改变宽度，直接 set 会打断吸附弹簧）。
     useEffect(() => {
@@ -362,12 +383,14 @@ export const useNavTabThumb = <K extends string>({
     }, [thumbSize]);
 
     const pointerTarget = useCallback((clientAlong: number): { pos: number; max: number } => {
-        const scale = trackScaleRef.current || 1;
+        // 容器按 Y 轴中心放大，顶边会移动——快照由 containerScale 的 change 监听逐帧同步；
+        // 这里把容器当前缩放乘进轨道自身的缩放，换算出来的 pos 仍是轨道布局坐标。
+        const scale = (trackScaleRef.current || 1) * containerScale.get();
         const local = (clientAlong - trackStartRef.current) / scale;
         const { max } = posBounds();
         const raw = local - thumbSize.get() / 2;
         return { pos: Math.max(0, Math.min(max, raw)), max };
-    }, [posBounds, thumbSize]);
+    }, [containerScale, posBounds, thumbSize]);
 
     const pointerTargetPos = useCallback((clientAlong: number) => pointerTarget(clientAlong).pos, [pointerTarget]);
 
@@ -451,11 +474,14 @@ export const useNavTabThumb = <K extends string>({
         const track = trackRef.current;
         const rect = track?.getBoundingClientRect();
         trackStartRef.current = (vertical ? rect?.top : rect?.left) ?? 0;
-        trackScaleRef.current = track && rect
+        // 量到的矩形含容器此刻的放大（可能是上一次松手还没弹完），先把这一层除掉、只留轨道自身的
+        // 缩放；拖动中再把容器当前比例乘回去，连着快速按下时换算也不会把 1.1 算两遍。
+        const baseScale = track && rect
             ? (vertical
                 ? (track.offsetHeight > 0 ? rect.height / track.offsetHeight : 1)
                 : (track.offsetWidth > 0 ? rect.width / track.offsetWidth : 1))
             : 1;
+        trackScaleRef.current = baseScale / (containerScale.get() || 1);
         const along = vertical ? event.clientY : event.clientX;
         gestureRef.current = { pointerId: event.pointerId, start: along, x: event.clientX, y: event.clientY, moved: false };
         pointerAlongRef.current = along;
@@ -463,6 +489,7 @@ export const useNavTabThumb = <K extends string>({
         thumbPos.set(target);
         updateCovered(target);
         dragGrow.set(DRAG_GROW_PX);
+        setContainerScale(DRAG_CONTAINER_SCALE);
         // 触屏（含笔）：按住不动一小会儿就展开整根竖栏。手指一挪就取消，交给下面的拖动。
         if (event.pointerType !== 'mouse') {
             clearMagnifyTimer();
@@ -478,7 +505,7 @@ export const useNavTabThumb = <K extends string>({
         clearStretchIdleTimer();
         stretchSpeedRef.current = 0;
         stretchSampleRef.current = { pos: along, t: event.timeStamp };
-    }, [cancelPendingActivation, clearMagnifyTimer, clearStretchIdleTimer, dragGrow, pointerTargetPos, thumbPos, trackRef, updateCovered, vertical]);
+    }, [cancelPendingActivation, clearMagnifyTimer, clearStretchIdleTimer, containerScale, dragGrow, pointerTargetPos, setContainerScale, thumbPos, trackRef, updateCovered, vertical]);
 
     // 越过阈值才算真正拖动：这时才夺指针并阻止默认（否则页签的 click 会被吞掉）。
     const handlePointerMove = useCallback((event: React.PointerEvent<HTMLElement>) => {
@@ -521,6 +548,7 @@ export const useNavTabThumb = <K extends string>({
             event.currentTarget.releasePointerCapture(event.pointerId);
         }
         dragGrow.set(0);
+        setContainerScale(1);
         settleStretch();
         stretchSampleRef.current = null;
 
@@ -540,7 +568,7 @@ export const useNavTabThumb = <K extends string>({
         } else {
             commitCovered([]);
         }
-    }, [armActivationAfterSettle, clearMagnifyTimer, collapseMagnified, commitCovered, dragGrow, glideToIndex, nearestTabIndex, pointerTargetPos, settleStretch, thumbSize, vertical]);
+    }, [armActivationAfterSettle, clearMagnifyTimer, collapseMagnified, commitCovered, dragGrow, glideToIndex, nearestTabIndex, pointerTargetPos, setContainerScale, settleStretch, thumbSize, vertical]);
 
     // 在导航外松手、拖出窗口、切走窗口：pointerup 不一定派发到这里，这里只负责收摊（不切页签）。
     useEffect(() => {
@@ -558,6 +586,7 @@ export const useNavTabThumb = <K extends string>({
             collapseMagnified();
             commitCovered([]);
             dragGrow.set(0);
+            setContainerScale(1);
             settleStretch();
         };
         window.addEventListener('pointerup', release);
@@ -568,7 +597,7 @@ export const useNavTabThumb = <K extends string>({
             window.removeEventListener('pointercancel', release);
             window.removeEventListener('blur', release);
         };
-    }, [collapseMagnified, commitCovered, dragging, dragGrow, settleStretch]);
+    }, [collapseMagnified, commitCovered, dragging, dragGrow, setContainerScale, settleStretch]);
 
     return {
         thumbDragging: dragging,
@@ -582,6 +611,9 @@ export const useNavTabThumb = <K extends string>({
         thumbBoxHeight: boxHeight,
         /** 第一次量到尺寸之前不画摇杆：0 宽的方块在左上角闪一下很难看。 */
         thumbReady: ready,
+        // 按下整条竖栏时外层容器放大到 1.1、松手弹回，直接绑到容器 style.scale。指针换算内部
+        // 已经乘了同一个当前值，容器不用再做别的补偿。
+        containerScale,
         thumbHandlers: {
             onPointerDown: handlePointerDown,
             onPointerMove: handlePointerMove,

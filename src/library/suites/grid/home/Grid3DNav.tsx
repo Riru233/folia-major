@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
@@ -306,6 +306,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
         thumbBoxHeight,
         thumbReady,
         thumbHandlers,
+        containerScale,
     } = useNavTabThumb({
         trackRef,
         items: thumbItems,
@@ -412,6 +413,9 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                 top: COLUMN_TOP_PX,
                 bottom: columnBottomPx,
                 transition: reduceMotion ? undefined : `left ${MAGNIFY_MS}ms ${MAGNIFY_EASE}`,
+                // 竖栏被按住放大时整列抬到最上层：内层 z-index 跳不出这个 fixed 的层叠上下文，
+                // 不抬最外层的话仍会被 GridMap、底部播放栏之类的层压住。松手交还给默认的 z-30。
+                zIndex: thumbDragging ? 2147483000 : undefined,
             }}
             data-testid="grid3d-nav"
         >
@@ -444,14 +448,19 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                     </button>
                 )}
 
-                <div
+                {/* 按下整条竖栏时连同摇杆一起以中心（Y 轴中心）为锚点放大 1.1x，松手弹回，并抬到
+                    这一列的最上层。中心放大时顶边会移动，hook 在缩放动画的每一帧同步重读轨道矩形，
+                    摇杆跟手才不会和手指错开。 */}
+                <motion.div
                     aria-label={t('home.navMenu')}
                     role="navigation"
                     data-magnified={thumbMagnified ? 'true' : undefined}
-                    className="pointer-events-auto relative flex select-none flex-col rounded-[20px] [-webkit-touch-callout:none]"
+                    className="pointer-events-auto relative flex origin-center select-none flex-col rounded-[20px] [-webkit-touch-callout:none]"
                     style={{
                         width: thumbMagnified ? NAV_WIDTH_MAGNIFIED_PX : NAV_WIDTH_PX,
                         transition: reduceMotion ? undefined : `width ${MAGNIFY_MS}ms ${MAGNIFY_EASE}`,
+                        scale: containerScale,
+                        zIndex: thumbDragging ? 2147483000 : undefined,
                     }}
                 >
                     {/* 玻璃底色：与摇杆、页签同为兄弟层级（页头那颗胶囊也是这么分的）。 */}
@@ -665,7 +674,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                             />
                         )}
                     </div>
-                </div>
+                </motion.div>
 
                 {/* 队列拼贴：挂在竖栏下方（与竖栏、设置同一套玻璃与悬停标签）。
                 尺寸与设置按钮、竖栏同宽（40），圆角拉满。 */}
