@@ -16,8 +16,8 @@ import {
 } from '../shinoinject/liquidglass';
 
 // src/stores/useLiquidGlassSettingsStore.ts
-// 流体玻璃的六个全局数值参数（折射强度 strength、模糊 blur、饱和度 sat、折射面距离 bend（带单位）、
-// 玻璃厚度 thickness（折射面距离的倍数）、衰减指数 gamma，见 src/shinoinject/liquidglass.ts）
+// 流体玻璃的七个全局数值参数（折射强度 strength、模糊 blur、饱和度 sat、折射面距离 bend（带单位）、
+// 玻璃厚度 thickness（折射面距离的倍数）、衰减指数 gamma、位移图精度 precision，见 src/shinoinject/liquidglass.ts）
 // 与两个效果开关（光效 light、果冻 jelly）。默认值与读回都定义在 liquidglass.ts（它的 global 是运行时实际生效的那份），
 // 这里只负责持久化、钳制后的 state 和 setter；setter 同步调 liquidglass 的入口让在场的玻璃 / 效果立刻重画或收摊。
 
@@ -49,6 +49,8 @@ export type LiquidGlassSettingsState = LiquidGlassParams & LiquidGlassEffects & 
     /** 玻璃厚度：折射面距离的倍数。 */
     handleSetLiquidGlassThickness: (value: number) => void;
     handleSetLiquidGlassGamma: (value: number) => void;
+    /** feImage 精度档位：1 = 1/4，4 = 1/1；宽或高不足 100px 的元素不受影响。 */
+    handleSetLiquidGlassPrecision: (value: number) => void;
     handleSetLiquidGlassLight: (enabled: boolean) => void;
     handleSetLiquidGlassJelly: (enabled: boolean) => void;
     /** 整组写入：导入外观配置或套用预设时一次应用，落库与刷新各走一次（未给的字段保持现值）。 */
@@ -83,6 +85,9 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
             gamma: patch.gamma !== undefined
                 ? clampLiquidGlassParam('gamma', patch.gamma)
                 : get().gamma,
+            precision: patch.precision !== undefined
+                ? clampLiquidGlassParam('precision', patch.precision)
+                : get().precision,
         };
         const light = patch.light !== undefined ? patch.light : get().light;
         const jelly = patch.jelly !== undefined ? patch.jelly : get().jelly;
@@ -94,6 +99,7 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
         persistText(LIQUID_GLASS_STORAGE_KEYS.bendUnit, next.bendUnit);
         persistParam(LIQUID_GLASS_STORAGE_KEYS.thickness, next.thickness);
         persistParam(LIQUID_GLASS_STORAGE_KEYS.gamma, next.gamma);
+        persistParam(LIQUID_GLASS_STORAGE_KEYS.precision, next.precision);
         persistFlag(LIQUID_GLASS_EFFECT_KEYS.light, light);
         persistFlag(LIQUID_GLASS_EFFECT_KEYS.jelly, jelly);
         applyLiquidGlassParams(next);
@@ -111,6 +117,7 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
         handleSetLiquidGlassBendUnit: (unit) => commit({ bendUnit: unit }),
         handleSetLiquidGlassThickness: (value) => commit({ thickness: value }),
         handleSetLiquidGlassGamma: (value) => commit({ gamma: value }),
+        handleSetLiquidGlassPrecision: (value) => commit({ precision: value }),
         handleSetLiquidGlassLight: (enabled) => commit({ light: enabled }),
         handleSetLiquidGlassJelly: (enabled) => commit({ jelly: enabled }),
         handleSetLiquidGlassParams: (patch) => commit(patch),

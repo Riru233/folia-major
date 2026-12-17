@@ -43,6 +43,8 @@ const global: LiquidGlassParams = {
   bendUnit: "px",
   thickness: factoryPreset.thickness,
   gamma: 2,
+  // 位移图精度：数值越大越精细（1/4 → 1/1），默认 1/1 与原来的观感一致。
+  precision: 4,
 };
 /** 数值参数（滑杆直接调的那几个）；bend 的单位单独作为 bendUnit，见 LiquidGlassLengthUnit。 */
 export type LiquidGlassNumberParams = {
@@ -54,6 +56,12 @@ export type LiquidGlassNumberParams = {
   /** 玻璃厚度：取样深度 = 折射面距离 × 这个倍数（倍数，不带单位）。 */
   thickness: number;
   gamma: number;
+  /**
+   * feImage 精度：数值越大渲染越好。精度 N 表示位移图长宽砍到原来的 1/(5−N)，
+   * 圆角和折射几何按同一比例缩小；N=4 即 1/1（不砍），N=1 即 1/4。
+   * 宽或高不足 100px 的元素不受影响。
+   */
+  precision: number;
 };
 export type LiquidGlassParams = LiquidGlassNumberParams & {
   bendUnit: LiquidGlassLengthUnit;
@@ -74,6 +82,7 @@ export const LIQUID_GLASS_STORAGE_KEYS = {
   bendUnit: "liquidglass_bend_unit",
   thickness: "liquidglass_thickness",
   gamma: "liquidglass_gamma",
+  precision: "liquidglass_precision",
 } as const;
 // 每个参数的量程：设置面板的滑杆和钳制共用同一份，UI 不会调出存不下的值。
 export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassNumberParams, { min: number; max: number }> = {
@@ -87,6 +96,8 @@ export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassNumberParams, { 
   // 设置面板滑杆量程；小于 1 让折射带更宽，大于 1 更集中在边缘。
   // 只限制设置面板（以及全局值），data-glass-gamma 单元素覆盖不受上限约束，可传更大的值。
   gamma: { min: 1, max: 3 },
+  // feImage 精度档位：1 = 1/4，4 = 1/1（最清晰），越大渲染开销越高。
+  precision: { min: 1, max: 4 },
 };
 // 折射面距离按单位给的量程与步长：px 直接是像素，% 是元素短边的百分比（50% = 延伸到中心）。
 export const LIQUID_GLASS_LENGTH_BOUNDS: Record<LiquidGlassLengthUnit, { min: number; max: number; step: number }> = {
@@ -116,6 +127,7 @@ export const clampLiquidGlassParam = <K extends keyof LiquidGlassNumberParams>(
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "bend") return LIQUID_GLASS_DEFAULTS.bend;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "thickness") return LIQUID_GLASS_DEFAULTS.thickness;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "gamma") return LIQUID_GLASS_DEFAULTS.gamma;
+  if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "precision") return LIQUID_GLASS_DEFAULTS.precision;
   if (key === "bend") {
     const { min, max } = LIQUID_GLASS_LENGTH_BOUNDS[unit];
     return Number.isFinite(value) ? clamp(value, min, max) : LIQUID_GLASS_DEFAULTS[key];
@@ -145,6 +157,7 @@ export const readStoredLiquidGlassParams = (): LiquidGlassParams => {
     bendUnit,
     thickness: readStoredParam("thickness"),
     gamma: readStoredParam("gamma"),
+    precision: readStoredParam("precision"),
   };
 };
 // 光效（data-glass-light）与果冻效果（data-glass-jelly）是两个开关（不是数值参数），单独一组键。
@@ -541,16 +554,21 @@ export const makeGlass = (el: HTMLElement) => {
           // 越过弧心取样会在顶点对折打卷。所以小圆角元素上压得浅，大圆角才能压得深。
           const bezel = clamp(bendPx, 0, halfShort);
           const depth = clamp(bezel * effThickness, bezel, halfShort);
-          // 大元素按长边封顶降采样成图，feImage 再拉伸回元素尺寸。
-          const k = Math.min(1, MAX_DISPLACE_DIM / Math.max(w, h));
+          // feImage 精度：数值越大越精细，长宽砍到 1/(5−precision)，圆角与折射几何按同一比例砍。
+          // 宽或高不足 100px 的元素不受影响，避免小玻璃因降采样糊掉。
+          const divisor = w < 100 || h < 100 ? 1 : 5 - Math.round(global.precision);
+          const gw = w / divisor,
+            gh = h / divisor;
+          // 大元素仍按长边封顶降采样成图，feImage 再拉伸回元素尺寸。
+          const k = Math.min(1, MAX_DISPLACE_DIM / Math.max(gw, gh));
           const { url, scale } = buildDisplacementMap(
-            w,
-            h,
-            Math.max(1, Math.round(w * k)),
-            Math.max(1, Math.round(h * k)),
-            radius,
-            bezel,
-            depth,
+            gw,
+            gh,
+            Math.max(1, Math.round(gw * k)),
+            Math.max(1, Math.round(gh * k)),
+            radius / divisor,
+            bezel / divisor,
+            depth / divisor,
             effGamma,
             // 折射强度 = 每元素 strength × 全局 strength（1 = 边框处正好取到 depth），
             // 由 buildDisplacementMap 钳到 0~1，取样点不会越出元素。
@@ -559,7 +577,8 @@ export const makeGlass = (el: HTMLElement) => {
             effLens,
           );
           curFeImage.setAttribute("href", url);
-          curFeDisp.setAttribute("scale", scale.toFixed(2));
+          // 位移图的坐标按 1/divisor 缩小过，feDisp 的 scale 单位是元素 px，要乘回去。
+          curFeDisp.setAttribute("scale", (scale * divisor).toFixed(2));
         } else {
           // 滤镜仍要挂着（边框在里面）：零位移是恒等变换，不会动到背景。
           curFeDisp.setAttribute("scale", "0");
@@ -567,7 +586,7 @@ export const makeGlass = (el: HTMLElement) => {
       }
       this.builtW = w;
       this.builtH = h;
-      this.builtKey = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}`;
+      this.builtKey = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}|${global.precision}`;
       this.builtAt = performance.now();
     },
     // 长宽变化的节流入口：窗口内只排一次尾补（窗口到期才成图），窗口已过则同步成图。
@@ -626,7 +645,7 @@ export const makeGlass = (el: HTMLElement) => {
       // lib.dom 没有 webkitBackdropFilter，用 setProperty 写 -webkit 别名，保持原来的双写行为。
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
       if (!curFilter || !curFeImage || !curFeDisp || !curEdge) return;
-      const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}`;
+      const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}|${global.precision}`;
       if (key === this.builtKey) return; // 尺寸与建图参数都没变，无事可做
       // 折射关着也要走一次 rebuild：边框图在里面生成。贵的那步（逐像素成图 + PNG 编码）
       // 由 rebuild 自己按折射开关跳过，这里不再拦。
@@ -671,6 +690,7 @@ export const applyLiquidGlassParams = (next: Partial<LiquidGlassParams>) => {
   if (next.bend !== undefined) global.bend = clampLiquidGlassParam("bend", next.bend, global.bendUnit);
   if (next.thickness !== undefined) global.thickness = clampLiquidGlassParam("thickness", next.thickness);
   if (next.gamma !== undefined) global.gamma = clampLiquidGlassParam("gamma", next.gamma);
+  if (next.precision !== undefined) global.precision = clampLiquidGlassParam("precision", next.precision);
   refreshAllGlasses();
   // 文字玻璃（[data-text-glass]）只认像素 / em：折射面距离切到 % 时，这里把数字原样按像素传过去
   // （它的基准是笔画宽度，不是元素短边），厚度对笔画没有意义，不传。

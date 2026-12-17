@@ -161,6 +161,9 @@ const O = {
   glassGamma: option(GLASS, "liquidGlassGamma", "options.liquidGlassGamma", {
     available: () => GLASS_DISTORTION,
   }),
+  glassPrecision: option(GLASS, "liquidGlassPrecision", "options.liquidGlassPrecision", {
+    available: () => GLASS_DISTORTION,
+  }),
   glassBlur: option(GLASS, "liquidGlassBlur", "options.liquidGlassBlur"),
   glassSat: option(GLASS, "liquidGlassSat", "options.liquidGlassSat", {
     available: () => GLASS_DISTORTION,
@@ -279,6 +282,7 @@ const GraphicsPage: React.FC = () => {
             bendUnit: state.bendUnit,
             thickness: state.thickness,
             gamma: state.gamma,
+            precision: state.precision,
             light: state.light,
             jelly: state.jelly,
             setStrength: state.handleSetLiquidGlassStrength,
@@ -288,6 +292,7 @@ const GraphicsPage: React.FC = () => {
             setBendUnit: state.handleSetLiquidGlassBendUnit,
             setThickness: state.handleSetLiquidGlassThickness,
             setGamma: state.handleSetLiquidGlassGamma,
+            setPrecision: state.handleSetLiquidGlassPrecision,
             setLight: state.handleSetLiquidGlassLight,
             setJelly: state.handleSetLiquidGlassJelly,
             setParams: state.handleSetLiquidGlassParams,
@@ -535,6 +540,22 @@ const GraphicsPage: React.FC = () => {
                 step={0.1}
                 onChange={glass.setGamma}
                 format={(value) => value.toFixed(1)}
+              />
+            </Row>
+          )}
+          {GLASS_DISTORTION && (
+            <Row
+              option={O.glassPrecision}
+              disabled={GLASS_GPU_BLOCKED}
+              hint={t("options.liquidGlassPrecisionDesc")}
+            >
+              <Slider
+                value={glass.precision}
+                min={LIQUID_GLASS_PARAM_BOUNDS.precision.min}
+                max={LIQUID_GLASS_PARAM_BOUNDS.precision.max}
+                step={1}
+                onChange={glass.setPrecision}
+                format={(value) => `1/${5 - value}`}
               />
             </Row>
           )}
