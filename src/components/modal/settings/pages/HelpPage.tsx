@@ -65,7 +65,7 @@ const Tile: React.FC<TileProps> = ({ testId, icon: Icon, title, line, onClick })
             <Icon size={18} />
         </span>
         <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold leading-5 text-[color:var(--st-t1)]">{title}</span>
+            <span className="block text-sm leading-5 text-[color:var(--st-t1)]">{title}</span>
             <span className="mt-0.5 block text-xs leading-[18px] text-[color:var(--st-t2)]">{line}</span>
         </span>
         <ChevronRight size={16} className="st-t-fast shrink-0 text-[color:var(--st-t3)] transition-transform group-hover:translate-x-0.5" />

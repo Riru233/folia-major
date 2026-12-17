@@ -2765,7 +2765,7 @@ export default {
     "communityQq": "Grup bantuan mandiri QQ",
     "communityQqHint": "{{number}} · klik untuk menyalin",
     "qqGroupNumberCopied": "Nomor grup disalin",
-    "releaseNotes": "Yang baru",
+    "releaseNotes": "Fitur baru",
     "releaseNotesDescription": "Lihat perubahan pada versi ini",
     "majorUpdateLabel": "{{codename}} Update · Pembaruan besar",
     "servicePackLabel": "{{codename}} Update SP{{servicePack}} · Pembaruan besar",

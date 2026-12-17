@@ -144,7 +144,7 @@ const SceneWindow: React.FC<SceneWindowProps> = ({ isDaylight, theme, onClose })
                     )}
             </div>
             <div className="flex shrink-0 flex-col">
-                <h3 className="mb-2 flex min-h-6 items-center px-1 text-[13px] font-semibold leading-5 text-[color:var(--st-t2)]">
+                <h3 className="mb-2 flex min-h-6 items-center px-1 text-[13px] leading-5 text-[color:var(--st-t2)]">
                     {t('ui.scene')}
                     <span className="ml-1.5 font-normal text-[color:var(--st-t3)]">{choices.length}</span>
                 </h3>

@@ -2765,7 +2765,7 @@ export default {
     "communityQq": "QQ 自助交流群",
     "communityQqHint": "{{number}} · 点击复制群号",
     "qqGroupNumberCopied": "群号已复制",
-    "releaseNotes": "版本更新",
+    "releaseNotes": "新特性",
     "releaseNotesDescription": "查看这个版本带来的变化",
     "majorUpdateLabel": "{{codename}} Update · 重大更新",
     "servicePackLabel": "{{codename}} Update SP{{servicePack}} · 重大更新",

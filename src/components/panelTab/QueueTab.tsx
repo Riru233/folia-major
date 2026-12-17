@@ -246,7 +246,7 @@ const QueueTab: React.FC<QueueTabProps> = ({
         <>
             <div className="select-none">
                 <div className="flex items-center gap-0.5 pb-1 pl-1" style={{ height: HEAD_PX }}>
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-5 text-[color:var(--st-t2)]">
+                    <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-[color:var(--st-t2)]">
                         {t('queue.title')}
                         <span className="ml-1.5 font-normal text-[color:var(--st-t3)]">{playQueue.length}</span>
                     </span>

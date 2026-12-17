@@ -2764,7 +2764,7 @@ export default {
     "communityQq": "Nhóm hỗ trợ QQ",
     "communityQqHint": "{{number}} · nhấp để sao chép",
     "qqGroupNumberCopied": "Đã sao chép số nhóm",
-    "releaseNotes": "Có gì mới",
+    "releaseNotes": "Tính năng mới",
     "releaseNotesDescription": "Xem các thay đổi trong phiên bản này",
     "majorUpdateLabel": "Cập nhật {{codename}} · Bản cập nhật lớn",
     "servicePackLabel": "Cập nhật {{codename}} SP{{servicePack}} · Bản cập nhật lớn",

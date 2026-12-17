@@ -2766,7 +2766,7 @@ export default {
     "communityQq": "QQ self-help group",
     "communityQqHint": "{{number}} · click to copy",
     "qqGroupNumberCopied": "Group number copied",
-    "releaseNotes": "What's new",
+    "releaseNotes": "New features",
     "releaseNotesDescription": "Review the changes in this version",
     "majorUpdateLabel": "{{codename}} Update · Major update",
     "servicePackLabel": "{{codename}} Update SP{{servicePack}} · Major update",
