@@ -11,7 +11,7 @@
     /* 面板宽（scratchpadPaper.ts 的 panelWidthFor 跟着它）。 */
     --scratchpad-width: min(368px, calc(100vw - 24px));
     --scratchpad-rail: #18181a;
-    --scratchpad-sheet: #23222666;
+    --scratchpad-sheet: #232226;
     --scratchpad-raise: #313134;
     --scratchpad-fresh: #38383c;
     --scratchpad-press: #3e3e42;

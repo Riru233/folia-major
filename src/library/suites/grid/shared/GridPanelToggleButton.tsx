@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { useOneTimeHint } from '../../../../hooks/useOneTimeHint';
 import { useReducedMotionFor } from '../../../../hooks/useReducedMotionFor';
 import { PANEL_TOGGLE_HINT_STORAGE_KEY } from './GridPanelToggleIndicator';
-import { gridGlassCircleStyle } from './gridGlassChrome';
 
 // src/library/suites/grid/shared/GridPanelToggleButton.tsx
 // 网格视图顶部返回按钮旁边的面板开关：与返回同款的液态玻璃圆钮（40×40）。面板从左侧切入，所以图标是方向性的
@@ -39,7 +38,6 @@ const GridPanelToggleButton = ({ isOpen, isDaylight, onToggle }: GridPanelToggle
             data-glass-light
             data-glass-bend="5"
             className={`w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-lg hover:scale-105 active:scale-95 ${shouldHint ? 'grid-panel-toggle-hint' : ''}`}
-            style={gridGlassCircleStyle(isDaylight)}
         >
             <AnimatePresence mode="wait" initial={false}>
                 <motion.span

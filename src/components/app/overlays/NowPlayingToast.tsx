@@ -265,9 +265,6 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
                         aria-label={isPositioning ? t('options.stageTrackPillReposition') : onActivate ? activateLabel : undefined}
                         style={{
                             ...(isPositioning ? { touchAction: 'none', outline: '2px solid currentColor', outlineOffset: 3 } : {}),
-                            backgroundColor: isDaylight
-                            ? "rgba(255,255,255,0.4)"
-                            : "rgba(0,0,0,0.4)",
                             outlineOffset: isPositioning ? 3 : undefined,
                             transformOrigin: "bottom right",
                         }}

@@ -19,9 +19,6 @@ export const NowPlayingCardPositioner: React.FC<{
       data-glass-light
       role="toolbar"
       style={{
-        backgroundColor: isDaylight
-          ? "rgba(255,255,255,0.4)"
-          : "rgba(0,0,0,0.4)",
         transformOrigin: "bottom right",
       }}
       aria-label={t("options.stageTrackPillReposition")}

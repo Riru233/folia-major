@@ -306,7 +306,6 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
             // 显式 rgba，不用 bg-[var(--bg-color)]/60：那个要靠 color-mix 在运行时现算，
             // --bg-color 还没写进这层元素时整条声明直接失效（背景退化成 transparent），
             // 卡片就成了全透明的一块，玻璃反而「没有」。
-            backgroundColor: isDaylight ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.4)',
             // theme-polaroid-card 自带 transition: all：inline 写进去的 backdrop-filter 会被
             // 当成一次「从 none 过渡到滤镜」的动画，玻璃要 300ms 才浮出来，尺寸变化也会被它拖慢。
             // 只留该有过渡的颜色项（阴影跟着 hover 走）。

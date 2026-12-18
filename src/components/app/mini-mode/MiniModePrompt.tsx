@@ -42,7 +42,7 @@ const MiniModePrompt: React.FC<MiniModePromptProps> = ({ prompt, isDaylight }) =
             <div className="w-full mt-1 flex items-center gap-2">
                 <button
                     type="button"
-                    onClick={() => answer(false)} data-glass data-glass-light data-glass-jelly data-glass-bend="5"
+                    onClick={() => answer(false)} data-glass data-glass-light data-glass-jelly data-glass-bend="5" data-glass-bg-global="false"
                     className={`h-9 rounded-full flex-1 px-3 text-[15px] ${
                         isDaylight ? 'bg-black/5 hover:bg-black/10' : 'bg-white/10 hover:bg-white/15'
                     }`}
@@ -50,7 +50,7 @@ const MiniModePrompt: React.FC<MiniModePromptProps> = ({ prompt, isDaylight }) =
                     {stay}
                 </button>
                 <button
-                    data-glass data-glass-light data-glass-jelly data-glass-bend="5"
+                    data-glass data-glass-light data-glass-jelly data-glass-bend="5" data-glass-bg-global="false"
                     type="button"
                     data-autofocus
                     onClick={() => answer(true)}
