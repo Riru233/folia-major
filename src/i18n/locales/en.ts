@@ -4556,6 +4556,8 @@ export default {
     "liquidGlassBlurDesc": "Blur amount of transparent elements.",
     "liquidGlassSat": "Saturation",
     "liquidGlassSatDesc": "Saturation of the backdrop seen through the glass.",
+    "liquidGlassBgOpacity": "Background Tint Opacity",
+    "liquidGlassBgOpacityDesc": "Opacity of the glass background: white in light mode, black in dark mode. Higher values make the tint stronger.",
     "liquidGlassLight": "Light Effect",
     "liquidGlassLightDesc": "A glow that follows the pointer over the glass, brighter while pressed.",
     "liquidGlassJelly": "Jelly Effect",

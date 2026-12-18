@@ -1,4 +1,5 @@
 import { isApplePlatform, isChromiumRenderer, isWindowsPlatform } from "@/utils/platform";
+import { useThemeSettingsStore } from "@/stores/useThemeSettingsStore";
 import { applyLiquidGlassParams as applyTextGlassParams } from "./liquidglasstext";
 import { resolveDefaultLiquidGlassPreset } from "./liquidGlassPresets";
 /*
@@ -6,6 +7,17 @@ import { resolveDefaultLiquidGlassPreset } from "./liquidGlassPresets";
   */
 let uid = 0;
 const SVGNS = "http://www.w3.org/2000/svg";
+// 夜间模式条件：由主题 store 判定，供玻璃逻辑读取当前是否浅色模式。
+export const isDaylight = useThemeSettingsStore.getState().isDaylight;
+// 玻璃背景色的 RGB 随日夜切换；useGlass 每次 commit 都会扫到 makeGlass，发现变了就重刷在场玻璃。
+let appliedDaylight = isDaylight;
+const glassBackgroundRgb = (daylight: boolean) => daylight ? "255,255,255" : "0,0,0";
+// 背景色浓度：缺省采用全局背景，显式 false 才一个字都不写，保留元素自己的背景。
+const applyGlassBackground = (el: HTMLElement) => {
+  if (el.dataset.glassBgGlobal !== "false") {
+    el.style.backgroundColor = `rgba(${glassBackgroundRgb(appliedDaylight)}, ${global.bgOpacity})`;
+  }
+};
 // 长度参数的单位：px 就是元素里的像素，% 是「元素短边」的百分比（50% = 短边一半）。
 // 用短边当基准，是因为折射带只在短边方向上有意义：像素值在宽元素上会显得很窄，
 // 百分比则跟着元素一起缩放，同一套设置在大面板和小按钮上观感一致。
@@ -45,6 +57,8 @@ const global: LiquidGlassParams = {
   gamma: 2,
   // 位移图精度：数值越大越精细（1/4 → 1/1），默认 1/1 与原来的观感一致。
   precision: 4,
+  // 背景颜色浓度：浅色模式用白、深色模式用黑，这里只存浓度（0.2~0.8）。
+  bgOpacity: 0.5,
 };
 /** 数值参数（滑杆直接调的那几个）；bend 的单位单独作为 bendUnit，见 LiquidGlassLengthUnit。 */
 export type LiquidGlassNumberParams = {
@@ -62,6 +76,8 @@ export type LiquidGlassNumberParams = {
    * 宽或高不足 100px 的元素不受影响。
    */
   precision: number;
+  /** 玻璃背景色的浓度：RGB 由日夜模式决定（浅色 255,255,255 / 深色 0,0,0），这里只存透明度。 */
+  bgOpacity: number;
 };
 export type LiquidGlassParams = LiquidGlassNumberParams & {
   bendUnit: LiquidGlassLengthUnit;
@@ -83,6 +99,7 @@ export const LIQUID_GLASS_STORAGE_KEYS = {
   thickness: "liquidglass_thickness",
   gamma: "liquidglass_gamma",
   precision: "liquidglass_precision",
+  bgOpacity: "liquidglass_bg_opacity",
 } as const;
 // 每个参数的量程：设置面板的滑杆和钳制共用同一份，UI 不会调出存不下的值。
 export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassNumberParams, { min: number; max: number }> = {
@@ -98,6 +115,8 @@ export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassNumberParams, { 
   gamma: { min: 1, max: 3 },
   // feImage 精度档位：1 = 1/4，4 = 1/1（最清晰），越大渲染开销越高。
   precision: { min: 1, max: 4 },
+  // 背景颜色浓度：再淡也要看得见玻璃，再浓也要透得出背后内容。
+  bgOpacity: { min: 0.2, max: 0.8 },
 };
 // 折射面距离按单位给的量程与步长：px 直接是像素，% 是元素短边的百分比（50% = 延伸到中心）。
 export const LIQUID_GLASS_LENGTH_BOUNDS: Record<LiquidGlassLengthUnit, { min: number; max: number; step: number }> = {
@@ -158,6 +177,7 @@ export const readStoredLiquidGlassParams = (): LiquidGlassParams => {
     thickness: readStoredParam("thickness"),
     gamma: readStoredParam("gamma"),
     precision: readStoredParam("precision"),
+    bgOpacity: readStoredParam("bgOpacity"),
   };
 };
 // 光效（data-glass-light）与果冻效果（data-glass-jelly）是两个开关（不是数值参数），单独一组键。
@@ -437,6 +457,11 @@ const parseGlassThickness = (raw: string | undefined) => {
 // 保证 backdrop-filter 写下的 url(#lg-N) 立即可解析，不存在悬空引用窗口。
 // 画不了位移图的平台只登记玻璃记录、不建滤镜，backdrop 只剩 blur。
 export const makeGlass = (el: HTMLElement) => {
+  const daylight = useThemeSettingsStore.getState().isDaylight;
+  if (daylight !== appliedDaylight) {
+    appliedDaylight = daylight;
+    refreshAllGlasses();
+  }
   const existing = glasses.get(el);
   if (existing) {
     // data-glass-len 每次走到这里都重读一次：放大镜往往跟着交互变（悬停、拖动、缩放），
@@ -447,6 +472,8 @@ export const makeGlass = (el: HTMLElement) => {
       existing.lenOverride = nextLens;
       existing.update();
     }
+    // 背景是否采用全局是元素自己的属性，同样每次 commit 重读，属性后加 / HMR 也能生效。
+    applyGlassBackground(el);
     return existing;
   }
   // 省电 GPU 上不用流体玻璃：不登记、不挂滤镜也不写 backdrop-filter，元素保持原样。
@@ -644,6 +671,7 @@ export const makeGlass = (el: HTMLElement) => {
       el.style.backdropFilter = backdrop;
       // lib.dom 没有 webkitBackdropFilter，用 setProperty 写 -webkit 别名，保持原来的双写行为。
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
+      applyGlassBackground(el);
       if (!curFilter || !curFeImage || !curFeDisp || !curEdge) return;
       const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}|${global.precision}`;
       if (key === this.builtKey) return; // 尺寸与建图参数都没变，无事可做
@@ -691,6 +719,7 @@ export const applyLiquidGlassParams = (next: Partial<LiquidGlassParams>) => {
   if (next.thickness !== undefined) global.thickness = clampLiquidGlassParam("thickness", next.thickness);
   if (next.gamma !== undefined) global.gamma = clampLiquidGlassParam("gamma", next.gamma);
   if (next.precision !== undefined) global.precision = clampLiquidGlassParam("precision", next.precision);
+  if (next.bgOpacity !== undefined) global.bgOpacity = clampLiquidGlassParam("bgOpacity", next.bgOpacity);
   refreshAllGlasses();
   // 文字玻璃（[data-text-glass]）只认像素 / em：折射面距离切到 % 时，这里把数字原样按像素传过去
   // （它的基准是笔画宽度，不是元素短边），厚度对笔画没有意义，不传。

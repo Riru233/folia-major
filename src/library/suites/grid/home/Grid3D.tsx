@@ -1032,6 +1032,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                 
                                             <div 
                                                 data-glass
+                                                data-glass-bg-global="false"
                                                 data-glass-len="0.95"
                                                 data-glass-strength="10"
                                                 data-glass-blur="0"

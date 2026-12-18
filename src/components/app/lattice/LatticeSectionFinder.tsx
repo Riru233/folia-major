@@ -144,7 +144,7 @@ const closeList = () => {
       <button
         ref={pillRef}
         type="button"
-        className="lattice-back lattice-sections-pill mx-[10px]"
+        className="lattice-back lattice-sections-pill mt-8 ml-2"
         data-glass
         data-glass-jelly
         data-glass-light
@@ -163,18 +163,13 @@ const closeList = () => {
         <div
           data-glass data-glass-jelly data-glass-light
           ref={listRef}
-          className={`lattice-sections-list${
+          className={`lattice-sections-list rounded-[30px] ${
             listPhase === "closing"
               ? " is-shrinking"
               : listPhase === "open"
                 ? " is-growing"
                 : ""
           }`}
-          style={{
-              backgroundColor: isDaylight
-                ? "rgba(255,255,255,0.4)"
-                : "rgba(0,0,0,0.4)",
-            }}
           role="menu"
           aria-label={t("home.latticeSections")}
           onKeyDown={closeOnEscape}

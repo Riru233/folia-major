@@ -399,6 +399,7 @@ export default function WindowControls({
   const pinControl = (
     <button
       data-glass
+      data-glass-bg-global="false"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -429,6 +430,7 @@ export default function WindowControls({
   const remoteControl = (
     <button
       data-glass
+      data-glass-bg-global="false"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -447,6 +449,7 @@ export default function WindowControls({
   const fullscreenControl = hideFullscreenButton ? null : (
     <button
       data-glass
+      data-glass-bg-global="false"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -478,6 +481,7 @@ export default function WindowControls({
   const minimizeControl = (
     <button
       data-glass
+      data-glass-bg-global="false"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -497,6 +501,7 @@ export default function WindowControls({
   const maximizeControl = isFullscreen ? null : (
     <button
       data-glass
+      data-glass-bg-global="false"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -561,6 +566,7 @@ export default function WindowControls({
   const closeControl = (
     <button
       data-glass
+      data-glass-bg-global="false"
       data-glass-strength="8"
       data-glass-blur="1"
       data-glass-bend="120"

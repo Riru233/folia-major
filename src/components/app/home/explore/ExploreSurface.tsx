@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { useGlass } from '@/shinoinject/useGlass';
-import { useThemeSettingsStore } from '../../../../stores/useThemeSettingsStore';
 import type { SongResult } from '../../../../types';
 import type { OmniCollection, OmniProviderId } from '../../../../types/onlineMusic';
 import { exploreScroll, useExploreFeedStore } from '../../../../stores/useExploreFeedStore';
@@ -50,7 +49,6 @@ interface ExploreSurfaceProps {
 
 export const ExploreSurface: React.FC<ExploreSurfaceProps> = ({ providerId, accountId, scope, onPlaySong, onOpenCollection }) => {
     const { t } = useTranslation();
-    const isDaylight = useThemeSettingsStore(state => state.isDaylight);
     // The refresh button is liquid glass: wire the page's own glass scan (idempotent, every commit).
     useGlass();
     const key = `${providerId}:${scope}`;
@@ -163,9 +161,10 @@ export const ExploreSurface: React.FC<ExploreSurfaceProps> = ({ providerId, acco
                     <div className="mx-auto flex w-full max-w-7xl justify-end px-4 md:px-8">
                         <button
                             type="button"
-                            data-glass-bend="5"
                             data-explore-refresh
                             data-glass
+                            data-glass-bg-global
+                            data-glass-bend="5"
                             data-glass-light
                             data-glass-jelly
                             disabled={feed.refreshing}
@@ -173,11 +172,6 @@ export const ExploreSurface: React.FC<ExploreSurfaceProps> = ({ providerId, acco
                             aria-label={refreshLabel}
                             onClick={readAgain}
                             className="pointer-events-auto relative flex h-10 w-10 items-center justify-center rounded-full"
-                            style={{
-                                backgroundColor: isDaylight
-                                    ? "rgba(215,215,215,0.42)"
-                                    : "rgba(40, 40, 40, 0.42)",
-                            }}
                         >
                             <RefreshCw size={16} className={feed.refreshing ? 'animate-spin' : ''} />
                             {feed.refreshFailed && <span data-explore-refresh-failed className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-amber-400" />}

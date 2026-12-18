@@ -551,6 +551,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                         {/* 摇杆自身的流体玻璃：参数与页头那颗一字不差。 */}
                         <div
                             data-glass
+                            data-glass-bg-global="false"
                             data-glass-len="0.95"
                             data-glass-strength="2.5"
                             data-glass-blur="0"

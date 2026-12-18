@@ -4555,6 +4555,8 @@ export default {
     "liquidGlassBlurDesc": "Nilai blur elemen transparan.",
     "liquidGlassSat": "Saturasi",
     "liquidGlassSatDesc": "Saturasi latar yang terlihat lewat kaca.",
+    "liquidGlassBgOpacity": "Opasitas Warna Latar",
+    "liquidGlassBgOpacityDesc": "Opasitas latar kaca: putih saat mode terang, hitam saat mode gelap. Nilai lebih besar membuat warna latar lebih kuat.",
     "liquidGlassLight": "Efek Cahaya",
     "liquidGlassLightDesc": "Cahaya yang mengikuti kursor di atas kaca, makin terang saat ditekan.",
     "liquidGlassJelly": "Efek Jeli",

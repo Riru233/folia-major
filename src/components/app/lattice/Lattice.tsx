@@ -265,7 +265,7 @@ export default function Lattice({
                 // are handled on .lattice-field, and reach it only while the focus is inside it. From
                 // the keyboard the button is reached and pressed as any other, and holds the focus
                 // then: so `aria-disabled` and not `disabled` (a disabled button cannot hold the focus).
-                <button type="button" className="lattice-back lattice-refresh mx-[5px]" aria-disabled={!explore.canRefresh}
+                <button type="button" className="lattice-back lattice-refresh mt-8" aria-disabled={!explore.canRefresh}
                     data-glass data-glass-light data-glass-jelly
                     onMouseDown={event => event.preventDefault()}
                     onClick={() => { if (explore.canRefresh) explore.refresh(); }}

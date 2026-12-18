@@ -133,6 +133,21 @@ export function buildVisualSettingsConfig(): Record<string, unknown> {
     // How the scratchpad's side tab looks while the pointer is away: a look of the library chrome, no user
     // exception, so it travels with a shared look. The OBS overlay draws no scratchpad and ignores it.
     scratchpadHandleStyle: useScratchpadSettingsStore.getState().handleStyle,
+    // 流体玻璃的材质参数：codec 与导入路径早就认这一组，缺的是导出这一侧。
+    // 背景色浓度也在里面，换机 / 分享外观时跟着一起走。
+    liquidGlass: {
+      strength: storeLiquidGlass.strength,
+      blur: storeLiquidGlass.blur,
+      sat: storeLiquidGlass.sat,
+      bend: storeLiquidGlass.bend,
+      bendUnit: storeLiquidGlass.bendUnit,
+      thickness: storeLiquidGlass.thickness,
+      gamma: storeLiquidGlass.gamma,
+      precision: storeLiquidGlass.precision,
+      bgOpacity: storeLiquidGlass.bgOpacity,
+      light: storeLiquidGlass.light,
+      jelly: storeLiquidGlass.jelly,
+    },
   };
 }
 

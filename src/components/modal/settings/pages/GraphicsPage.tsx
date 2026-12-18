@@ -168,6 +168,7 @@ const O = {
   glassSat: option(GLASS, "liquidGlassSat", "options.liquidGlassSat", {
     available: () => GLASS_DISTORTION,
   }),
+  glassBgOpacity: option(GLASS, "liquidGlassBgOpacity", "options.liquidGlassBgOpacity"),
   glassLight: option(GLASS, "liquidGlassLight", "options.liquidGlassLight"),
   glassJelly: option(GLASS, "liquidGlassJelly", "options.liquidGlassJelly"),
 };
@@ -283,6 +284,7 @@ const GraphicsPage: React.FC = () => {
             thickness: state.thickness,
             gamma: state.gamma,
             precision: state.precision,
+            bgOpacity: state.bgOpacity,
             light: state.light,
             jelly: state.jelly,
             setStrength: state.handleSetLiquidGlassStrength,
@@ -293,6 +295,7 @@ const GraphicsPage: React.FC = () => {
             setThickness: state.handleSetLiquidGlassThickness,
             setGamma: state.handleSetLiquidGlassGamma,
             setPrecision: state.handleSetLiquidGlassPrecision,
+            setBgOpacity: state.handleSetLiquidGlassBgOpacity,
             setLight: state.handleSetLiquidGlassLight,
             setJelly: state.handleSetLiquidGlassJelly,
             setParams: state.handleSetLiquidGlassParams,
@@ -589,6 +592,20 @@ const GraphicsPage: React.FC = () => {
               />
             </Row>
           )}
+          <Row
+            option={O.glassBgOpacity}
+            disabled={GLASS_GPU_BLOCKED}
+            hint={t("options.liquidGlassBgOpacityDesc")}
+          >
+            <Slider
+              value={glass.bgOpacity}
+              min={LIQUID_GLASS_PARAM_BOUNDS.bgOpacity.min}
+              max={LIQUID_GLASS_PARAM_BOUNDS.bgOpacity.max}
+              step={0.05}
+              onChange={glass.setBgOpacity}
+              format={(value) => `${Math.round(value * 100)}%`}
+            />
+          </Row>
           <Row
             option={O.glassLight}
             disabled={GLASS_GPU_BLOCKED}

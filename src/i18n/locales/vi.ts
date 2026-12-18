@@ -4527,6 +4527,8 @@ export default {
     "gpuPreferenceRestartNotice": "Có hiệu lực sau khi Folia khởi động lại",
     "gpuPreferenceCommandLineNotice": "Lần khởi chạy này đã truyền tham số GPU qua dòng lệnh, tham số này được ưu tiên",
     "gpuPreferenceActive": "Đang dùng",
+    "liquidGlassBgOpacity": "Độ đậm màu nền",
+    "liquidGlassBgOpacityDesc": "Độ trong suốt của nền kính: trắng ở chế độ sáng, đen ở chế độ tối. Giá trị càng cao màu nền càng đậm.",
     "visualizerFrameRateValue": "Giới hạn",
     "lyricRenderScale": "Độ phân giải khung lời bài hát",
     "importFieldLyricRenderQuality": "Độ phân giải và khử răng cưa khung lời bài hát",

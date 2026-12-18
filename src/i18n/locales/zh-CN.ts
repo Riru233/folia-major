@@ -4555,6 +4555,8 @@ export default {
     "liquidGlassBlurDesc": "透明元素模糊值。",
     "liquidGlassSat": "饱和度",
     "liquidGlassSatDesc": "透过玻璃看到的背景饱和度。",
+    "liquidGlassBgOpacity": "背景颜色浓度",
+    "liquidGlassBgOpacityDesc": "玻璃背景的透明度：浅色模式用白色、深色模式用黑色，数值越大背景越浓。",
     "liquidGlassLight": "光效",
     "liquidGlassLightDesc": "指针悬停在玻璃上时跟随的高光，按下时更亮。",
     "liquidGlassJelly": "果冻效果",
