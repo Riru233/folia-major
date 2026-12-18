@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { motion, useMotionValue, animate, AnimatePresence, useDragControls, useIsPresent } from 'framer-motion';
 import { ChevronLeft, Crosshair, Disc, Download, ImagePlus, Play, Plus, Shuffle, Loader2, Heart, ListOrdered, ListPlus, NotebookPen, Pencil, RefreshCw, Trash2, Star, Tags } from 'lucide-react';
 import GridPanelToggleButton from '../shared/GridPanelToggleButton';
-import { gridGlassCircleStyle } from '../shared/gridGlassChrome';
 import { useGlass } from '@/shinoinject/useGlass';
 import { useTranslation } from 'react-i18next';
 import { SongResult, type LocalSong, type StatusMessage, Theme, type UnifiedSong } from '../../../../types';
@@ -1682,7 +1681,6 @@ export const GridView: React.FC<GridViewProps> = ({
                     data-glass-light
                     data-glass-bend="5"
                     className="w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-lg hover:scale-105 active:scale-95"
-                    style={gridGlassCircleStyle(isDaylight)}
                 >
                     <ChevronLeft size={20} />
                 </button>

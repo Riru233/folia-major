@@ -175,7 +175,7 @@ export const LocalGrid3DView: React.FC<LocalGrid3DViewProps> = ({
                     }}
                     onClick={() => void homeActions.importFolder()}
                     disabled={importBusy}
-                    className={`px-6 py-3 rounded-full transition-colors text-sm flex items-center gap-2 disabled:bg-gray disabled:cursor-not-allowed ${isDaylight ? 'bg-[#fff4] hover:bg-[#fff8]' : 'bg-[#0004] hover:bg-[#0008]'}`}
+                    className={`px-6 py-3 rounded-full transition-colors text-sm flex items-center gap-2 disabled:bg-gray disabled:cursor-not-allowed`}
                 >
                     {importBusy ? <Loader2 size={16} className="animate-spin" /> : <FolderOpen size={16} />}
                     {scanning ? t('options.scanning') : actionState.importingFolder ? t('localMusic.importing') : t('localMusic.importFolder')}

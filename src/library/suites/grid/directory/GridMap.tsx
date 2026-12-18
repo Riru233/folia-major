@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState, useDeferredVa
 import { motion, useMotionValue, animate, AnimatePresence, useDragControls } from 'framer-motion';
 import { Check, ChevronLeft, Disc, Eye, EyeOff, ListFilter, X } from 'lucide-react';
 import GridPanelToggleButton from '../shared/GridPanelToggleButton';
-import { gridGlassCircleStyle } from '../shared/gridGlassChrome';
 import { useTranslation } from 'react-i18next';
 import { Theme } from '../../../../types';
 import { useFoliaHexViewport } from '../shared/useFoliaHexViewport';
@@ -1032,7 +1031,7 @@ export const GridMap: React.FC<GridMapProps> = ({
                     data-glass-bend="5"
                     onClick={onBack}
                     className={`relative ${lowerBackButton ? 'top-7' : ''} w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-lg hover:scale-105 active:scale-95`}
-                    style={{ ...gridGlassCircleStyle(isDaylight), color: 'var(--text-primary)' }}
+                    style={{ color: 'var(--text-primary)' }}
                 >
                     <ChevronLeft size={20} />
                 </button>
