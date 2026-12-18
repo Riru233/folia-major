@@ -511,7 +511,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         ?? (headerPillTabs.length > 0 ? headerPillTabs[0].id : '');
 
     // 折射强度 / 折射面距离 / 玻璃厚度任一为 0 时玻璃退化成只有模糊 / 透明 / 饱和度，
-    // 这时摇杆的按压缩放关掉、拖动时摇杆直接消失（只剩页签高亮跟手）。
+    // 这时拖动时摇杆直接消失（只留页签高亮跟手），但导航栏整体照样放大 1.1x。
     const glassEffective = useGlass();
 
     // 白色摇杆：脱离 button 的独立元素，可拖动、拖动时宽高各放大 10px、按所在页签激活；点击页签时自动吸附。
@@ -535,7 +535,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
             activeKey: headerPillActiveKey,
             onActivate: key => headerPillTabs.find(tab => tab.id === key)?.onClick(),
             onTapActive: focusActiveSlider,
-            scaleEnabled: glassEffective,
         });
 
     // 摇杆里的霜面层（渐进模糊 + 色散）在按住拖动时淡出、松手淡回：
