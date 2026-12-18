@@ -309,11 +309,14 @@ if (process.platform === 'win32' || process.platform === 'darwin') {
   appendChromiumFeature('ReleaseVideoSourceProviderIfNotInUse');
 }
 
-// macOS: GPU 加速优化，解决 Intel Mac + AMD 独显在 Retina 屏幕下的渲染卡顿
-if (process.platform === 'darwin' && process.arch === 'x64') {
-  app.commandLine.appendSwitch('ignore-gpu-blocklist');
-  app.commandLine.appendSwitch('use-angle', 'gl');
-  app.commandLine.appendSwitch('enable-gpu-rasterization');
+// Intel Mac GPU 优化：ANGLE-on-Metal 的渲染卡顿只出现在 Sonoma / Sequoia，macOS 26 起改回默认后端。
+const { macIntelGpuFlags } = require('./macIntelGpuFlags.cjs');
+for (const [name, value] of macIntelGpuFlags({
+  platform: process.platform,
+  arch: process.arch,
+  systemVersion: process.platform === 'darwin' ? process.getSystemVersion() : null,
+})) {
+  app.commandLine.appendSwitch(name, value);
 }
 
 const store = new Store({ projectName: 'Folia' });
