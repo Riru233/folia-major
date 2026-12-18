@@ -16,6 +16,7 @@ import {
     Theater,
 } from 'lucide-react';
 import { useGlass } from '@/shinoinject/useGlass';
+import { LIQUID_GLASS_DISABLED } from '@/shinoinject/liquidglass';
 import { isChromiumRenderer } from '../../../../utils/platform';
 import type { LibraryHomeTabKey } from '../../../core/home/homeModel.contract';
 import type { LibraryHomeExtraTab } from '../../../core/suite/suite.contract';
@@ -221,7 +222,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     const { t } = useTranslation();
     // 页头那份 useGlass 只扫它自己 commit 的那一帧；这里自己再扫一次，首帧就挂上玻璃。
     // 折射强度 / 折射面距离 / 玻璃厚度任一为 0 时玻璃退化成只有模糊 / 透明 / 饱和度，
-    // 这时拖动时摇杆直接消失（只留页签高亮跟手），但导航栏整体照样放大 1.1x。
+    // 拖动时摇杆直接消失（只留页签高亮跟手），但导航栏整体照样放大 1.1x；只有安全模式不放大。
     const glassEffective = useGlass();
 
     // 停靠样式下窗口底边被那条播放栏占掉 94px：设置按钮得整条让上去，否则会被压在栏下面。
@@ -316,6 +317,8 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
             ?? (ONLINE_TAB_KEYS.has(activeTab) ? ONLINE_NAV_KEY : VIDEO_TAB_KEYS.has(activeTab) ? VIDEO_NAV_KEY : activeTab)),
         onActivate: activateNavItem,
         axis: 'y',
+        // 只有安全模式（彻底关玻璃）不放大；折射参数调成 0 时导航栏照样放大 1.1x。
+        scaleEnabled: !LIQUID_GLASS_DISABLED,
     });
 
     // 摇杆的显隐：按下立刻出现，松手不是「啪」地消失，而是原地缩小、淡掉，收完才卸载那一块
