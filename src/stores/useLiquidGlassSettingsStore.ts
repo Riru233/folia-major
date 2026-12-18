@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import {
+    LIQUID_GLASS_DISABLED_KEY,
     LIQUID_GLASS_DEFAULTS,
     LIQUID_GLASS_EFFECT_KEYS,
     LIQUID_GLASS_STORAGE_KEYS,
     applyLiquidGlassParams,
     clampLiquidGlassParam,
     clampLiquidGlassUnit,
+    readLiquidGlassDisabled,
     readStoredLiquidGlassEffects,
     readStoredLiquidGlassParams,
     setLiquidGlassJellyEnabled,
@@ -19,7 +21,8 @@ import {
 // 流体玻璃的八个全局数值参数（折射强度 strength、模糊 blur、饱和度 sat、折射面距离 bend（带单位）、
 // 玻璃厚度 thickness（折射面距离的倍数）、衰减指数 gamma、位移图精度 precision、背景颜色浓度 bgOpacity，
 // 见 src/shinoinject/liquidglass.ts）
-// 与两个效果开关（光效 light、果冻 jelly）。默认值与读回都定义在 liquidglass.ts（它的 global 是运行时实际生效的那份），
+// 与两个效果开关（光效 light、果冻 jelly）和一个总开关（glassDisabled，排查性能用，重启生效）。
+// 默认值与读回都定义在 liquidglass.ts（它的 global 是运行时实际生效的那份），
 // 这里只负责持久化、钳制后的 state 和 setter；setter 同步调 liquidglass 的入口让在场的玻璃 / 效果立刻重画或收摊。
 
 const persistParam = (key: string, value: number) => {
@@ -40,9 +43,9 @@ const persistFlag = (key: string, value: boolean) => {
     }
 };
 
-type LiquidGlassSettingsPatch = Partial<LiquidGlassParams & LiquidGlassEffects>;
+type LiquidGlassSettingsPatch = Partial<LiquidGlassParams & LiquidGlassEffects & { glassDisabled: boolean }>;
 
-export type LiquidGlassSettingsState = LiquidGlassParams & LiquidGlassEffects & {
+export type LiquidGlassSettingsState = LiquidGlassParams & LiquidGlassEffects & { glassDisabled: boolean } & {
     handleSetLiquidGlassStrength: (value: number) => void;
     handleSetLiquidGlassBlur: (value: number) => void;
     handleSetLiquidGlassSat: (value: number) => void;
@@ -56,6 +59,8 @@ export type LiquidGlassSettingsState = LiquidGlassParams & LiquidGlassEffects & 
     handleSetLiquidGlassPrecision: (value: number) => void;
     /** 背景颜色浓度：0.2~0.8，RGB 由日夜模式决定，这里只存透明度。 */
     handleSetLiquidGlassBgOpacity: (value: number) => void;
+    /** 完全关闭玻璃效果（排查性能问题）：重启应用后生效。 */
+    handleSetGlassDisabled: (disabled: boolean) => void;
     handleSetLiquidGlassLight: (enabled: boolean) => void;
     handleSetLiquidGlassJelly: (enabled: boolean) => void;
     /** 整组写入：导入外观配置或套用预设时一次应用，落库与刷新各走一次（未给的字段保持现值）。 */
@@ -99,7 +104,8 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
         };
         const light = patch.light !== undefined ? patch.light : get().light;
         const jelly = patch.jelly !== undefined ? patch.jelly : get().jelly;
-        set({ ...next, light, jelly });
+        const glassDisabled = patch.glassDisabled !== undefined ? patch.glassDisabled : get().glassDisabled;
+        set({ ...next, light, jelly, glassDisabled });
         persistParam(LIQUID_GLASS_STORAGE_KEYS.strength, next.strength);
         persistParam(LIQUID_GLASS_STORAGE_KEYS.blur, next.blur);
         persistParam(LIQUID_GLASS_STORAGE_KEYS.sat, next.sat);
@@ -111,6 +117,7 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
         persistParam(LIQUID_GLASS_STORAGE_KEYS.bgOpacity, next.bgOpacity);
         persistFlag(LIQUID_GLASS_EFFECT_KEYS.light, light);
         persistFlag(LIQUID_GLASS_EFFECT_KEYS.jelly, jelly);
+        persistFlag(LIQUID_GLASS_DISABLED_KEY, glassDisabled);
         applyLiquidGlassParams(next);
         setLiquidGlassLightEnabled(light);
         setLiquidGlassJellyEnabled(jelly);
@@ -119,6 +126,7 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
     return {
         ...readStoredLiquidGlassParams(),
         ...readStoredLiquidGlassEffects(),
+        glassDisabled: readLiquidGlassDisabled(),
         handleSetLiquidGlassStrength: (value) => commit({ strength: value }),
         handleSetLiquidGlassBlur: (value) => commit({ blur: value }),
         handleSetLiquidGlassSat: (value) => commit({ sat: value }),
@@ -128,9 +136,10 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
         handleSetLiquidGlassGamma: (value) => commit({ gamma: value }),
         handleSetLiquidGlassPrecision: (value) => commit({ precision: value }),
         handleSetLiquidGlassBgOpacity: (value) => commit({ bgOpacity: value }),
+        handleSetGlassDisabled: (disabled) => commit({ glassDisabled: disabled }),
         handleSetLiquidGlassLight: (enabled) => commit({ light: enabled }),
         handleSetLiquidGlassJelly: (enabled) => commit({ jelly: enabled }),
         handleSetLiquidGlassParams: (patch) => commit(patch),
-        resetLiquidGlassParams: () => commit({ ...LIQUID_GLASS_DEFAULTS, light: true, jelly: true }),
+        resetLiquidGlassParams: () => commit({ ...LIQUID_GLASS_DEFAULTS, light: true, jelly: true, glassDisabled: false }),
     };
 });

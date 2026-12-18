@@ -163,7 +163,7 @@ export const usePlayerChrome = (props: PlayerChromeProps | undefined, enabled = 
                 event.stopPropagation();
                 onBack();
             }}
-            className={`absolute ${lowerBackButton ? 'top-12' : 'top-10'} left-6 z-30 h-10 w-10 rounded-full flex items-center justify-center transition-colors backdrop-blur-md bg-black/20 hover:bg-white/10 text-white/60 pointer-events-auto`}
+            className={`absolute ${lowerBackButton ? 'top-12' : 'top-10'} left-6 z-30 h-10 w-10 rounded-full flex items-center justify-center transition-colors pointer-events-auto`}
         >
             <ChevronLeft size={20} />
         </motion.button>

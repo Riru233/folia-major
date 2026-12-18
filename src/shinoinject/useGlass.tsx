@@ -1,6 +1,7 @@
 import { useLayoutEffect } from "react";
-import { installGlassJelly, installGlassLight, installGlassPress, makeGlass } from './liquidglass.ts';
+import { LIQUID_GLASS_DISABLED, installGlassJelly, installGlassLight, installGlassPress, makeGlass } from './liquidglass.ts';
 import { makeTextGlass } from './liquidglasstext.ts';
+import { useLiquidGlassSettingsStore } from '@/stores/useLiquidGlassSettingsStore';
 
 // src/mods/useGlass.tsx
 // React 侧的挂玻璃入口。渲染体里的 querySelectorAll 跑在本次 commit 之前，条件渲染的面板
@@ -12,12 +13,18 @@ import { makeTextGlass } from './liquidglasstext.ts';
 // installGlassPress 同理：带 data-glass 的元素按下统一缩到 0.8、松手回弹，只装一次 window 级监听。
 export const useGlass = (selector = "[data-glass]") => {
   useLayoutEffect(() => {
+    if (LIQUID_GLASS_DISABLED) return;
     document.querySelectorAll<HTMLElement>(selector).forEach(makeGlass);
     document.querySelectorAll<HTMLElement>("[data-text-glass]").forEach(makeTextGlass);
     installGlassJelly();
     installGlassLight();
     installGlassPress();
   });
+  // 返回液态玻璃是否真的在起折射作用：折射强度 / 折射面距离 / 玻璃厚度任一为 0 时为 false。
+  // 调用方据此把依附折射的效果一起收起（摇杆拖动时直接消失、不放大），玻璃本身退化成只有模糊 / 透明 / 饱和度。
+  // 订阅 store 里那三个参数而不是读模块全局：滑杆调到 0 / 调回非 0 时调用方能立刻跟着切。
+  return useLiquidGlassSettingsStore(state =>
+    !LIQUID_GLASS_DISABLED && state.strength > 0 && state.bend > 0 && state.thickness > 0);
 };
 
 // 玻璃滤镜的注入容器：全应用只挂一份（App 根部），id 固定 filter-defs。

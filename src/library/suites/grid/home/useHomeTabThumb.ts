@@ -42,6 +42,8 @@ interface UseHomeTabThumbOptions<K extends string> {
     onActivate: (key: K) => void;
     /** Invoked when the track is tapped without dragging. */
     onTapActive?: () => void;
+    /** 液态玻璃没生效（折射参数为 0）时关掉按压缩放，摇杆拖动时直接消失、只留页签高亮跟手。 */
+    scaleEnabled?: boolean;
 }
 
 // One spring drives every glide. Because it is a persistent spring (not a one-shot animation),
@@ -78,6 +80,7 @@ export const useHomeTabThumb = <K extends string>({
     activeKey,
     onActivate,
     onTapActive,
+    scaleEnabled = true,
 }: UseHomeTabThumbOptions<K>) => {
     // Persistent springs: continuous motion stays in MotionValues, and because these follow-values
     // retarget in place, every non-drag reposition is interruptible and keeps its velocity. `jump`
@@ -100,9 +103,19 @@ export const useHomeTabThumb = <K extends string>({
     // 每一帧换算都跟着变，不会出现「动画还没到位、换算已经按 1.1 算」的错位。
     const containerScale = useSpring(1, CONTAINER_SCALE_SPRING);
     const setContainerScale = useCallback((target: number) => {
+        // 液态玻璃没生效时整条缩放关掉：锚点、弹簧都停在 1，指针换算的那一维也跟着是 1，
+        // 不会出现「视觉没放大、坐标却按 1.1 算」的错位。
+        if (!scaleEnabled) {
+            containerScale.jump(1);
+            return;
+        }
         if (prefersReducedMotion()) containerScale.jump(target);
         else containerScale.set(target);
-    }, [containerScale]);
+    }, [containerScale, scaleEnabled]);
+    // 折射参数在运行期被调成 0 时，正在放大的容器也要立刻收回 1，连同坐标换算那一维一起归位。
+    useEffect(() => {
+        if (!scaleEnabled) containerScale.jump(1);
+    }, [containerScale, scaleEnabled]);
     // 速度算出来的目标形变（0 → 1）先写进 stretchTarget，再由 stretch 这个弹簧追上去：
     // 拖动时形变因此有迟滞和轻微过冲，像被手指拖着甩的对象，而不是硬贴着速度缩放。
     const stretchTarget = useMotionValue(0);

@@ -60,10 +60,9 @@ const DevLibraryRendererSwitch: React.FC<{ sessionKey: string; placement?: keyof
             data-placement={placement}
             className={`fixed h-[32px] w-max whitespace-nowrap left-[80px] ${isCompact ? 'bottom-[48px]' : PLACEMENT_CLASS[placement]} z-[120] rounded-full border-current/30 px-2 py-1 text-[11px] leading-[22px]`}
                     style={{
-                        backgroundColor: "rgba(40, 40, 40, 0.42)",
                         borderTop:  "1px solid #fff5",
                         borderBottom: "1px solid #fff5",
-                        color: '#fffa',
+                        color: 'var(--text-primary)',
                         // 内联值盖掉上面那套 bottom-* 位置类：停靠样式下统一贴着停靠栏的上沿。
                         ...(isDockedPlayerBar ? { bottom: dockedClearance } : null),
                     }}

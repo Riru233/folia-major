@@ -4533,6 +4533,8 @@ export default {
     "visualizerFrameRateValue": "Batas",
     "liquidGlassSection": "Kaca cair",
     "liquidGlassSectionDesc": "Sesuaikan material komponen antarmuka Folia.",
+    "liquidGlassDisabled": "Mode Aman",
+    "liquidGlassDisabledDesc": "Untuk mengatasi masalah. Tekan Ctrl+R untuk memuat ulang setelah mengaktifkan.",
     "liquidGlassPreset": "Preset",
     "liquidGlassPresetDesc": "Tampilan siap pakai yang menyetel kekuatan, blur, dan jarak lengkung tepi sekaligus.",
     "liquidGlassPresetFrosted": "Kaca buram",

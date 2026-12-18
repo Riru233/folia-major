@@ -4534,6 +4534,8 @@ export default {
     "visualizerFrameRateValue": "Limit",
     "liquidGlassSection": "Liquid Glass",
     "liquidGlassSectionDesc": "Adjust the material of Folia's interface components.",
+    "liquidGlassDisabled": "Safe Mode",
+    "liquidGlassDisabledDesc": "For troubleshooting. Press Ctrl+R to reload after enabling.",
     "liquidGlassPreset": "Presets",
     "liquidGlassPresetDesc": "Quick looks that set strength, blur and edge bend distance together.",
     "liquidGlassPresetFrosted": "Frosted glass",

@@ -90,6 +90,7 @@ const GLASS_GPU_BLOCKED = LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE;
 
 const O = {
     perfCheck: option(PERFORMANCE, 'perfCheck', 'options.perfCheck', { electronOnly: true }),
+  glassDisabled: option(GLASS, "liquidGlassDisabled", "options.liquidGlassDisabled"),
   glassPreset: option(GLASS, "liquidGlassPreset", "options.liquidGlassPreset"),
   staticMode: option(
     PERFORMANCE,
@@ -276,6 +277,7 @@ const GraphicsPage: React.FC = () => {
     })));
     const glass = useLiquidGlassSettingsStore(
         useShallow((state) => ({
+            glassDisabled: state.glassDisabled,
             strength: state.strength,
             blur: state.blur,
             sat: state.sat,
@@ -288,6 +290,7 @@ const GraphicsPage: React.FC = () => {
             light: state.light,
             jelly: state.jelly,
             setStrength: state.handleSetLiquidGlassStrength,
+            setGlassDisabled: state.handleSetGlassDisabled,
             setBlur: state.handleSetLiquidGlassBlur,
             setSat: state.handleSetLiquidGlassSat,
             setBend: state.handleSetLiquidGlassBend,
@@ -459,6 +462,12 @@ const GraphicsPage: React.FC = () => {
           {GLASS_GPU_BLOCKED && (
             <Row sub notice={t("options.liquidGlassGpuBlockedNotice")} />
           )}
+          <Row
+            option={O.glassDisabled}
+            hint={t("options.liquidGlassDisabledDesc")}
+          >
+            <Toggle checked={glass.glassDisabled} onChange={glass.setGlassDisabled} />
+          </Row>
           <Row
             option={O.glassPreset}
             disabled={GLASS_GPU_BLOCKED}

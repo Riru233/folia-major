@@ -4527,6 +4527,8 @@ export default {
     "gpuPreferenceRestartNotice": "Có hiệu lực sau khi Folia khởi động lại",
     "gpuPreferenceCommandLineNotice": "Lần khởi chạy này đã truyền tham số GPU qua dòng lệnh, tham số này được ưu tiên",
     "gpuPreferenceActive": "Đang dùng",
+    "liquidGlassDisabled": "Chế độ an toàn",
+    "liquidGlassDisabledDesc": "Dùng để khắc phục sự cố. Nhấn Ctrl+R để tải lại sau khi bật.",
     "liquidGlassBgOpacity": "Độ đậm màu nền",
     "liquidGlassBgOpacityDesc": "Độ trong suốt của nền kính: trắng ở chế độ sáng, đen ở chế độ tối. Giá trị càng cao màu nền càng đậm.",
     "visualizerFrameRateValue": "Giới hạn",

@@ -4533,6 +4533,8 @@ export default {
     "visualizerFrameRateValue": "限制档位",
     "liquidGlassSection": "液态玻璃",
     "liquidGlassSectionDesc": "调整Folia界面组件的材质。",
+    "liquidGlassDisabled": "安全模式",
+    "liquidGlassDisabledDesc": "排查问题时使用，打开后按 ctrl + R 刷新生效",
     "liquidGlassPreset": "预设",
     "liquidGlassPresetDesc": "一键套用一组强度、模糊与边缘弯曲距离的常见观感。",
     "liquidGlassPresetFrosted": "毛玻璃",

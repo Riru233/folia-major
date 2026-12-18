@@ -88,6 +88,18 @@ export const LIQUID_GLASS_DEFAULTS: LiquidGlassParams = { ...global };
 // 显卡偏好本身启动时生效（改动等下次启动），这里同样只在启动时读一次，两边时机一致。
 export const LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE =
     typeof window !== "undefined" && localStorage.getItem("gpu_preference") === "low-power";
+// 完全关闭玻璃（排查性能问题用）：和 GPU 偏好一样只在启动时读一次。
+// 关闭时 useGlass 不扫元素、不挂监听、返回 false，makeGlass 也直接返回 null。
+// 运行期切换要拆掉已挂的滤镜和监听，排查时重启一次应用即可，不做热切换。
+export const LIQUID_GLASS_DISABLED_KEY = "liquidglass_disabled";
+export const readLiquidGlassDisabled = () =>
+    typeof window !== "undefined" && localStorage.getItem(LIQUID_GLASS_DISABLED_KEY) === "1";
+export const LIQUID_GLASS_DISABLED = readLiquidGlassDisabled();
+// 折射相关参数任一为 0，位移图就是恒等变换：画面上只剩模糊 / 透明 / 饱和度，看不到折射。
+// 此时整条折射链路关掉——不建 SVG 滤镜、不逐像素成图，只留那三种基础观感（省 GPU）。
+// useGlass 把这个判断返回给调用方，摇杆按压缩放之类依附折射的效果也跟着一起收起。
+export const isLiquidGlassEffective = () =>
+    global.strength > 0 && global.bend > 0 && global.thickness > 0;
 // localStorage 键：面板读写同一组键；本模块启动时自行读回，
 // 保证设置面板还没被打开（store 尚未被 import）时玻璃也用的是用户调过的参数。
 export const LIQUID_GLASS_STORAGE_KEYS = {
@@ -478,6 +490,7 @@ export const makeGlass = (el: HTMLElement) => {
   }
   // 省电 GPU 上不用流体玻璃：不登记、不挂滤镜也不写 backdrop-filter，元素保持原样。
   if (LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE) return null;
+  if (LIQUID_GLASS_DISABLED) return null;
   const id = "lg-" + uid++;
   // 只有画得了位移图的平台才建位移滤镜；其它平台连 <filter> 都不落文档，url(#lg-N) 自然无从解析。
   let filter: SVGFilterElement | null = null;
@@ -535,6 +548,8 @@ export const makeGlass = (el: HTMLElement) => {
     rebuildTimer: 0,
     // 在元素当前尺寸上逐像素重建成图（贵的那步，O(w·h) + PNG 编码），成功后刷新指纹与时刻。
     rebuild() {
+      // 折射链路被关掉时不再成图：可能还有参数归零前排下的定时器，到点也要直接跳过。
+      if (!isLiquidGlassEffective()) return;
       const w = Math.round(el.offsetWidth),
         h = Math.round(el.offsetHeight);
       if (!w || !h) return;
@@ -662,17 +677,19 @@ export const makeGlass = (el: HTMLElement) => {
       // 放大镜（data-glass-len）自己也走这张位移图，所以它开着时同样要挂 url(#id)。
       const effLens = this.lenOverride ?? 1;
       const parts: string[] = [];
-      // 滤镜里放着渐变边框，所以只要位移滤镜存在就要挂 url（折射关着时它是零位移的恒等变换）；
-      // 挂了 saturate 才不会在关闭折射时把饱和度也一起丢掉。
-      if (curFilter) parts.push(`saturate(${sat}%)`);
+      // 折射强度 / 折射面距离 / 玻璃厚度任一为 0 就把整条折射链路关掉：不挂位移滤镜、不逐像素成图，
+      // 画面上只留模糊 / 饱和 / 元素自己的透明底色。参数调回非 0 时同一条 update 路径自动把 url 挂回来。
+      // 滤镜里放着渐变边框，所以折射开着时只要位移滤镜存在就挂 url；saturate 在关闭折射时也要留着。
+      const effective = isLiquidGlassEffective();
+      if (curFilter || !effective) parts.push(`saturate(${sat}%)`);
       if (blur > 0) parts.push(`blur(${blur}px)`);
-      if (curFilter) parts.push(`url(#${id})`);
+      if (curFilter && effective) parts.push(`url(#${id})`);
       const backdrop = parts.length ? parts.join(" ") : "none";
       el.style.backdropFilter = backdrop;
       // lib.dom 没有 webkitBackdropFilter，用 setProperty 写 -webkit 别名，保持原来的双写行为。
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
       applyGlassBackground(el);
-      if (!curFilter || !curFeImage || !curFeDisp || !curEdge) return;
+      if (!effective || !curFilter || !curFeImage || !curFeDisp || !curEdge) return;
       const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}|${global.precision}`;
       if (key === this.builtKey) return; // 尺寸与建图参数都没变，无事可做
       // 折射关着也要走一次 rebuild：边框图在里面生成。贵的那步（逐像素成图 + PNG 编码）

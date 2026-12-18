@@ -496,6 +496,7 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     // 开发者与诊断
     'console_log_capture': local('a diagnostics switch of this install'),
     'console_log_filters': local('a diagnostics filter of this install'),
+    'liquidglass_disabled': local('a diagnostics switch of this install; read at startup, never shared as an appearance'),
     'debug_window_pos_*': local('where a debug window was left on this screen'),
     'folia.dev.beatFxDebug': local('a developer switch'),
     // 引导、提示与一次性确认

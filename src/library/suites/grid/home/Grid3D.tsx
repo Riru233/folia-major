@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search, Loader2, Cable, X, Clapperboard, Compass, Disc3, FolderOpen, Hash, Heart, LayoutGrid, ListMusic, Mic2, Sparkles } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -510,6 +510,10 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
     const headerPillActiveKey = headerPillTabs.find(tab => tab.active)?.id
         ?? (headerPillTabs.length > 0 ? headerPillTabs[0].id : '');
 
+    // 折射强度 / 折射面距离 / 玻璃厚度任一为 0 时玻璃退化成只有模糊 / 透明 / 饱和度，
+    // 这时摇杆的按压缩放关掉、拖动时摇杆直接消失（只剩页签高亮跟手）。
+    const glassEffective = useGlass();
+
     // 白色摇杆：脱离 button 的独立元素，可拖动、拖动时宽高各放大 10px、按所在页签激活；点击页签时自动吸附。
     const pillTrackRef = useRef<HTMLDivElement>(null);
     const {
@@ -531,6 +535,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
             activeKey: headerPillActiveKey,
             onActivate: key => headerPillTabs.find(tab => tab.id === key)?.onClick(),
             onTapActive: focusActiveSlider,
+            scaleEnabled: glassEffective,
         });
 
     // 摇杆里的霜面层（渐进模糊 + 色散）在按住拖动时淡出、松手淡回：
@@ -795,8 +800,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
         );
     };
 
-    useGlass();
-
     // 当前页签的 GridMap 显示着（含退场动画）时页头淡出；关闭时这个标记立刻翻转，页头与地图退场交叉淡入。
     // 三个首页列表的 GridMap 都经网格自己的可见性 store 记下显示的是哪个目录，不用逐个 surface 往上传。
     // 比对 directoryKey 而不是只看「有地图」：地图还开着时按 Tab 换页签，旧页的地图随层藏起来，
@@ -1026,8 +1029,12 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                             }}
                                             // 摇杆的 opacity 交给 framer-motion，不写 CSS transition，
                                             // 免得覆盖上面底色与阴影的补间；元素自己的 opacity 不影响 backdrop-filter。
-                                            animate={{ opacity: isGridMapOpen ? 0 : 1 }}
-                                            transition={{ opacity: { duration: 0.3, ease: 'easeInOut' } }}
+                                            // 没有液态玻璃时拖动直接把摇杆隐藏，只留页签高亮跟手。
+                                            animate={{ opacity: isGridMapOpen || (thumbDragging && !glassEffective) ? 0 : 1 }}
+                                            transition={{ opacity: {
+                                                duration: thumbDragging && !glassEffective ? 0 : 0.3,
+                                                ease: 'easeInOut',
+                                            } }}
                                         >
                                 
                                             <div 

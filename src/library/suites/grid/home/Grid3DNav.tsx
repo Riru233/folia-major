@@ -1,4 +1,4 @@
-﻿import React, { useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
@@ -220,7 +220,9 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
 }) => {
     const { t } = useTranslation();
     // 页头那份 useGlass 只扫它自己 commit 的那一帧；这里自己再扫一次，首帧就挂上玻璃。
-    useGlass();
+    // 折射强度 / 折射面距离 / 玻璃厚度任一为 0 时玻璃退化成只有模糊 / 透明 / 饱和度，
+    // 这时摇杆的按压缩放关掉、拖动时摇杆直接消失（只剩页签高亮跟手）。
+    const glassEffective = useGlass();
 
     // 停靠样式下窗口底边被那条播放栏占掉 94px：设置按钮得整条让上去，否则会被压在栏下面。
     // 迷你档强制停靠，所以取实际生效的外观，而不是设置里存的那一项。
@@ -314,6 +316,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
             ?? (ONLINE_TAB_KEYS.has(activeTab) ? ONLINE_NAV_KEY : VIDEO_TAB_KEYS.has(activeTab) ? VIDEO_NAV_KEY : activeTab)),
         onActivate: activateNavItem,
         axis: 'y',
+        scaleEnabled: glassEffective,
     });
 
     // 摇杆的显隐：按下立刻出现，松手不是「啪」地消失，而是原地缩小、淡掉，收完才卸载那一块
@@ -537,9 +540,10 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                         animate={{
                             // 出现是长回原尺寸，消失是缩回选中那一格的中间再淡掉——像透镜收进玻璃里。
                             scale: thumbActive ? 1 : 0.88,
-                            opacity: thumbActive ? 1 : 0,
+                            // 没有液态玻璃时拖动直接隐藏摇杆，只留页签高亮跟手。
+                            opacity: thumbActive && glassEffective ? 1 : 0,
                         }}
-                        transition={reduceMotion ? { duration: 0 } : {
+                        transition={reduceMotion || (thumbActive && !glassEffective) ? { duration: 0 } : {
                             scale: { type: 'spring', stiffness: 420, damping: 34, mass: 0.8 },
                             opacity: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
                         }}
