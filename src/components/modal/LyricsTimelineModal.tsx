@@ -232,11 +232,6 @@ const LyricsTimelineModal: React.FC<LyricsTimelineModalProps> = ({
         >
           <motion.div
             data-glass
-            style={{
-              backgroundColor: isDaylight
-                ? "rgba(255,255,255,0.4)"
-                : "rgba(0,0,0,0.4)",
-            }}
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
