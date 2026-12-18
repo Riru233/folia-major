@@ -31,20 +31,19 @@ const MiniModePrompt: React.FC<MiniModePromptProps> = ({ prompt, isDaylight }) =
             aria-labelledby="mini-mode-prompt-title"
             className="fixed inset-0 z-[10050] flex flex-col justify-center gap-3 px-6 py-4"
             style={{
-                backgroundColor: 'color-mix(in srgb, var(--bg-color) 70%, transparent)',
+                backgroundColor: 'color-mix(in srgb, var(--bg-color) 90%, transparent)',
                 color: 'var(--text-primary)',
             }}
         >
             <div className="flex items-center gap-2.5">
-                <Icon size={18} className="shrink-0 opacity-80" />
-                <h2 id="mini-mode-prompt-title" className="truncate text-[15px] font-medium">{title}</h2>
+                <h2 id="mini-mode-prompt-title" className="truncate text-[20px] font-medium">{title}</h2>
             </div>
-            <p className="text-[12.5px] leading-5 opacity-70">{description}</p>
-            <div className="mt-1 flex items-center justify-end gap-2">
+            <p className="text-[16px] leading-5 opacity-70">{description}</p>
+            <div className="w-full mt-1 flex items-center gap-2">
                 <button
                     type="button"
                     onClick={() => answer(false)} data-glass data-glass-light data-glass-jelly data-glass-bend="5"
-                    className={`h-8 rounded-full px-3 text-[13px] ${
+                    className={`h-9 rounded-full flex-1 px-3 text-[15px] ${
                         isDaylight ? 'bg-black/5 hover:bg-black/10' : 'bg-white/10 hover:bg-white/15'
                     }`}
                 >
@@ -55,7 +54,7 @@ const MiniModePrompt: React.FC<MiniModePromptProps> = ({ prompt, isDaylight }) =
                     type="button"
                     data-autofocus
                     onClick={() => answer(true)}
-                    className="h-8 rounded-full px-3 text-[13px] transition-opacity hover:opacity-90"
+                    className="h-9 rounded-full flex-1 px-3 text-[15px] transition-opacity hover:opacity-90"
                     style={{ backgroundColor: 'color-mix(var(--text-accent) 60%,transparent)' }}
                 >
                     {confirm}

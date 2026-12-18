@@ -3,11 +3,11 @@
 // 决定全在 createMiniModeController 里——一个没有副作用的阶段机，交回“把窗口设成这个尺寸、提示页画成什么样”；
 // attachMiniModeWindow 才把它接到一个 BrowserWindow 上。两段分开是为了让 test/formal 能穷举所有交错。
 
-/** 迷你档的窗口尺寸（用户说的 W600 H100）。 */
+/** 迷你档的窗口尺寸。 */
 const MINI_MODE_WINDOW_WIDTH = 600;
 const MINI_MODE_WINDOW_HEIGHT = 100;
-/** 提示页的窗口尺寸（用户说的 W600 H200）。 */
-const MINI_MODE_PROMPT_HEIGHT = 200;
+/** 提示页的窗口尺寸。 */
+const MINI_MODE_PROMPT_HEIGHT = 180;
 /** 矮于它松手就问要不要进迷你档。 */
 const MINI_MODE_ENTER_BELOW_HEIGHT = 600;
 /** 迷你档里高过迷你高度这么多，就算在往外拉。小于它的是拖动时的抖动。 */
@@ -20,6 +20,8 @@ const MINI_MODE_ANIMATION_MS = 220;
 const MINI_MODE_ANIMATION_FRAME_MS = 16;
 /** 动画结束后再安静这么久才重新听 resize：最后几帧的 resize 事件可能晚于动画收尾到。 */
 const MINI_MODE_ANIMATION_GRACE_MS = 120;
+/** 拖过 600 之后再安静这么久才落定退出：拖动中间的停顿也会 settle，这段里又拖了就按同一次拖动重判。 */
+const MINI_MODE_LEAVE_CONFIRM_MS = 900;
 /** 没有记住正常尺寸时（一开机就矮着）退回去的尺寸。 */
 const MINI_MODE_FALLBACK_BOUNDS = { width: 1200, height: 800 };
 
@@ -70,8 +72,8 @@ function animateWindowBounds({ win, from, to, durationMs = MINI_MODE_ANIMATION_M
 }
 
 /**
- * 阶段：normal（正常窗口）、askingEnter（问要不要进）、mini（600×100）、askingExit（问要不要出）。
- * `prompt` 是要画在窗口里的提示页：null / 'enter' / 'exit'，和阶段一一对应。
+ * 阶段：normal（正常窗口）、askingEnter（问要不要进）、mini（600×100）、leavingMini（拖过 600 还没确认松手）、
+ * askingExit（问要不要出）。`prompt` 是要画在窗口里的提示页：null / 'enter' / 'exit'，和阶段一一对应。
  *
  * 窗口尺寸变化分两种：用户拖出来的，和我们自己设的。自己设完必然跟来一次 resize 事件，所以每次设完把尺寸记进
  * `expected`，下一个长这样的 resize 事件当作回声丢掉；不丢的话，“设成 600×200”会被当成用户又拖了一下，
@@ -152,14 +154,29 @@ function createMiniModeController(options = {}) {
                     if (rounded.width === width && rounded.height === miniHeight) return null;
                     return apply(sized(bounds, width, miniHeight), null);
                 }
-                // 一口气拉回 600 以上：这就是明摆着要走，不再问，直接算退出迷你档，窗口留在拉到的这个高度。
+                // 拖过 600 先记着「在往外拉」，不立刻落定：拖动中间停顿也会 settle，
+                // 马上提交退出会把用户接着往下拖当成正常档里重新拖矮，问成「要不要进迷你」。
                 if (height >= enterBelowHeight) {
-                    phase = 'normal';
-                    restore = roundBounds(bounds);
+                    phase = 'leavingMini';
                     return null;
                 }
                 phase = 'askingExit';
                 return apply(sized(bounds, width, promptHeight), 'exit');
+            }
+            if (phase === 'leavingMini') {
+                // 还没确认松手就又拉回 600 以下：还是这一次拖动，按「往外拉但没拉够」问要不要出去。
+                // 拉回到迷你高度则是反悔，钉回 600×100。
+                if (height <= miniHeight + openTolerance) {
+                    phase = 'mini';
+                    return apply(sized(bounds, width, miniHeight), null);
+                }
+                if (height < enterBelowHeight) {
+                    phase = 'askingExit';
+                    return apply(sized(bounds, width, promptHeight), 'exit');
+                }
+                // 还在 600 以上：维持暂定状态，由安静定时器落定。在这里直接提交的话，
+                // 拖动中迟到的一次 resize 就会把退出定下来，接着往下拖又变成问「要不要进迷你」。
+                return null;
             }
             if (height >= enterBelowHeight) {
                 restore = roundBounds(bounds);
@@ -191,6 +208,13 @@ function createMiniModeController(options = {}) {
             }
             return null;
         },
+
+        /** 拖出迷你档后安静够久：把这次退出落定，记住用户拉到的正常尺寸。 */
+        confirmLeave: (bounds) => {
+            if (phase !== 'leavingMini') return;
+            phase = 'normal';
+            restore = roundBounds(bounds);
+        },
     };
 }
 
@@ -214,14 +238,21 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
         : null;
     const controller = createMiniModeController(clamp ? { clamp } : {});
     let settleTimer = null;
+    let leaveTimer = null;
     let cancelAnimation = null;
     /** 动画还在跑，或者刚跑完（那段尾巴里的 resize 也是我们自己弄出来的）。 */
     let animating = false;
+
+    const clearLeaveTimer = () => {
+        clearTimeout(leaveTimer);
+        leaveTimer = null;
+    };
 
     const applyEffect = (effect) => {
         if (!effect) return;
         // 提示页先画出来：窗口还在长过去的时候内容就该在了，不然会长到一半才闪出提示。
         onPrompt(effect.prompt);
+        clearLeaveTimer();
         cancelAnimation?.();
         animating = true;
         clearTimeout(settleTimer);
@@ -246,11 +277,22 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
         settleTimer = null;
         if (win.isDestroyed() || !isEligible()) return;
         applyEffect(controller.onResize(win.getBounds()));
+        // 拖过 600 的 settle 先不落定：再安静一会儿才算松手。这段里又收到 resize（用户还在拖）就取消，
+        // 下一次 settle 按同一个拖动重判——这样中途停顿不会把「往外拉又缩回来」记成一次正常档的拖矮。
+        if (controller.phase() === 'leavingMini') {
+            clearLeaveTimer();
+            leaveTimer = setTimeout(() => {
+                leaveTimer = null;
+                if (!win.isDestroyed()) controller.confirmLeave(win.getBounds());
+            }, MINI_MODE_LEAVE_CONFIRM_MS);
+        }
     };
 
     const onResize = () => {
         // 动画自己的帧、以及收尾那一小段里的 resize，都不是用户在拖。
         if (animating) return;
+        // 又动了：上一次拖过 600 的安静是拖动中间的停顿，不是松手。
+        clearLeaveTimer();
         clearTimeout(settleTimer);
         settleTimer = setTimeout(settle, MINI_MODE_RESIZE_SETTLE_MS);
     };
@@ -262,12 +304,14 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
         /** 提示页上的回答。窗口已经没了时交回 false。 */
         answer: (accept) => {
             if (win.isDestroyed()) return false;
+            clearLeaveTimer();
             applyEffect(controller.answer(accept === true, win.getBounds()));
             return true;
         },
         dispose: () => {
             clearTimeout(settleTimer);
             settleTimer = null;
+            clearLeaveTimer();
             cancelAnimation?.();
             cancelAnimation = null;
             animating = false;
@@ -286,6 +330,7 @@ module.exports = {
     MINI_MODE_ANIMATION_MS,
     MINI_MODE_ANIMATION_FRAME_MS,
     MINI_MODE_ANIMATION_GRACE_MS,
+    MINI_MODE_LEAVE_CONFIRM_MS,
     animateWindowBounds,
     createMiniModeController,
     attachMiniModeWindow,
