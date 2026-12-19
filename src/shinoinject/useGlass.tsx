@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "react";
-import { LIQUID_GLASS_DISABLED, installGlassJelly, installGlassLight, installGlassPress, makeGlass } from './liquidglass.ts';
+import { LIQUID_GLASS_DISABLED, installGlassJelly, installGlassLight, installGlassPress, installNoFilterStyle, makeGlass } from './liquidglass.ts';
 import { makeTextGlass } from './liquidglasstext.ts';
 import { useLiquidGlassSettingsStore } from '@/stores/useLiquidGlassSettingsStore';
 
@@ -13,6 +13,8 @@ import { useLiquidGlassSettingsStore } from '@/stores/useLiquidGlassSettingsStor
 // installGlassPress 同理：带 data-glass 的元素按下统一缩到 0.8、松手回弹，只装一次 window 级监听。
 export const useGlass = (selector = "[data-glass]") => {
   useLayoutEffect(() => {
+    // 节能 GPU / 安全模式先注入全局关滤镜的样式，再让下面的玻璃链路按各自开关收摊。
+    installNoFilterStyle();
     if (LIQUID_GLASS_DISABLED) return;
     document.querySelectorAll<HTMLElement>(selector).forEach(makeGlass);
     document.querySelectorAll<HTMLElement>("[data-text-glass]").forEach(makeTextGlass);

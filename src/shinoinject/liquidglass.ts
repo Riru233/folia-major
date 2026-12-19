@@ -88,6 +88,19 @@ export const LIQUID_GLASS_DEFAULTS: LiquidGlassParams = { ...global };
 // 显卡偏好本身启动时生效（改动等下次启动），这里同样只在启动时读一次，两边时机一致。
 export const LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE =
     typeof window !== "undefined" && localStorage.getItem("gpu_preference") === "low-power";
+
+// 节能 GPU 或安全模式下所有模糊/滤镜一律关掉，不限于 data-glass：Tailwind 的 backdrop-blur-*、
+// CSS 里写死的 backdrop-filter / filter: blur()、发光遮罩等都在内。用一份全局 !important 样式
+// 压过组件自己的类，组件不需要各自判断显卡偏好 / 安全模式。
+const NO_FILTER_STYLE_ID = "folia-no-filter";
+export const installNoFilterStyle = () => {
+    if (!isGlassSoftDisabled() || typeof document === "undefined") return;
+    if (document.getElementById(NO_FILTER_STYLE_ID)) return;
+    const style = document.createElement("style");
+    style.id = NO_FILTER_STYLE_ID;
+    style.textContent = `*, *::before, *::after { filter: none !important; -webkit-filter: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }`;
+    (document.head ?? document.documentElement).appendChild(style);
+};
 // 完全关闭玻璃（排查性能问题用）：和 GPU 偏好一样只在启动时读一次。
 // 关闭时 useGlass 不扫元素、不挂监听、返回 false，makeGlass 也直接返回 null。
 // 运行期切换要拆掉已挂的滤镜和监听，排查时重启一次应用即可，不做热切换。
@@ -95,6 +108,9 @@ export const LIQUID_GLASS_DISABLED_KEY = "liquidglass_disabled";
 export const readLiquidGlassDisabled = () =>
     typeof window !== "undefined" && localStorage.getItem(LIQUID_GLASS_DISABLED_KEY) === "1";
 export const LIQUID_GLASS_DISABLED = readLiquidGlassDisabled();
+// 软禁用：节能 GPU 与安全模式都不挂滤镜/光效，但仍保留由颜色浓度控制的背景色，
+// 所以这两项设置里只有「颜色浓度」可调、可即时生效。
+export const isGlassSoftDisabled = () => LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE || LIQUID_GLASS_DISABLED;
 // 折射相关参数任一为 0，位移图就是恒等变换：画面上只剩模糊 / 透明 / 饱和度，看不到折射。
 // 此时整条折射链路关掉——不建 SVG 滤镜、不逐像素成图，只留那三种基础观感（省 GPU）。
 // useGlass 把这个判断返回给调用方，摇杆按压缩放之类依附折射的效果也跟着一起收起。
@@ -488,9 +504,12 @@ export const makeGlass = (el: HTMLElement) => {
     applyGlassBackground(el);
     return existing;
   }
-  // 省电 GPU 上不用流体玻璃：不登记、不挂滤镜也不写 backdrop-filter，元素保持原样。
-  if (LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE) return null;
-  if (LIQUID_GLASS_DISABLED) return null;
+  // 软禁用（节能 GPU / 安全模式）：不登记、不挂滤镜也不写 backdrop-filter，但保留由颜色浓度
+  // 控制的背景色——这样两种模式下「颜色浓度」仍可调、可见，其余参数一律不生效。
+  if (isGlassSoftDisabled()) {
+    applyGlassBackground(el);
+    return null;
+  }
   const id = "lg-" + uid++;
   // 只有画得了位移图的平台才建位移滤镜；其它平台连 <filter> 都不落文档，url(#lg-N) 自然无从解析。
   let filter: SVGFilterElement | null = null;
@@ -719,7 +738,12 @@ const refreshAllGlasses = () => {
     refreshQueued = false;
     document
       .querySelectorAll<HTMLElement>("[data-glass]")
-      .forEach((el) => glasses.get(el)?.update());
+      .forEach((el) => {
+        const glass = glasses.get(el);
+        if (glass) glass.update();
+        // 软禁用下 makeGlass 没登记玻璃记录：背景色仍要跟着颜色浓度滑杆即时重刷。
+        else if (isGlassSoftDisabled()) applyGlassBackground(el);
+      });
   });
 };
 
@@ -1308,6 +1332,9 @@ const lightEndAll = () => {
 
 // 由 useGlass 在 commit 后调一次（幂等）：挂 window 级指针监听，带 data-glass-light 的元素才参与。
 export const installGlassLight = () => {
+  // 节能 GPU / 安全模式下 data-glass-light 一律不激活：连 window 级指针监听都不装，
+  // 光效开关即使被外观导入打开也只有 false，没有旁路能把光晕挂起来。
+  if (isGlassSoftDisabled()) return;
   if (lightInstalled || typeof window === "undefined") return;
   lightInstalled = true;
   window.addEventListener("pointerover", lightOnPointerOver, { capture: true });

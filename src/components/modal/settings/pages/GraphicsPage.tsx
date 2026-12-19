@@ -304,6 +304,8 @@ const GraphicsPage: React.FC = () => {
             setParams: state.handleSetLiquidGlassParams,
         })),
     );
+    // 软禁用（节能 GPU / 安全模式）：滤镜、光效、果冻一律不生效，只有颜色浓度可调。
+    const GLASS_SOFT_DISABLED = GLASS_GPU_BLOCKED || glass.glassDisabled;
     // 折射面距离的两种单位：px 直接是像素，% 是元素短边的百分比（50% 即延伸到中心）。
     // 切换单位时保留同一个数字、按新单位重新钳制（100px ↔ 100%），不做尺寸换算 —— 各元素的尺寸
     // 不一样，换算出来的数字对另一个元素反而不准。
@@ -470,7 +472,7 @@ const GraphicsPage: React.FC = () => {
           </Row>
           <Row
             option={O.glassPreset}
-            disabled={GLASS_GPU_BLOCKED}
+            disabled={GLASS_SOFT_DISABLED}
             hint={t("options.liquidGlassPresetDesc")}
             below={
               <GlassPresetGrid
@@ -484,7 +486,7 @@ const GraphicsPage: React.FC = () => {
           {GLASS_DISTORTION && (
             <Row
               option={O.glassStrength}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassStrengthDesc")}
             >
               <Slider
@@ -500,14 +502,14 @@ const GraphicsPage: React.FC = () => {
           {GLASS_DISTORTION && (
             <Row
               option={O.glassBend}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassBendDesc")}
             >
               <Segmented<LiquidGlassLengthUnit>
                 value={glass.bendUnit}
                 options={glassLengthUnits}
                 onChange={glass.setBendUnit}
-                disabled={GLASS_GPU_BLOCKED}
+                disabled={GLASS_SOFT_DISABLED}
               />
               <Slider
                 value={glass.bend}
@@ -526,7 +528,7 @@ const GraphicsPage: React.FC = () => {
           {GLASS_DISTORTION && (
             <Row
               option={O.glassThickness}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassThicknessDesc")}
             >
               <Slider
@@ -542,7 +544,7 @@ const GraphicsPage: React.FC = () => {
           {GLASS_DISTORTION && (
             <Row
               option={O.glassGamma}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassGammaDesc")}
             >
               <Slider
@@ -558,7 +560,7 @@ const GraphicsPage: React.FC = () => {
           {GLASS_DISTORTION && (
             <Row
               option={O.glassPrecision}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassPrecisionDesc")}
             >
               <Slider
@@ -573,7 +575,7 @@ const GraphicsPage: React.FC = () => {
           )}
           <Row
             option={O.glassBlur}
-            disabled={GLASS_GPU_BLOCKED}
+            disabled={GLASS_SOFT_DISABLED}
             hint={t("options.liquidGlassBlurDesc")}
           >
             <Slider
@@ -588,7 +590,7 @@ const GraphicsPage: React.FC = () => {
           {GLASS_DISTORTION && (
             <Row
               option={O.glassSat}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassSatDesc")}
             >
               <Slider
@@ -601,9 +603,9 @@ const GraphicsPage: React.FC = () => {
               />
             </Row>
           )}
+          {/* 软禁用（节能 / 安全模式）只留颜色浓度可调：滤镜、光效、果冻都关掉，但背景色仍生效。 */}
           <Row
             option={O.glassBgOpacity}
-            disabled={GLASS_GPU_BLOCKED}
             hint={t("options.liquidGlassBgOpacityDesc")}
           >
             <Slider
@@ -617,14 +619,14 @@ const GraphicsPage: React.FC = () => {
           </Row>
           <Row
             option={O.glassLight}
-            disabled={GLASS_GPU_BLOCKED}
+            disabled={GLASS_SOFT_DISABLED}
             hint={t("options.liquidGlassLightDesc")}
           >
             <Toggle checked={glass.light} onChange={glass.setLight} />
           </Row>
           <Row
             option={O.glassJelly}
-            disabled={GLASS_GPU_BLOCKED}
+            disabled={GLASS_SOFT_DISABLED}
             hint={t("options.liquidGlassJellyDesc")}
           >
             <Toggle checked={glass.jelly} onChange={glass.setJelly} />
