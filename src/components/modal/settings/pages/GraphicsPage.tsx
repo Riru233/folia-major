@@ -304,8 +304,11 @@ const GraphicsPage: React.FC = () => {
             setParams: state.handleSetLiquidGlassParams,
         })),
     );
-    // 软禁用（节能 GPU / 安全模式）：滤镜、光效、果冻一律不生效，只有颜色浓度可调。
-    const GLASS_SOFT_DISABLED = GLASS_GPU_BLOCKED || glass.glassDisabled;
+    // 软禁用（节能 GPU / 安全模式 / 节能预设）：滤镜、光效、果冻一律不生效，只有颜色浓度可调。
+    // 节能预设本身仍可选，否则用户没法从这个预设切回其它预设。
+    const ecoActive = glass.strength === 0 && glass.blur === 0 && glass.bend === 0;
+    const GLASS_PRESET_DISABLED = GLASS_GPU_BLOCKED || glass.glassDisabled;
+    const GLASS_SOFT_DISABLED = GLASS_PRESET_DISABLED || ecoActive;
     // 折射面距离的两种单位：px 直接是像素，% 是元素短边的百分比（50% 即延伸到中心）。
     // 切换单位时保留同一个数字、按新单位重新钳制（100px ↔ 100%），不做尺寸换算 —— 各元素的尺寸
     // 不一样，换算出来的数字对另一个元素反而不准。
@@ -472,7 +475,7 @@ const GraphicsPage: React.FC = () => {
           </Row>
           <Row
             option={O.glassPreset}
-            disabled={GLASS_SOFT_DISABLED}
+            disabled={GLASS_PRESET_DISABLED}
             hint={t("options.liquidGlassPresetDesc")}
             below={
               <GlassPresetGrid

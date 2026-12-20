@@ -63,26 +63,6 @@ body:lang(vi) {
    outline: 1px solid rgba(35,35,35,0.3);
 }
 
-/* 玻璃下方的圆环阴影：伪元素画一圈模糊的椭圆，衬托玻璃浮在内容之上。
-   position 放 @layer base，组件自己的 absolute / fixed 工具类仍能覆盖它。 */
-@layer base {
-  [data-glass] { position: relative; }
-}
-
-[data-glass]::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 20%;
-  height: 100%;
-  border-radius: 100px;
-  border: 2px solid rgba(20, 20, 20, 0.8);
-  filter: blur(20px);
-  pointer-events: none;
-  z-index: -1;
-}
-
 /* 播放页空闲时隐藏鼠标指针。挂点在播放页的视觉层容器上，弹窗和浮动控件都在它外面，
    不会被波及，所以不需要 !important。
    后代选择器压得住 Tailwind 的 cursor-* 靠的不是特异性，而是这条规则**不在任何

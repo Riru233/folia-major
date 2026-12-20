@@ -94,8 +94,14 @@ export const LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE =
 // 压过组件自己的类，组件不需要各自判断显卡偏好 / 安全模式。
 const NO_FILTER_STYLE_ID = "folia-no-filter";
 export const installNoFilterStyle = () => {
-    if (!isGlassSoftDisabled() || typeof document === "undefined") return;
-    if (document.getElementById(NO_FILTER_STYLE_ID)) return;
+    if (typeof document === "undefined") return;
+    const existing = document.getElementById(NO_FILTER_STYLE_ID);
+    // 节能预设可以切回别的预设：软禁用解除时把样式摘掉，滤镜随之恢复。
+    if (!isGlassSoftDisabled()) {
+        existing?.remove();
+        return;
+    }
+    if (existing) return;
     const style = document.createElement("style");
     style.id = NO_FILTER_STYLE_ID;
     style.textContent = `*, *::before, *::after { filter: none !important; -webkit-filter: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }`;
@@ -108,9 +114,12 @@ export const LIQUID_GLASS_DISABLED_KEY = "liquidglass_disabled";
 export const readLiquidGlassDisabled = () =>
     typeof window !== "undefined" && localStorage.getItem(LIQUID_GLASS_DISABLED_KEY) === "1";
 export const LIQUID_GLASS_DISABLED = readLiquidGlassDisabled();
-// 软禁用：节能 GPU 与安全模式都不挂滤镜/光效，但仍保留由颜色浓度控制的背景色，
-// 所以这两项设置里只有「颜色浓度」可调、可即时生效。
-export const isGlassSoftDisabled = () => LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE || LIQUID_GLASS_DISABLED;
+// 节能预设（eco）：强度、模糊、折射面距离全为 0，和节能 GPU / 安全模式一样软禁用。
+export const isEcoPresetActive = () => global.strength === 0 && global.blur === 0 && global.bend === 0;
+// 软禁用：节能 GPU、安全模式、节能预设都不挂滤镜/光效，但仍保留由颜色浓度控制的背景色，
+// 所以这几种状态下只有「颜色浓度」可调、可即时生效。
+export const isGlassSoftDisabled = () =>
+    LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE || LIQUID_GLASS_DISABLED || isEcoPresetActive();
 // 折射相关参数任一为 0，位移图就是恒等变换：画面上只剩模糊 / 透明 / 饱和度，看不到折射。
 // 此时整条折射链路关掉——不建 SVG 滤镜、不逐像素成图，只留那三种基础观感（省 GPU）。
 // useGlass 把这个判断返回给调用方，摇杆按压缩放之类依附折射的效果也跟着一起收起。
