@@ -19,7 +19,7 @@ import { alphaFromOpacity, GLASS_WORD_BASE_ALPHA, GLASS_WORD_HIT_ALPHA } from '.
 //     所以词的旋转 / 缩放 / 位移都会被 mask 和 backdrop-filter 一起带着走，不会错位。
 //
 // 玻璃参数：blur 明确写 0（这一档要求「不出现模糊效果」）；
-// bend 用 em 跟着字号走，粗体笔画才有足够的面积表现折射。
+// 折射面距离走全局「字号 ÷ textBendDivisor」（设置面板可调），粗体笔画才有足够面积表现折射。
 
 export interface GlassWordProps<TConfig extends { id: string }> {
     word: WordType;
@@ -49,7 +49,6 @@ export interface GlassWordProps<TConfig extends { id: string }> {
     glassGlowStrength?: number;
 }
 
-const GLASS_BEND = '0.08em';
 const GLASS_STRENGTH = '1.1';
 const GLASS_SAT = '240';
 // 与琉璃同一条深色描边：亮背景上把笔画轮廓压住，掩码会按同一线宽一起描。
@@ -289,7 +288,6 @@ export const GlassWord = <TConfig extends { id: string }>({
                 // 让玻璃字自己补一圈字形留白：描边的外半圈、y/p/g/j 的降部都在行盒外面，
                 // 不补的话掩码会在盒子边界把字切掉（词首缺一角、降部整段没有）。
                 data-glass-fit="1"
-                data-glass-bend={GLASS_BEND}
                 data-glass-strength={GLASS_STRENGTH}
                 data-glass-blur="0"
                 data-glass-sat={GLASS_SAT}

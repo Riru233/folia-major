@@ -4531,6 +4531,8 @@ export default {
     "liquidGlassDisabledDesc": "Dùng để khắc phục sự cố. Nhấn Ctrl+R để tải lại sau khi bật.",
     "liquidGlassBgOpacity": "Độ đậm màu nền",
     "liquidGlassBgOpacityDesc": "Độ trong suốt của nền kính: trắng ở chế độ sáng, đen ở chế độ tối. Giá trị càng cao màu nền càng đậm.",
+    "liquidGlassTextBendDivisor": "Khoảng cách khúc xạ chữ",
+    "liquidGlassTextBendDivisorDesc": "Khoảng cách khúc xạ của chữ kính lỏng (như lời bài hát) = cỡ chữ chia cho số này, tức 1/N độ dày của chữ. Giá trị nhỏ làm dải khúc xạ rộng hơn; giá trị lớn giữ nó gần mép nét chữ. Chỉ ảnh hưởng đến chữ kính, không ảnh hưởng kính thường.",
     "visualizerFrameRateValue": "Giới hạn",
     "lyricRenderScale": "Độ phân giải khung lời bài hát",
     "importFieldLyricRenderQuality": "Độ phân giải và khử răng cưa khung lời bài hát",

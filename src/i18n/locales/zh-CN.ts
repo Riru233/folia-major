@@ -4551,6 +4551,8 @@ export default {
     "liquidGlassThicknessDesc": "折射带里往内取多深的内容，按折射面距离的倍数计：1 倍只取到折射面本身（没有压扁），越大取的内容越深、边缘压得越扁。取到的深度仍受半个短边和圆角曲率限制。",
     "liquidGlassGamma": "边缘衰减曲线",
     "liquidGlassGammaDesc": "折射强度从边缘向中心衰减的曲线。数值越小，折射带越宽、过渡越平缓；数值越大，折射越集中在边框。",
+    "liquidGlassTextBendDivisor": "文字折射面距离",
+    "liquidGlassTextBendDivisorDesc": "液态玻璃文字（如歌词）的折射面距离 = 字号 ÷ 该分母，即文字粗度的 1/N。数值越小折射带越宽，越大越集中在笔画边缘。只影响文字玻璃，不改普通玻璃的折射面距离。",
     "liquidGlassPrecision": "位移图精度",
     "liquidGlassPrecisionDesc": "向量图长宽与圆角按 1/(5−数值) 砍小后再拉伸回元素，数值越大越精细、开销越高。宽或高不足 100px 的元素不受影响。",
     "liquidGlassBlur": "模糊",

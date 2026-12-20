@@ -4552,6 +4552,8 @@ export default {
     "liquidGlassThicknessDesc": "How deep inside the refracted band samples its content, as a multiple of the refraction distance: 1× takes only what sits right at the refraction surface (no squeeze), and larger values reach deeper and squeeze the edges flatter. The depth is still limited by half the short side and the corner curvature.",
     "liquidGlassGamma": "Edge Falloff Curve",
     "liquidGlassGammaDesc": "How the refraction strength falls off from the edge toward the centre. Lower values widen the refracted band and soften the transition; higher values concentrate it at the border.",
+    "liquidGlassTextBendDivisor": "Text Refraction Distance",
+    "liquidGlassTextBendDivisorDesc": "Refraction distance for liquid-glass text (such as lyrics) = font size divided by this divisor, i.e. 1/N of the text weight. Smaller values widen the refracted band; larger values keep it near the stroke edge. Affects text glass only, not ordinary glass.",
     "liquidGlassPrecision": "Displacement Map Precision",
     "liquidGlassPrecisionDesc": "The vector map's width, height and corner radius are cut to 1/(5−value) and stretched back. Higher is sharper and costlier. Elements under 100px on either side are unaffected.",
     "liquidGlassBlur": "Blur",

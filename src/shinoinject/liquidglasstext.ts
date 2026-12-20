@@ -5,6 +5,8 @@ import { resolveDefaultLiquidGlassPreset } from "./liquidGlassPresets";
    基于 liquidglass.ts 改写：位移图不再由圆角矩形 SDF 生成，而是先把元素的文字画到离屏 canvas 上，
    用距离变换求每个笔画像素到笔画边缘的距离，折射带从笔画边缘向内延伸 bend 像素。
    触发标签：data-text-glass；data-glass-* 参数（strength / blur / sat / bend / gamma / len）全部兼容。
+   折射面距离默认走全局「字号 ÷ textBendDivisor」（设置面板可调，文字粗度按字号 em 近似），
+   单元素仍可用 data-glass-bend 的 em / px 覆盖；算法与矩形玻璃同源的「取样距离压扁」。
 
    与「矩形玻璃」最大的不同：玻璃必须严丝合缝地长在字形上。
    做法是元素只挂两层东西——
@@ -29,6 +31,8 @@ const global = {
   sat: 180,
   bend: factoryPreset.bend,
   gamma: 2,
+  // 文字折射面距离 = 字号 ÷ 它（文字粗度按字号 em 近似）。默认 ≈ 0.08em，与原 data-glass-bend 观感一致。
+  textBendDivisor: 12.5,
 };
 export type LiquidGlassParams = typeof global;
 export const LIQUID_GLASS_DEFAULTS: LiquidGlassParams = { ...global };
@@ -40,6 +44,7 @@ export const LIQUID_GLASS_STORAGE_KEYS = {
   sat: "liquidglass_sat",
   bend: "liquidglass_bend",
   gamma: "liquidglass_gamma",
+  textBendDivisor: "liquidglass_text_bend_divisor",
 } as const;
 export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassParams, { min: number; max: number }> = {
   strength: { min: 0, max: 6 },
@@ -47,6 +52,7 @@ export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassParams, { min: n
   sat: { min: 100, max: 300 },
   bend: { min: 0, max: 300 },
   gamma: { min: 1, max: 3 },
+  textBendDivisor: { min: 4, max: 40 },
 };
 const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
 // backdrop-filter 里能不能写 opacity()：能写就把「玻璃本身」也一起淡掉，
@@ -59,6 +65,7 @@ export const clampLiquidGlassParam = <K extends keyof LiquidGlassParams>(key: K,
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "sat") return 1;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "bend") return LIQUID_GLASS_DEFAULTS.bend;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "gamma") return LIQUID_GLASS_DEFAULTS.gamma;
+  if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "textBendDivisor") return LIQUID_GLASS_DEFAULTS.textBendDivisor;
   const { min, max } = LIQUID_GLASS_PARAM_BOUNDS[key];
   return Number.isFinite(value) ? clamp(value, min, max) : LIQUID_GLASS_DEFAULTS[key];
 };
@@ -73,6 +80,7 @@ export const readStoredLiquidGlassParams = (): LiquidGlassParams => ({
   sat: readStoredParam("sat"),
   bend: readStoredParam("bend"),
   gamma: readStoredParam("gamma"),
+  textBendDivisor: readStoredParam("textBendDivisor"),
 });
 Object.assign(global, readStoredLiquidGlassParams());
 
@@ -764,8 +772,33 @@ const downsampleMask = (
   return out;
 };
 
-// 位移图：折射带 = 笔画边缘向内 bezel px，边缘系数随距离线性从 1 降到 0，再按 gamma 取指数。
-// 位移方向取距离场梯度（指向笔画内部），等效于矩形玻璃里「朝中心取样」的透镜效果。
+// 取样深度 = 折射面距离 × 这个倍数：折射带里显示的是 [bezel, bezel×N] 这段内容压扁后的样子。
+// 比矩形玻璃的 5 小，是因为笔画比元素窄得多，取太深会翻过笔画中线出现镜像折线。
+const TEXT_REFRACT_DEPTH = 3;
+
+/**
+ * 新折射逻辑的位移量（元素 px）：给定某笔画像素到边缘的距离 t，返回沿笔画内法线该取多远的内容。
+ * t=0（边缘）取到最深的 depth，t=bezel（带内边界）回到 bezel 本身、位移收 0；中间按 gamma 压扁。
+ * 抽成纯函数是为单测钉住「边缘深、内边界归零、单调不翻转」这三条对外承诺。
+ */
+export const resolveTextRefraction = (
+  t: number, // 到笔画边缘的距离（元素 px），调用方已钳到 [0, bezel]
+  bezel: number, // 折射面距离（元素 px）
+  depth: number, // 取样深度（元素 px），>= bezel
+  gamma: number,
+  intensity: number, // 折射强度（= 单元素 strength × 全局 strength）
+) => {
+  const m = Math.pow(1 - clamp(t / bezel, 0, 1), gamma);
+  const s = bezel + (depth - bezel) * m;
+  return (s - t) * intensity;
+};
+// 位移图：与 liquidglass.ts 的 buildDisplacementMap 同一套「取样距离压扁」的新折射逻辑。
+// 位移不再写成「幅度 m·strength·bezel」，而是「取样距离 s − 当前到笔画边缘距离 t」：
+//   t = 到笔画边缘的距离（钳到 bezel），m = 边缘系数（边缘 1、带内边界 0）
+//   s = bezel + (s0 − bezel)·m —— 边缘处取到 s0（更深的内容），到带内边界平滑回到 bezel；
+//   disp = (s − t)·strength —— 折射带里显示 [bezel, s0] 压扁后的样子，到带内边界收 0，不会翻转。
+// 方向取距离场梯度（指向笔画内部），等效矩形玻璃「沿法线反方向往里取样」：笔画直段梯度纯垂直/水平，
+// 拐角处梯度天然斜向 —— 正是「顶点斜向、其余垂直」。
 const buildTextDisplacementMap = (
   w: number,
   h: number,
@@ -786,9 +819,16 @@ const buildTextDisplacementMap = (
   const dist = chamferDistance(mask, bw, bh);
   const k = strength * global.strength;
   const stepX = w / bw;
-  const stepY = h / bh;
   // 距离场在地图像素坐标系，bezel 是元素 px，换算到地图像素。
   const bezelMap = Math.max(0.5, bezel / Math.max(stepX, 0.0001));
+  // 取样深度的上限：笔画中线。先量出全图最粗笔画的半宽（距离场峰值），
+  // 取样越过它会翻到笔画另一侧、在字脊上出现镜像折线；这里按峰值封顶，整张图只算一次。
+  let strokeHalf = 1;
+  for (let i = 0; i < dist.length; i += 1) {
+    const v = dist[i];
+    if (v < 1e7 && v > strokeHalf) strokeHalf = v;
+  }
+  const depthMap = Math.max(bezelMap, Math.min(bezelMap * TEXT_REFRACT_DEPTH, strokeHalf));
   let maxD = 0.0001;
   for (let y = 0; y < bh; y += 1) {
     for (let x = 0; x < bw; x += 1) {
@@ -797,9 +837,9 @@ const buildTextDisplacementMap = (
       let rx = 0;
       let ry = 0;
       if (d > 0 && d < 1e7) {
-        // 只在笔画内部折射：d=0（边缘）最强，d=bezelMap 处归零。
-        const e = clamp(1 - d / bezelMap, 0, 1);
-        const m = Math.pow(e, gamma);
+        // t = 当前像素到笔画边缘的距离（元素 px），钳到折射带内。
+        const tPx = Math.min(d * stepX, bezel);
+        const disp = resolveTextRefraction(tPx, bezel, depthMap * stepX, gamma, k);
         const xl = x > 0 ? dist[i - 1] : d;
         const xr = x < bw - 1 ? dist[i + 1] : d;
         const yu = y > 0 ? dist[i - bw] : d;
@@ -807,8 +847,8 @@ const buildTextDisplacementMap = (
         const gx = xr - xl;
         const gy = yd - yu;
         const gl = Math.hypot(gx, gy) || 1;
-        rx = (gx / gl) * m * k * bezel;
-        ry = (gy / gl) * m * k * bezel;
+        rx = (gx / gl) * disp;
+        ry = (gy / gl) * disp;
       }
       const p = i * 2;
       raw[p] = rx;
@@ -858,13 +898,12 @@ const parseGlassEdge = (raw: string | undefined) => {
   return clamp(parsed, 0, 3);
 };
 
-// 折射带宽（元素 px）：em 覆盖优先（跟着字号走），其次 data-glass-bend 的 px，最后全局 bend。
+// 折射面距离（元素 px）：em 覆盖优先（跟着字号走，逐元素精细控制），其次 data-glass-bend 的 px，
+// 最后才是全局「文字粗度（字号）÷ textBendDivisor」——设置面板那条滑杆调的就是这个分母。
 const resolveBend = (g: { el: HTMLElement; bendEm: number | null; bendOverride: number | null }) => {
-  if (g.bendEm !== null) {
-    const fontPx = parseFloat(getComputedStyle(g.el).fontSize) || 16;
-    return g.bendEm * fontPx;
-  }
-  return g.bendOverride ?? global.bend;
+  const fontPx = parseFloat(getComputedStyle(g.el).fontSize) || 16;
+  if (g.bendEm !== null) return g.bendEm * fontPx;
+  return g.bendOverride ?? fontPx / global.textBendDivisor;
 };
 
 export type TextGlass = {
@@ -1146,5 +1185,6 @@ export const applyLiquidGlassParams = (next: Partial<LiquidGlassParams>) => {
   if (next.sat !== undefined) global.sat = clampLiquidGlassParam("sat", next.sat);
   if (next.bend !== undefined) global.bend = clampLiquidGlassParam("bend", next.bend);
   if (next.gamma !== undefined) global.gamma = clampLiquidGlassParam("gamma", next.gamma);
+  if (next.textBendDivisor !== undefined) global.textBendDivisor = clampLiquidGlassParam("textBendDivisor", next.textBendDivisor);
   refreshAllTextGlasses();
 };

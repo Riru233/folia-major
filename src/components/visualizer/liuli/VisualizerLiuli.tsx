@@ -38,9 +38,8 @@ import { useGlass } from '../../../shinoinject/useGlass';
 
 const REM_PX = 16;
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-// 玻璃参数：bend 用 em，跟着字号走（0.2em ≈ 粗体笔画宽度），小字大字折射带比例一致。
+// 玻璃参数：折射面距离走全局「字号 ÷ textBendDivisor」，设置面板可调；这里只定强度与饱和度。
 // 强度 1.1（再乘全局 strength）在「看得出是玻璃」和「不把字糊掉」之间比较稳。
-const GLASS_BEND = '0.08em';
 const GLASS_STRENGTH = '1.1';
 const GLASS_SAT = '240';
 
@@ -218,7 +217,6 @@ const LiuliLine: React.FC<{
     return (
         <motion.div
             data-text-glass=""
-            data-glass-bend={GLASS_BEND}
             data-glass-strength={GLASS_STRENGTH}
             data-glass-blur={3}
             data-glass-sat={GLASS_SAT}

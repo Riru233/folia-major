@@ -18,8 +18,9 @@ import {
 } from '../shinoinject/liquidglass';
 
 // src/stores/useLiquidGlassSettingsStore.ts
-// 流体玻璃的八个全局数值参数（折射强度 strength、模糊 blur、饱和度 sat、折射面距离 bend（带单位）、
-// 玻璃厚度 thickness（折射面距离的倍数）、衰减指数 gamma、位移图精度 precision、背景颜色浓度 bgOpacity，
+// 流体玻璃的九个全局数值参数（折射强度 strength、模糊 blur、饱和度 sat、折射面距离 bend（带单位）、
+// 玻璃厚度 thickness（折射面距离的倍数）、衰减指数 gamma、文字折射面距离分母 textBendDivisor
+// （文字折射面距离 = 字号 ÷ 它）、位移图精度 precision、背景颜色浓度 bgOpacity，
 // 见 src/shinoinject/liquidglass.ts）
 // 与两个效果开关（光效 light、果冻 jelly）和一个总开关（glassDisabled，排查性能用，重启生效）。
 // 默认值与读回都定义在 liquidglass.ts（它的 global 是运行时实际生效的那份），
@@ -57,6 +58,8 @@ export type LiquidGlassSettingsState = LiquidGlassParams & LiquidGlassEffects & 
     handleSetLiquidGlassGamma: (value: number) => void;
     /** feImage 精度档位：1 = 1/4，4 = 1/1；宽或高不足 100px 的元素不受影响。 */
     handleSetLiquidGlassPrecision: (value: number) => void;
+    /** 文字折射面距离的分母：文字玻璃的折射面距离 = 字号 ÷ 它（文字粗度的 1/N）。 */
+    handleSetLiquidGlassTextBendDivisor: (value: number) => void;
     /** 背景颜色浓度：0.2~0.8，RGB 由日夜模式决定，这里只存透明度。 */
     handleSetLiquidGlassBgOpacity: (value: number) => void;
     /** 完全关闭玻璃效果（排查性能问题）：重启应用后生效。 */
@@ -95,6 +98,9 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
             gamma: patch.gamma !== undefined
                 ? clampLiquidGlassParam('gamma', patch.gamma)
                 : get().gamma,
+            textBendDivisor: patch.textBendDivisor !== undefined
+                ? clampLiquidGlassParam('textBendDivisor', patch.textBendDivisor)
+                : get().textBendDivisor,
             precision: patch.precision !== undefined
                 ? clampLiquidGlassParam('precision', patch.precision)
                 : get().precision,
@@ -113,6 +119,7 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
         persistText(LIQUID_GLASS_STORAGE_KEYS.bendUnit, next.bendUnit);
         persistParam(LIQUID_GLASS_STORAGE_KEYS.thickness, next.thickness);
         persistParam(LIQUID_GLASS_STORAGE_KEYS.gamma, next.gamma);
+        persistParam(LIQUID_GLASS_STORAGE_KEYS.textBendDivisor, next.textBendDivisor);
         persistParam(LIQUID_GLASS_STORAGE_KEYS.precision, next.precision);
         persistParam(LIQUID_GLASS_STORAGE_KEYS.bgOpacity, next.bgOpacity);
         persistFlag(LIQUID_GLASS_EFFECT_KEYS.light, light);
@@ -134,6 +141,7 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
         handleSetLiquidGlassBendUnit: (unit) => commit({ bendUnit: unit }),
         handleSetLiquidGlassThickness: (value) => commit({ thickness: value }),
         handleSetLiquidGlassGamma: (value) => commit({ gamma: value }),
+        handleSetLiquidGlassTextBendDivisor: (value) => commit({ textBendDivisor: value }),
         handleSetLiquidGlassPrecision: (value) => commit({ precision: value }),
         handleSetLiquidGlassBgOpacity: (value) => commit({ bgOpacity: value }),
         handleSetGlassDisabled: (disabled) => commit({ glassDisabled: disabled }),

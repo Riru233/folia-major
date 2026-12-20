@@ -48,6 +48,8 @@ export const LIQUID_GLASS_DISTORTION_SUPPORTED =
 // 单元素也可以用 data-glass-bend="80" / data-glass-bend="12%"、data-glass-thickness="8" 覆盖。
 // gamma = 衰减曲线指数：边缘系数 m 在折射带内随到边框的距离从 1 降到 0，
 //         压扁的分布按 pow(m, gamma) 走，越小压得越均匀，越大越集中贴在边框。
+// textBendDivisor = 文字折射面距离的分母：文字玻璃的折射面距离 = 字号 ÷ 它，
+//         即「文字粗度（按字号 em 近似）的 1/N」。文字玻璃只认字号基准，不受上面的 bend / bendUnit 影响。
 // ★ 配置位置①：出厂的折射面距离与玻璃厚度来自出厂预设，这里不再写具体数字。
 const factoryPreset = resolveDefaultLiquidGlassPreset(LIQUID_GLASS_DISTORTION_SUPPORTED);
 const global: LiquidGlassParams = {
@@ -58,6 +60,8 @@ const global: LiquidGlassParams = {
   bendUnit: "px",
   thickness: factoryPreset.thickness,
   gamma: 2,
+  // 文字折射面距离默认 字号/12.5 ≈ 0.08em，与两处文字玻璃原来写死的 data-glass-bend 观感一致。
+  textBendDivisor: 12.5,
   // 位移图精度：数值越大越精细（1/4 → 1/1），默认 1/1 与原来的观感一致。
   precision: 4,
   // 背景颜色浓度：浅色模式用白、深色模式用黑，这里只存浓度（0.2~0.8）。
@@ -73,6 +77,8 @@ export type LiquidGlassNumberParams = {
   /** 玻璃厚度：取样深度 = 折射面距离 × 这个倍数（倍数，不带单位）。 */
   thickness: number;
   gamma: number;
+  /** 文字折射面距离的分母：文字玻璃的折射面距离 = 字号 ÷ 它（文字粗度的 1/N）。 */
+  textBendDivisor: number;
   /**
    * feImage 精度：数值越大渲染越好。精度 N 表示位移图长宽砍到原来的 1/(5−N)，
    * 圆角和折射几何按同一比例缩小；N=4 即 1/1（不砍），N=1 即 1/4。
@@ -138,6 +144,7 @@ export const LIQUID_GLASS_STORAGE_KEYS = {
   bendUnit: "liquidglass_bend_unit",
   thickness: "liquidglass_thickness",
   gamma: "liquidglass_gamma",
+  textBendDivisor: "liquidglass_text_bend_divisor",
   precision: "liquidglass_precision",
   bgOpacity: "liquidglass_bg_opacity",
 } as const;
@@ -153,6 +160,8 @@ export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassNumberParams, { 
   // 设置面板滑杆量程；小于 1 让折射带更宽，大于 1 更集中在边缘。
   // 只限制设置面板（以及全局值），data-glass-gamma 单元素覆盖不受上限约束，可传更大的值。
   gamma: { min: 1, max: 3 },
+  // 文字折射面距离分母：字号 ÷ 它。4 → 0.25em（粗笔画也吃满），40 → 0.025em（只剩一圈细边）。
+  textBendDivisor: { min: 4, max: 40 },
   // feImage 精度档位：1 = 1/4，4 = 1/1（最清晰），越大渲染开销越高。
   precision: { min: 1, max: 4 },
   // 背景颜色浓度：再淡也要看得见玻璃，再浓也要透得出背后内容。
@@ -186,6 +195,7 @@ export const clampLiquidGlassParam = <K extends keyof LiquidGlassNumberParams>(
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "bend") return LIQUID_GLASS_DEFAULTS.bend;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "thickness") return LIQUID_GLASS_DEFAULTS.thickness;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "gamma") return LIQUID_GLASS_DEFAULTS.gamma;
+  if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "textBendDivisor") return LIQUID_GLASS_DEFAULTS.textBendDivisor;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "precision") return LIQUID_GLASS_DEFAULTS.precision;
   if (key === "bend") {
     const { min, max } = LIQUID_GLASS_LENGTH_BOUNDS[unit];
@@ -216,6 +226,7 @@ export const readStoredLiquidGlassParams = (): LiquidGlassParams => {
     bendUnit,
     thickness: readStoredParam("thickness"),
     gamma: readStoredParam("gamma"),
+    textBendDivisor: readStoredParam("textBendDivisor"),
     precision: readStoredParam("precision"),
     bgOpacity: readStoredParam("bgOpacity"),
   };
@@ -771,11 +782,12 @@ export const applyLiquidGlassParams = (next: Partial<LiquidGlassParams>) => {
   if (next.bend !== undefined) global.bend = clampLiquidGlassParam("bend", next.bend, global.bendUnit);
   if (next.thickness !== undefined) global.thickness = clampLiquidGlassParam("thickness", next.thickness);
   if (next.gamma !== undefined) global.gamma = clampLiquidGlassParam("gamma", next.gamma);
+  if (next.textBendDivisor !== undefined) global.textBendDivisor = clampLiquidGlassParam("textBendDivisor", next.textBendDivisor);
   if (next.precision !== undefined) global.precision = clampLiquidGlassParam("precision", next.precision);
   if (next.bgOpacity !== undefined) global.bgOpacity = clampLiquidGlassParam("bgOpacity", next.bgOpacity);
   refreshAllGlasses();
-  // 文字玻璃（[data-text-glass]）只认像素 / em：折射面距离切到 % 时，这里把数字原样按像素传过去
-  // （它的基准是笔画宽度，不是元素短边），厚度对笔画没有意义，不传。
+  // 文字玻璃（[data-text-glass]）折射面距离走自己的 textBendDivisor（字号 ÷ N），不认 bend / bendUnit；
+  // 厚度对笔画没有意义，不传。整组 next 转过去，文字玻璃只挑它认的那几个键。
   applyTextGlassParams(next);
 };
 

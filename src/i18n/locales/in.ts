@@ -4551,6 +4551,8 @@ export default {
     "liquidGlassThicknessDesc": "Seberapa dalam pita bias mengambil isinya, sebagai kelipatan jarak bidang bias: 1× hanya mengambil yang ada tepat di bidang bias (tanpa pemipihan), makin besar makin dalam dan tepinya makin pipih. Kedalamannya tetap dibatasi setengah sisi pendek dan kelengkungan sudut.",
     "liquidGlassGamma": "Kurva Redaman Tepi",
     "liquidGlassGammaDesc": "Seberapa cepat kekuatan bias meredup dari tepi ke pusat. Nilai lebih kecil membuat pita bias lebih lebar dan transisi lebih halus; nilai lebih besar memusatkannya di tepi.",
+    "liquidGlassTextBendDivisor": "Jarak Bias Teks",
+    "liquidGlassTextBendDivisorDesc": "Jarak bias untuk teks kaca cair (seperti lirik) = ukuran huruf dibagi pembagi ini, yaitu 1/N dari ketebalan teks. Nilai lebih kecil membuat pita bias lebih lebar; nilai lebih besar memusatkannya di tepi goresan. Hanya memengaruhi teks kaca, bukan kaca biasa.",
     "liquidGlassPrecision": "Presisi Peta Perpindahan",
     "liquidGlassPrecisionDesc": "Lebar, tinggi, dan jari-jari sudut peta vektor dipotong menjadi 1/(5−nilai) lalu diregangkan kembali. Nilai lebih besar lebih tajam dan lebih berat. Elemen di bawah 100px tidak terpengaruh.",
     "liquidGlassBlur": "Blur",

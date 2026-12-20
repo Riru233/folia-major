@@ -162,6 +162,9 @@ const O = {
   glassGamma: option(GLASS, "liquidGlassGamma", "options.liquidGlassGamma", {
     available: () => GLASS_DISTORTION,
   }),
+  glassTextBendDivisor: option(GLASS, "liquidGlassTextBendDivisor", "options.liquidGlassTextBendDivisor", {
+    available: () => GLASS_DISTORTION,
+  }),
   glassPrecision: option(GLASS, "liquidGlassPrecision", "options.liquidGlassPrecision", {
     available: () => GLASS_DISTORTION,
   }),
@@ -297,6 +300,8 @@ const GraphicsPage: React.FC = () => {
             setBendUnit: state.handleSetLiquidGlassBendUnit,
             setThickness: state.handleSetLiquidGlassThickness,
             setGamma: state.handleSetLiquidGlassGamma,
+            textBendDivisor: state.textBendDivisor,
+            setTextBendDivisor: state.handleSetLiquidGlassTextBendDivisor,
             setPrecision: state.handleSetLiquidGlassPrecision,
             setBgOpacity: state.handleSetLiquidGlassBgOpacity,
             setLight: state.handleSetLiquidGlassLight,
@@ -557,6 +562,22 @@ const GraphicsPage: React.FC = () => {
                 step={0.1}
                 onChange={glass.setGamma}
                 format={(value) => value.toFixed(1)}
+              />
+            </Row>
+          )}
+          {GLASS_DISTORTION && (
+            <Row
+              option={O.glassTextBendDivisor}
+              disabled={GLASS_SOFT_DISABLED}
+              hint={t("options.liquidGlassTextBendDivisorDesc")}
+            >
+              <Slider
+                value={glass.textBendDivisor}
+                min={LIQUID_GLASS_PARAM_BOUNDS.textBendDivisor.min}
+                max={LIQUID_GLASS_PARAM_BOUNDS.textBendDivisor.max}
+                step={0.5}
+                onChange={glass.setTextBendDivisor}
+                format={(value) => `1/${value}`}
               />
             </Row>
           )}
