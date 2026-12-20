@@ -5077,7 +5077,15 @@ export default {
       },
       "miniMode": {
         "title": "Mode mini",
-        "description": "Saat mengubah ukuran, seret jendela turun ke tinggi yang pas dan akan muncul pemberitahuan."
+        "description": "Saat mengubah ukuran, seret jendela turun ke tinggi yang pas dan akan muncul pemberitahuan. Seretan yang naik melewati 600 px lalu turun kini menanyakan pertanyaan yang benar, dan membatalkannya tidak lagi meninggalkan jendela berukuran aneh."
+      },
+      "navigationZoom": {
+        "title": "Perbesaran navigasi dan keterbacaan",
+        "description": "Seret untuk memperbesar kini berpusat di tengah, bukan di pojok kiri atas; lapisan yang diperbesar dinaikkan ke paling atas, dan persegi trek disinkronkan setiap frame agar joystick tetap sejajar dengan penunjuk. Pada kaca non-cair joystick langsung disembunyikan sementara bilah navigasi tetap membesar 1,1x; dalam Mode Aman bilah navigasi tidak membesar."
+      },
+      "glassPerformance": {
+        "title": "Penjaga kinerja kaca",
+        "description": "Mode Aman, GPU hemat daya, dan preset Hemat daya kini memakai penonaktifan lunak yang sama: filter dan blur latar tidak diterapkan, hanya Opasitas Warna Latar yang bisa diatur di Pengaturan, dan efeknya pulih saat beralih ke preset lain. Rantai refraksi dimatikan saat kekuatan refraksi, jarak tekukan, atau ketebalan bernilai nol, menghemat GPU."
       },
       "sourceTrim": {
         "title": "Sumber bawaan lebih sedikit",

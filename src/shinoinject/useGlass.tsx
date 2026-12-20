@@ -15,8 +15,9 @@ export const useGlass = (selector = "[data-glass]") => {
   useLayoutEffect(() => {
     // 节能 GPU / 安全模式先注入全局关滤镜的样式，再让下面的玻璃链路按各自开关收摊。
     installNoFilterStyle();
-    if (LIQUID_GLASS_DISABLED) return;
+    // 安全模式也要扫 data-glass：makeGlass 在软禁用下只写强制的不透明底色，不挂滤镜。
     document.querySelectorAll<HTMLElement>(selector).forEach(makeGlass);
+    if (LIQUID_GLASS_DISABLED) return;
     document.querySelectorAll<HTMLElement>("[data-text-glass]").forEach(makeTextGlass);
     installGlassJelly();
     installGlassLight();

@@ -15,7 +15,10 @@ const glassBackgroundRgb = (daylight: boolean) => daylight ? "255,255,255" : "0,
 // 背景色浓度：缺省采用全局背景，显式 false 才一个字都不写，保留元素自己的背景。
 const applyGlassBackground = (el: HTMLElement) => {
   if (el.dataset.glassBgGlobal !== "false") {
-    el.style.backgroundColor = `rgba(${glassBackgroundRgb(appliedDaylight)}, ${global.bgOpacity})`;
+    // 安全模式下不读颜色浓度，强制成固定不透明底色：浅色 210,210,210 / 深色 46,46,46。
+    el.style.backgroundColor = LIQUID_GLASS_DISABLED
+      ? (appliedDaylight ? "rgb(210, 210, 210)" : "rgb(46, 46, 46)")
+      : `rgba(${glassBackgroundRgb(appliedDaylight)}, ${global.bgOpacity})`;
   }
 };
 // 长度参数的单位：px 就是元素里的像素，% 是「元素短边」的百分比（50% = 短边一半）。

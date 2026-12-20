@@ -5043,7 +5043,15 @@ export default {
       },
       "miniMode": {
         "title": "Chế độ thu nhỏ",
-        "description": "Khi kéo cỡ cửa sổ, hạ xuống đúng độ cao sẽ hiện một lời nhắc."
+        "description": "Khi kéo cỡ cửa sổ, hạ xuống đúng độ cao sẽ hiện một lời nhắc. Thao tác kéo lên quá 600 px rồi kéo xuống giờ hỏi đúng câu thay vì ngược lại, và việc bỏ qua không còn để lại cửa sổ với kích thước lạ."
+      },
+      "navigationZoom": {
+        "title": "Phóng to thanh điều hướng và khả năng đọc",
+        "description": "Kéo để phóng to giờ lấy tâm làm điểm neo thay vì góc trái trên, lớp được phóng to nâng lên cao nhất, và hình chữ nhật của ray được đồng bộ ở mỗi khung hình để cần điều khiển luôn khớp với con trỏ. Với kính không lỏng, cần điều khiển được ẩn hẳn nhưng thanh điều hướng vẫn phóng to 1,1 lần; ở Chế độ an toàn thì thanh điều hướng không phóng to."
+      },
+      "glassPerformance": {
+        "title": "Dự phòng hiệu năng cho kính",
+        "description": "Chế độ an toàn, GPU tiết kiệm điện và thiết lập Tiết kiệm điện giờ dùng chung một cơ chế tắt mềm: bộ lọc và mờ nền không còn áp dụng, chỉ Độ đậm màu nền chỉnh được trong Cài đặt, và hiệu ứng tự phục hồi khi chuyển sang thiết lập khác. Mạch khúc xạ được tắt khi cường độ khúc xạ, độ cong hoặc độ dày bằng không, giúp tiết kiệm GPU."
       },
       "sourceTrim": {
         "title": "Bớt nguồn tích hợp",

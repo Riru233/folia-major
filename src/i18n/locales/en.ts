@@ -5078,7 +5078,15 @@ export default {
       },
       "miniMode": {
         "title": "Mini mode",
-        "description": "When you resize the window, dragging it down to the right height brings up a prompt."
+        "description": "When you resize the window, dragging it down to the right height brings up a prompt. A resize that goes above 600 px and back now asks the right question instead of the opposite one, and cancelling no longer leaves an oddly sized window."
+      },
+      "navigationZoom": {
+        "title": "Navigation zoom and readability",
+        "description": "Drag-to-enlarge now scales from the center instead of the top-left, raises the zoomed layer to the very top, and syncs the track rectangle every animation frame so the joystick stays under the pointer. With non-liquid glass the joystick hides outright while the navigation bar still zooms to 1.1x; in Safe Mode the navigation bar does not zoom."
+      },
+      "glassPerformance": {
+        "title": "Glass performance fallback",
+        "description": "Safe Mode, power-saving GPUs and the Power saving preset now share a soft disable: filters and background blur stop applying, only Background Tint Opacity is adjustable in Settings, and the effects come back when you switch to another preset. The refraction pipeline is turned off when refraction strength, bend distance or thickness is zero, saving GPU work."
       },
       "sourceTrim": {
         "title": "Fewer built-in sources",

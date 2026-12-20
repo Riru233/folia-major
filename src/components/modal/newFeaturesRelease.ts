@@ -1,4 +1,4 @@
-import { FolderCog, Languages, LifeBuoy, PackageMinus, PanelsLeftBottom, PictureInPicture2, Sparkles, Terminal } from 'lucide-react';
+import { FolderCog, Gauge, Languages, LifeBuoy, PackageMinus, PanelsLeftBottom, PictureInPicture2, Scan, Sparkles, Terminal } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HomeViewTab } from '../../types';
 import shinoBanner from '../../../assets/banners/folia-shino-27.0.2.png?url';
@@ -41,6 +41,8 @@ export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
         { id: 'tune', icon: Terminal },
         { id: 'bravaisHome', icon: PanelsLeftBottom },
         { id: 'miniMode', icon: PictureInPicture2 },
+        { id: 'navigationZoom', icon: Scan },
+        { id: 'glassPerformance', icon: Gauge },
         { id: 'sourceTrim', icon: PackageMinus },
         { id: 'wording', icon: Languages },
         { id: 'moreDetails', icon: Sparkles },
