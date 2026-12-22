@@ -1445,6 +1445,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                     showLattice={Boolean(onOpenLattice && currentTrack)}
                     onOpenSettings={() => onOpenSettings?.('help')}
                     updateAvailable={showUpdateIndicator !== null}
+                    headerNavDragging={thumbDragging}
                     isDaylight={isDaylight}
                     className={isGridMapOpen || isCompactSearchOpen ? 'invisible' : ''}
                 />
