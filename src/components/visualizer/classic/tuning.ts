@@ -61,6 +61,8 @@ export default defineVisualizerTuning<ClassicTuning>({
             glassBaseOpacity: zeroToOne(stored.glassBaseOpacity, DEFAULT_GLASS_BASE_OPACITY),
             glassHitOpacity: zeroToOne(stored.glassHitOpacity, DEFAULT_GLASS_HIT_OPACITY),
             glassGlowStrength: zeroToOne(stored.glassGlowStrength, DEFAULT_GLASS_GLOW_STRENGTH),
+            // 手写笔画：旧存档没有这一项就是关；只认布尔
+            handwriting: stored.handwriting === true,
         }),
         merge: (held, patch) => ({
             enableWordRotation: patch.enableWordRotation ?? held.enableWordRotation,
@@ -90,6 +92,7 @@ export default defineVisualizerTuning<ClassicTuning>({
                 patch.glassGlowStrength ?? held.glassGlowStrength,
                 held.glassGlowStrength ?? DEFAULT_GLASS_GLOW_STRENGTH,
             ),
+            handwriting: typeof patch.handwriting === 'boolean' ? patch.handwriting : held.handwriting === true,
         }),
         resetNotice: 'notifications.classicReset',
     },

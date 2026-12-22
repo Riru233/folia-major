@@ -509,6 +509,8 @@ export interface ClassicTuning {
   glassHitOpacity?: number;
   /** 流光（琉璃）的高亮光晕强度（0..1）：正在唱的那个词身后那圈强调色的光，0 = 没有光晕。 */
   glassGlowStrength?: number;
+  /** 手写笔画：正在唱的汉字 / 假名按笔顺写出来（用笔顺模型，首次用到时下载）。默认关。 */
+  handwriting?: boolean;
 }
 
 export const DEFAULT_CLASSIC_TUNING: ClassicTuning = {
@@ -521,6 +523,7 @@ export const DEFAULT_CLASSIC_TUNING: ClassicTuning = {
   glassBaseOpacity: 0.75,
   glassHitOpacity: 0.25,
   glassGlowStrength: 0.6,
+  handwriting: false,
 };
 
 export interface CadenzaTuning {
@@ -531,6 +534,8 @@ export interface CadenzaTuning {
   motionAmount: number;
   glowIntensity: number;
   beamIntensity: number;
+  /** 手写笔画：正在唱的汉字 / 假名按笔顺写出来（用笔顺模型，首次用到时下载）。默认关。 */
+  handwriting?: boolean;
 }
 
 export const DEFAULT_CADENZA_TUNING: CadenzaTuning = {
@@ -540,6 +545,7 @@ export const DEFAULT_CADENZA_TUNING: CadenzaTuning = {
   motionAmount: 1,
   glowIntensity: 1,
   beamIntensity: 0,
+  handwriting: false,
 };
 
 export interface PartitaTuning {
@@ -549,6 +555,8 @@ export interface PartitaTuning {
   staggerMax: number;
   /** Space the words and rows by how far they are drawn when scaled, so none overlaps another. */
   avoidOverlap?: boolean;
+  /** 手写笔画：正在唱的汉字 / 假名按笔顺写出来（用笔顺模型，首次用到时下载）。默认关。 */
+  handwriting?: boolean;
 }
 
 export const DEFAULT_PARTITA_TUNING: PartitaTuning = {
@@ -557,6 +565,7 @@ export const DEFAULT_PARTITA_TUNING: PartitaTuning = {
   staggerMin: 20,
   staggerMax: 100,
   avoidOverlap: false,
+  handwriting: false,
 };
 
 export interface FumeTuning {
@@ -570,6 +579,8 @@ export interface FumeTuning {
   cameraSpeed: number;
   glowIntensity: number;
   heroScale: number;
+  /** 手写笔画：正在唱的汉字 / 假名按笔顺写出来（用笔顺模型，首次用到时下载）。默认关。 */
+  handwriting: boolean;
 }
 
 export const DEFAULT_FUME_TUNING: FumeTuning = {
@@ -582,6 +593,7 @@ export const DEFAULT_FUME_TUNING: FumeTuning = {
   cameraSpeed: 1,
   glowIntensity: 1,
   heroScale: 1,
+  handwriting: false,
 };
 
 export interface CladdaghTuning {
@@ -1737,6 +1749,9 @@ export interface UnifiedSong extends SongResult {
   foliaOriginalKey?: string;
   isLocal?: boolean;
   localRef?: import('./types/localLibrary').LocalSongReference;
+  // A local song without a cover of its own: `album.coverUrl` is its album's cover, lent for display
+  // (services/playbackAdapters.ts applyLocalAlbumCoverFallback), not the song's. Swapped when the album's changes.
+  albumCoverFallback?: boolean;
   isNavidrome?: boolean;
   navidromeData?: any;
 }

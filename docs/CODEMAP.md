@@ -51,6 +51,7 @@
 | 64+ | `src/services/db.ts` |
 | 64+ | `src/services/onlineMusic/providerRegistry.ts` |
 | 64+ | `src/services/onlineMusic/songMetadata.ts` |
+| 64+ | `src/stores/motionSignals.ts` |
 | 64+ | `src/stores/useAppViewStore.ts` |
 | 64+ | `src/stores/useAudioSettingsStore.ts` |
 | 64+ | `src/stores/useOnlineProviderAccountStore.ts` |
@@ -81,6 +82,7 @@
 | 32+ | `src/library/suites/bravais/bravaisConstants.ts` |
 | 32+ | `src/library/suites/bravais/bravaisLayer.ts` |
 | 32+ | `src/mods/folium/api.ts` |
+| 32+ | `src/mods/folium/dto.ts` |
 | 32+ | `src/mods/folium/sources/contract.ts` |
 | 32+ | `src/mods/runtime/status.ts` |
 | 32+ | `src/services/appDatabase.ts` |
@@ -90,9 +92,10 @@
 | 32+ | `src/services/onlineMusic/failure/onlineFailureCase.ts` |
 | 32+ | `src/services/onlineMusic/songMetadata.ts` |
 | 32+ | `src/shinoinject/useGlass.tsx` |
-| 32+ | `src/stores/motionSignals.ts` |
+| 32+ | `src/services/playbackAdapters.ts` |
 | 32+ | `src/stores/storagePrimitives.ts` |
 | 32+ | `src/stores/useCollectionNavigationStore.ts` |
+| 32+ | `src/stores/useDesktopSettingsStore.ts` |
 | 32+ | `src/stores/usePlayerChromeSettingsStore.ts` |
 | 32+ | `src/stores/useSettingsModalStore.ts` |
 | 32+ | `src/stores/useThemeSettingsStore.ts` |

@@ -972,7 +972,7 @@
   },
   "electron/stageApi.cjs": {
     "@stylistic/indent": {
-      "count": 2053
+      "count": 2040
     },
     "no-useless-assignment": {
       "count": 1
@@ -8585,7 +8585,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 17
+      "count": 15
     },
     "@typescript-eslint/no-unnecessary-type-parameters": {
       "count": 3
@@ -10221,9 +10221,6 @@
     }
   },
   "src/stores/useSearchNavigationStore.ts": {
-    "@stylistic/indent": {
-      "count": 5
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 12
     },
@@ -11173,13 +11170,13 @@
       "count": 1
     },
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 4
+      "count": 2
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 5
+      "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 7
+      "count": 6
     },
     "no-useless-escape": {
       "count": 2

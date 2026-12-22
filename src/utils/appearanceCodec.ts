@@ -72,6 +72,7 @@ const compressClassic = (t: any): any => ({
     lbo: t.glassBaseOpacity,
     lho: t.glassHitOpacity,
     ggs: t.glassGlowStrength,
+    hw: (t as { handwriting?: boolean }).handwriting,
 });
 const decompressClassic = (o: any): any => ({
     enableWordRotation: o.ewr !== undefined ? o.ewr : true,
@@ -83,6 +84,7 @@ const decompressClassic = (o: any): any => ({
     glassBaseOpacity: o.lbo !== undefined ? o.lbo : 0.75,
     glassHitOpacity: o.lho !== undefined ? o.lho : 0.25,
     glassGlowStrength: o.ggs !== undefined ? o.ggs : 0.6,
+    handwriting: (o as { hw?: unknown }).hw === true,
 });
 
 const compressCadenza = (t: any): any => ({
@@ -91,6 +93,7 @@ const compressCadenza = (t: any): any => ({
     ma: t.motionAmount,
     gi: t.glowIntensity,
     bi: t.beamIntensity,
+    hw: (t as { handwriting?: boolean }).handwriting,
 });
 const decompressCadenza = (o: any): any => ({
     fontScale: o.cfs !== undefined ? o.cfs : 1.12,
@@ -98,6 +101,7 @@ const decompressCadenza = (o: any): any => ({
     motionAmount: o.ma !== undefined ? o.ma : 1,
     glowIntensity: o.gi !== undefined ? o.gi : 1,
     beamIntensity: o.bi !== undefined ? o.bi : 0,
+    handwriting: (o as { hw?: unknown }).hw === true,
 });
 
 const compressPartita = (t: any): any => ({
@@ -105,12 +109,14 @@ const compressPartita = (t: any): any => ({
     usl: t.useSemanticLayout,
     smi: t.staggerMin,
     sma: t.staggerMax,
+    hw: (t as { handwriting?: boolean }).handwriting,
 });
 const decompressPartita = (o: any): any => ({
     showGuideLines: o.sgl !== undefined ? o.sgl : true,
     useSemanticLayout: o.usl !== undefined ? o.usl : true,
     staggerMin: o.smi !== undefined ? o.smi : 20,
     staggerMax: o.sma !== undefined ? o.sma : 100,
+    handwriting: (o as { hw?: unknown }).hw === true,
 });
 
 const compressFume = (t: any): any => ({
@@ -122,6 +128,7 @@ const compressFume = (t: any): any => ({
     csp: t.cameraSpeed,
     gi: t.glowIntensity,
     hs: t.heroScale,
+    hw: (t as { handwriting?: boolean }).handwriting,
 });
 const decompressFume = (o: any): any => ({
     hidePrintSymbols: o.hps !== undefined ? o.hps : false,
@@ -132,6 +139,7 @@ const decompressFume = (o: any): any => ({
     cameraSpeed: o.csp !== undefined ? o.csp : 1,
     glowIntensity: o.gi !== undefined ? o.gi : 1,
     heroScale: o.hs !== undefined ? o.hs : 1,
+    handwriting: (o as { hw?: unknown }).hw === true,
 });
 
 const compressCladdagh = (tuning: unknown) => {
