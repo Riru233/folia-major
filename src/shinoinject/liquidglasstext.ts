@@ -967,6 +967,13 @@ export const makeTextGlass = (el: HTMLElement) => {
       existing.textSig = sig;
       existing.update();
     }
+    // 元素级覆盖（如琉璃面板的「文字背景模糊度」写回 data-glass-blur）由 React 更新属性，
+    // 滑杆拖动时元素早已挂载：这里补读一次，变了就只重算 backdrop-filter，不重画掩码。
+    const nextBlur = parseGlassOverride(el.dataset.glassBlur, "blur");
+    if (nextBlur !== existing.blurOverride) {
+      existing.blurOverride = nextBlur;
+      existing.applyBackdrop();
+    }
     return existing;
   }
   if (LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE) return null;

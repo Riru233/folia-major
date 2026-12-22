@@ -3900,6 +3900,7 @@ export default {
     "liuliBaseOpacity": "默认透明度",
     "liuliHitOpacity": "高亮透明度",
     "liuliGlowStrength": "高亮光晕",
+    "liuliGlassBlur": "文字背景模糊度",
     "claddaghSettings": "回环参数",
     "claddaghFocusScaleRatio": "主歌词放大倍率",
     "claddaghRadiusScale": "轨道半径",

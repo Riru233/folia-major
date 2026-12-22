@@ -644,6 +644,8 @@ export interface TiltTuning {
   glassBaseOpacity?: number;
   /** 琉璃专用：正在唱的那一个字的高亮透明度（0..1），通常比默认透明度小，字更浓。 */
   glassHitOpacity?: number;
+  /** 琉璃专用：文字背景模糊度（px），写到 data-glass-blur，模糊字形背后采到的画面，0 = 不模糊。 */
+  glassBlur?: number;
 }
 
 export const DEFAULT_TILT_TUNING: TiltTuning = {
@@ -652,6 +654,7 @@ export const DEFAULT_TILT_TUNING: TiltTuning = {
   colorScheme: 'default',
   glassBaseOpacity: 0.75,
   glassHitOpacity: 0.25,
+  glassBlur: 3,
 };
 
 export interface PendoloTuning {

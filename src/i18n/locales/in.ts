@@ -3900,6 +3900,7 @@ export default {
     "liuliBaseOpacity": "Opasitas Default",
     "liuliHitOpacity": "Opasitas Sorotan",
     "liuliGlowStrength": "Cahaya Sorotan",
+    "liuliGlassBlur": "Blur Latar Teks",
     "claddaghSettings": "Pengaturan Claddagh",
     "claddaghFocusScaleRatio": "Rasio Skala Lirik Aktif",
     "claddaghRadiusScale": "Skala Radius Orbit",

@@ -3897,6 +3897,7 @@ export default {
     "liuliBaseOpacity": "Độ trong suốt mặc định",
     "liuliHitOpacity": "Độ trong suốt khi nổi bật",
     "liuliGlowStrength": "Quầng sáng nổi bật",
+    "liuliGlassBlur": "Độ mờ nền chữ",
     "claddaghSettings": "Cài đặt Claddagh",
     "claddaghFocusScaleRatio": "Tỷ lệ câu hát chính",
     "claddaghRadiusScale": "Bán kính quỹ đạo",

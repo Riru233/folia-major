@@ -37,6 +37,10 @@ const clampClassicWordSpacing = (value: number) => Math.min(2, Math.max(0, value
 const clampOpacityRatio = (value: number | undefined, fallback: number) => (
     Math.min(1, Math.max(0, value ?? fallback))
 );
+/** 琉璃文字背景模糊度是 0..40 的像素值（与全局 blur 量程一致）：越界与缺失都落到 fallback。 */
+const clampBlurPx = (value: number | undefined, fallback: number) => (
+    Math.min(40, Math.max(0, value ?? fallback))
+);
 const clampCladdaghFocusScaleRatio = (val: number) => Math.min(1.5, Math.max(0.0, val));
 const clampCladdaghRadiusScale = (val: number) => Math.min(1.5, Math.max(0.5, val));
 const clampCladdaghEllipseTiltDeg = (val: number) => Math.min(60, Math.max(0, val));
@@ -622,6 +626,7 @@ export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning
         colorScheme: tiltTuning?.colorScheme ?? DEFAULT_TILT_TUNING.colorScheme ?? 'default',
         glassBaseOpacity: clampOpacityRatio(tiltTuning?.glassBaseOpacity, DEFAULT_TILT_TUNING.glassBaseOpacity ?? 0.75),
         glassHitOpacity: clampOpacityRatio(tiltTuning?.glassHitOpacity, DEFAULT_TILT_TUNING.glassHitOpacity ?? 0.25),
+        glassBlur: clampBlurPx(tiltTuning?.glassBlur, DEFAULT_TILT_TUNING.glassBlur ?? 3),
     };
 
     const handleTiltTuningChange = (patch: Partial<TiltTuning>) => {
@@ -707,6 +712,17 @@ export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning
                         step={0.05}
                         format={percent}
                         onChange={(value) => handleTiltTuningChange({ glassHitOpacity: value })}
+                    />
+                    {/* 文字背景模糊度：模糊字形背后采到的画面，0 = 清楚。 */}
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliGlassBlur')}
+                        value={resolvedTuning.glassBlur}
+                        min={0}
+                        max={40}
+                        step={0.5}
+                        format={(value) => `${value}px`}
+                        onChange={(value) => handleTiltTuningChange({ glassBlur: value })}
                     />
                 </Group>
             </Reveal>

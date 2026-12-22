@@ -15,6 +15,11 @@ const clampOpacity = (value: number | undefined, base: number) => (
     typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : base
 );
 
+/** 文字背景模糊度是 0..40 的像素值（与全局 blur 量程一致）：越界与非数字都退回 `base`。 */
+const clampBlur = (value: number | undefined, base: number) => (
+    typeof value === 'number' && Number.isFinite(value) ? Math.min(40, Math.max(0, value)) : base
+);
+
 const resolve = (values: Partial<TiltTuning>, base: TiltTuning): TiltTuning => ({
     splitProbability: Math.min(1, Math.max(0, values.splitProbability ?? base.splitProbability)),
     tiltStyleProbability: Math.min(1, Math.max(0, values.tiltStyleProbability ?? base.tiltStyleProbability)),
@@ -23,6 +28,7 @@ const resolve = (values: Partial<TiltTuning>, base: TiltTuning): TiltTuning => (
     // 同一份 tuning 被倾诉和琉璃共用，resolve 里不带上就会被对方的修改弄丢。
     glassBaseOpacity: clampOpacity(values.glassBaseOpacity, base.glassBaseOpacity ?? 0.75),
     glassHitOpacity: clampOpacity(values.glassHitOpacity, base.glassHitOpacity ?? 0.25),
+    glassBlur: clampBlur(values.glassBlur, base.glassBlur ?? 3),
 });
 
 export default defineVisualizerTuning<TiltTuning>({

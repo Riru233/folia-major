@@ -182,6 +182,8 @@ const compressTilt = (t: any): any => ({
     // 琉璃的默认 / 高亮透明度：与排版参数同存 tiltTuning，导出时一并带上。
     lbo: t.glassBaseOpacity,
     lho: t.glassHitOpacity,
+    // 琉璃的文字背景模糊度（px）：lb = liuli blur。
+    lb: t.glassBlur,
 });
 const decompressTilt = (o: any): any => ({
     splitProbability: o.sp !== undefined ? o.sp : 0.75,
@@ -189,6 +191,7 @@ const decompressTilt = (o: any): any => ({
     colorScheme: o.tcs || 'default',
     glassBaseOpacity: o.lbo !== undefined ? o.lbo : 0.75,
     glassHitOpacity: o.lho !== undefined ? o.lho : 0.25,
+    glassBlur: o.lb !== undefined ? o.lb : 3,
 });
 
 const compressDiorama = (t: any): any => ({
