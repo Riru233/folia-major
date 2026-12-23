@@ -16,7 +16,7 @@ import {
     Theater,
 } from 'lucide-react';
 import { useGlass } from '@/shinoinject/useGlass';
-import { LIQUID_GLASS_DISABLED } from '@/shinoinject/liquidglass';
+import { LIQUID_GLASS_DISABLED, isGlassSoftDisabled } from '@/shinoinject/liquidglass';
 import { isChromiumRenderer } from '../../../../utils/platform';
 import type { LibraryHomeTabKey } from '../../../core/home/homeModel.contract';
 import type { LibraryHomeExtraTab } from '../../../core/suite/suite.contract';
@@ -323,6 +323,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
         onActivate: activateNavItem,
         axis: 'y',
         // 只有安全模式（彻底关玻璃）不放大；折射参数调成 0 时导航栏照样放大 1.1x。
+        // 只有安全模式（彻底关玻璃）不放大；折射参数调成 0 时导航栏照样放大 1.1x。
         scaleEnabled: !LIQUID_GLASS_DISABLED,
     });
 
@@ -334,7 +335,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     const settingsYieldY = useTransform([yieldProgress, yieldDistance], ([progress, distance]: number[]) => -progress * distance);
     const latticeYieldY = useTransform([yieldProgress, yieldDistance], ([progress, distance]: number[]) => progress * distance);
     React.useEffect(() => {
-        if (reduceMotion || LIQUID_GLASS_DISABLED) {
+        if (reduceMotion || isGlassSoftDisabled()) {
             yieldProgress.jump(0);
             return;
         }
@@ -351,7 +352,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     const navBarHeaderX = useTransform(headerYield, progress => -progress * 7);
     const latticeHeaderX = useTransform(headerYield, progress => -progress * 3);
     React.useEffect(() => {
-        if (reduceMotion || LIQUID_GLASS_DISABLED) {
+        if (reduceMotion || isGlassSoftDisabled()) {
             headerYield.jump(0);
             return;
         }
