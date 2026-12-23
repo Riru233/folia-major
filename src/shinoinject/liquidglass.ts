@@ -821,13 +821,14 @@ const JELLY_POS_C = 24;
 // 拖拽跟手用的尺寸弹簧（输入是 px 宽 / 高）：略硬，形变跟手。
 const JELLY_STR_K = 120;
 const JELLY_STR_C = 27;
-// 回弹（松手后）位移用弹簧：调回弹速度改这组 k（临界阻尼附近 c ≈ 2√k，k = ω²，ω 越大回位越快）。
-// 验证：松手后 0.1s 内回到原状、无过冲甩尾；回不完加大 k，甩尾加大 c。
-const JELLY_POS_K_BACK = 6000; // 回弹平移弹簧（最远 18px）
-const JELLY_POS_C_BACK = 100;
-// 回弹尺寸弹簧：目标回到基准宽 / 高，同样按临界阻尼取 c ≈ 2√k，不许过冲。
-const JELLY_STR_K_BACK = 6000;
-const JELLY_STR_C_BACK = 160;
+// 回弹（松手后）位移用欠阻尼弹簧：ζ≈0.57（临界阻尼 c ≈ 85），越过原位再回摆一两下收住，
+// 拉扯松手才有 Q 弹的甩尾感；想更弹就降 c，想更快收住就加 k。
+const JELLY_POS_K_BACK = 1800;
+const JELLY_POS_C_BACK = 48;
+// 回弹尺寸弹簧：ζ≈0.42，过冲比位移更明显（拉长后先压扁一点再回原尺寸），
+// 与位移一起构成「先越界再回底」的果冻复原；静止判定见 JELLY_REST_*，会等摆停才收摊。
+const JELLY_STR_K_BACK = 1800;
+const JELLY_STR_C_BACK = 36;
 const JELLY_STEP = 1 / 120; // 定步长积分（s）
 const JELLY_MAX_SUBSTEPS = 8;
 const JELLY_REST_OFF = 0.05; // 贴住目标的静止判定（px，平移）
