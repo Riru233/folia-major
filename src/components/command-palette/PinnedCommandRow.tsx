@@ -51,6 +51,7 @@ const PinnedCommandRow: React.FC<PinnedCommandRowProps> = ({
           <motion.button
             data-glass
             data-glass-jelly data-glass-light
+            data-glass-bg-global="false"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

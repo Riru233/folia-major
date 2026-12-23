@@ -805,9 +805,9 @@ export const applyLiquidGlassParams = (next: Partial<LiquidGlassParams>) => {
 // 想让跟手范围更大就调大这个数（同时也是饱和曲线的临界值）。
 const JELLY_TRANS_DELTA_MAX = 60;
 // 位移比（1px:Npx）：每拖 Npx，元素平移 1px（饱和曲线的起始斜率 = 1/N）。
-const JELLY_TRANS_RATIO = 10;
+const JELLY_TRANS_RATIO = 80;
 // 形变比（1px:Npx）：每拖 Npx，元素的目标尺寸（宽 / 高）变 1px。
-const JELLY_DEFORM_RATIO = 20;
+const JELLY_DEFORM_RATIO = 60;
 // 拉伸增量边界（px）：单轴目标尺寸相对基准尺寸的增量绝对值上限。
 // 拖到边界后不再继续增加（回缩方向不受它限制），想更夸张就调大这个数。
 const JELLY_SIZE_DELTA_MAX = 20;
