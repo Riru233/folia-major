@@ -1,5 +1,5 @@
 import { useLayoutEffect } from "react";
-import { LIQUID_GLASS_DISABLED, installGlassJelly, installGlassLight, installGlassPress, installNoFilterStyle, makeGlass } from './liquidglass.ts';
+import { LIQUID_GLASS_DISABLED, installGlassJelly, installGlassLight, installGlassPress, installGlassRadialYield, installNoFilterStyle, isGlassSoftDisabled, makeGlass } from './liquidglass.ts';
 import { makeTextGlass } from './liquidglasstext.ts';
 import { useLiquidGlassSettingsStore } from '@/stores/useLiquidGlassSettingsStore';
 
@@ -22,6 +22,7 @@ export const useGlass = (selector = "[data-glass]") => {
     installGlassJelly();
     installGlassLight();
     installGlassPress();
+    if (!isGlassSoftDisabled()) installGlassRadialYield();
   });
   // 返回液态玻璃是否真的在起折射作用：折射强度 / 折射面距离 / 玻璃厚度任一为 0 时为 false。
   // 调用方据此把依附折射的效果一起收起（摇杆拖动时直接消失、不放大），玻璃本身退化成只有模糊 / 透明 / 饱和度。

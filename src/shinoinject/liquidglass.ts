@@ -1488,3 +1488,192 @@ export const installGlassPress = () => {
     window.addEventListener('blur', pressRelease);
     document.addEventListener('visibilitychange', pressRelease);
 };
+
+
+/* —— 通用扩散让步（data-glass）——
+   按下任意一块玻璃，以它为圆心，半径内的其它玻璃沿径向往外轻轻让开，松手带过冲回位。
+   写 CSS 独立属性 translate（保留各元素原有 translate 基线），不碰 transform / scale：
+   果冻、按压缩放、framer-motion 的动画都在那两个属性上，两边互不覆盖。 */
+const YIELD_RADIUS_PX = 340;
+const YIELD_MAX_PX = 12;
+const YIELD_K = 1800;
+const YIELD_C = 36;
+const YIELD_STEP = 1 / 120;
+const YIELD_REST_OFF = 0.05;
+const YIELD_REST_V = 0.6;
+
+type YieldItem = {
+  el: HTMLElement;
+  baseTranslate: string | null; // 原来的 inline translate；null 表示收摊时删掉属性
+  baseComputed: string;         // 开始时 getComputedStyle 的 translate，用来拼 calc
+  dx: number;
+  dy: number;
+};
+
+let yieldInstalled = false;
+let yieldItems: YieldItem[] = [];
+let yieldPressEl: HTMLElement | null = null;
+let yieldPointerId = -1;
+let yieldProgress = 0;
+let yieldVel = 0;
+let yieldTarget = 0;
+let yieldRaf = 0;
+let yieldLastFrame = 0;
+let yieldAcc = 0;
+
+// 在原 translate 上叠加让步位移（兼容 Tailwind 的 -translate-y-1/2 这类百分比基线）。
+const yieldCompose = (base: string, x: number, y: number) => {
+  const parts = base === "none" ? [] : base.trim().split(/\s+/);
+  const bx = parts[0] ?? "0px";
+  const by = parts[1] ?? "0px";
+  const bz = parts[2];
+  const out = `calc(${bx} + ${x.toFixed(2)}px) calc(${by} + ${y.toFixed(2)}px)`;
+  return bz ? `${out} ${bz}` : out;
+};
+
+const yieldStopLoop = () => {
+  if (yieldRaf) cancelAnimationFrame(yieldRaf);
+  yieldRaf = 0;
+  yieldLastFrame = 0;
+  yieldAcc = 0;
+};
+
+const yieldFinish = () => {
+  yieldStopLoop();
+  for (const item of yieldItems) {
+    if (!item.el.isConnected) continue;
+    if (item.baseTranslate === null) item.el.style.removeProperty("translate");
+    else item.el.style.translate = item.baseTranslate;
+  }
+  yieldItems = [];
+  yieldPressEl = null;
+  yieldPointerId = -1;
+  yieldProgress = 0;
+  yieldVel = 0;
+  yieldTarget = 0;
+};
+
+const yieldFrame = (t: number) => {
+  yieldRaf = 0;
+  // 动画途中切到节能 / 安全模式：立刻收摊，不再推着周围元素动。
+  if (isGlassSoftDisabled()) {
+    yieldFinish();
+    return;
+  }
+  const dtMs = yieldLastFrame ? Math.min(t - yieldLastFrame, 64) : YIELD_STEP * 1000;
+  yieldLastFrame = t;
+  yieldAcc += dtMs / 1000;
+  let steps = 0;
+  while (yieldAcc >= YIELD_STEP && steps < 8) {
+    const a = YIELD_K * (yieldTarget - yieldProgress) - YIELD_C * yieldVel;
+    yieldVel += a * YIELD_STEP;
+    yieldProgress += yieldVel * YIELD_STEP;
+    yieldAcc -= YIELD_STEP;
+    steps++;
+  }
+  if (steps >= 8) yieldAcc = 0;
+  const settled = Math.abs(yieldProgress - yieldTarget) < YIELD_REST_OFF && Math.abs(yieldVel) < YIELD_REST_V;
+  if (settled && yieldTarget === 0) {
+    yieldFinish();
+    return;
+  }
+  for (const item of yieldItems) {
+    if (!item.el.isConnected) continue;
+    item.el.style.translate = yieldCompose(item.baseComputed, item.dx * yieldProgress, item.dy * yieldProgress);
+  }
+  if (settled) {
+    yieldStopLoop(); // 按住不动且让步已落定：停帧，松手时再拉起
+    return;
+  }
+  yieldRaf = requestAnimationFrame(yieldFrame);
+};
+
+const yieldEnsureLoop = () => {
+  if (!yieldRaf) {
+    yieldLastFrame = 0;
+    yieldRaf = requestAnimationFrame(yieldFrame);
+  }
+};
+
+// 侧栏 / 顶部胶囊 / 摇杆里的 [data-glass] 是铺满父容器的底色层，页签和文字是它的兄弟。
+// 只移底色层会让内容留在原地，所以这类全铺背景改为带整个父容器一起让步。
+const yieldHost = (el: HTMLElement): HTMLElement => {
+  const parent = el.parentElement;
+  if (!parent || parent === document.body || getComputedStyle(el).position !== "absolute") return el;
+  const pPos = getComputedStyle(parent).position;
+  if (pPos === "static") return el;
+  const er = el.getBoundingClientRect();
+  const pr = parent.getBoundingClientRect();
+  if (pr.width > 0 && pr.height > 0 && er.width >= pr.width * 0.8 && er.height >= pr.height * 0.8) {
+    return parent;
+  }
+  return el;
+};
+
+const yieldBegin = (el: HTMLElement) => {
+  if (yieldPressEl === el) return;
+  if (yieldPressEl) yieldFinish();
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const items: YieldItem[] = [];
+  const seen = new Set<HTMLElement>([el]);
+  for (const glass of document.querySelectorAll<HTMLElement>("[data-glass]")) {
+    if (!glass.isConnected) continue;
+    const host = yieldHost(glass);
+    if (seen.has(host) || host === el || el.contains(host) || host.contains(el)) continue;
+    seen.add(host);
+    const r = host.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0 || getComputedStyle(host).visibility === "hidden") continue;
+    // 嵌套玻璃只让最外层那一块动，避免父子两层位移叠加。
+    if (items.some(item => item.el.contains(host) || host.contains(item.el))) continue;
+    const vx = r.left + r.width / 2 - cx;
+    const vy = r.top + r.height / 2 - cy;
+    const d = Math.hypot(vx, vy);
+    if (d < 1 || d > YIELD_RADIUS_PX) continue;
+    const amp = YIELD_MAX_PX * (1 - d / YIELD_RADIUS_PX);
+    items.push({
+      el: host,
+      baseTranslate: host.style.translate || null,
+      baseComputed: getComputedStyle(host).translate,
+      dx: (vx / d) * amp,
+      dy: (vy / d) * amp,
+    });
+  }
+  if (items.length === 0) return;
+  yieldItems = items;
+  yieldPressEl = el;
+  yieldProgress = 0;
+  yieldVel = 0;
+  yieldTarget = 1;
+  yieldEnsureLoop();
+};
+
+const yieldOnPointerDown = (event: PointerEvent) => {
+  if (event.button !== 0) return;
+  if (isGlassSoftDisabled() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const target = event.target instanceof Element ? event.target : null;
+  const el = target?.closest<HTMLElement>("[data-glass]") ?? null;
+  if (!el) return;
+  yieldBegin(yieldHost(el));
+  yieldPointerId = event.pointerId;
+};
+
+const yieldOnPointerUp = (event: PointerEvent | Event) => {
+  if (event instanceof PointerEvent && yieldPointerId !== -1 && event.pointerId !== yieldPointerId) return;
+  if (!yieldPressEl) return;
+  yieldTarget = 0;
+  yieldPointerId = -1;
+  yieldEnsureLoop();
+};
+
+// 由 useGlass 在 commit 后调一次（幂等）：挂 window 级指针监听。
+export const installGlassRadialYield = () => {
+  if (yieldInstalled || typeof window === "undefined") return;
+  yieldInstalled = true;
+  window.addEventListener("pointerdown", yieldOnPointerDown, { capture: true });
+  window.addEventListener("pointerup", yieldOnPointerUp, { capture: true });
+  window.addEventListener("pointercancel", yieldOnPointerUp, { capture: true });
+  window.addEventListener("blur", yieldOnPointerUp);
+  document.addEventListener("visibilitychange", yieldOnPointerUp);
+};
