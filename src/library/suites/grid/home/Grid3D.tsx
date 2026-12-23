@@ -1027,7 +1027,6 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                                 pointerEvents: 'none',
                                                 // 按住摇杆（拖动中）时去掉底色，只留摇杆自身的流体玻璃；底色与阴影的进出
                                                 // 由上面的 transition 补间，松手复原时不再瞬间跳变。
-                                                boxShadow: thumbDragging ? '0 0 20px #0006' : '',
                                             }}
                                             // 摇杆的 opacity 交给 framer-motion，不写 CSS transition，
                                             // 免得覆盖上面底色与阴影的补间；元素自己的 opacity 不影响 backdrop-filter。
