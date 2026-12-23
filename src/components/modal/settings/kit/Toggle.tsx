@@ -12,6 +12,7 @@ import { TRACK_HEIGHT, TRACK_WIDTH } from './toggleThumb';
 // little while pressed (width and height, never a scale), follows a drag and stretches with the
 // speed of the hand. Pressed, and while liquid glass is in effect, the solid thumb gives way to a
 // glass lens that fades in (ToggleThumbGlass).
+// The press multiplier is at the ★ mark in toggleThumb.ts (PRESS_GROW_RATIO).
 
 type ToggleProps = {
     checked: boolean;
@@ -35,6 +36,9 @@ export const Toggle: React.FC<ToggleProps> = ({ checked, onChange, disabled, lab
     const handlePressStart = useCallback(() => {
         // Without ResizeObserver (a DOM outside a browser) liquid glass cannot mount.
         if (typeof ResizeObserver === 'undefined') return;
+        // Until the answer is back, the press shows the solid thumb; a switch pressed before must not
+        // leave the glass on after liquid glass was turned off.
+        setGlassAvailable(false);
         void import('../../../../shinoinject/liquidglass').then(({ isGlassSoftDisabled, isLiquidGlassEffective }) => {
             const effective = !isGlassSoftDisabled() && isLiquidGlassEffective();
             setGlassAvailable(effective);

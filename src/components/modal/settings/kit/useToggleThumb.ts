@@ -182,23 +182,6 @@ export const useToggleThumb = ({ trackRef, checked, onChange, disabled, reduced,
     // A drag ends on the other side: the click the browser sends after the pointer is not a tap on
     // the old state, so it is swallowed. The timer clears the flag if no click comes at all.
     const suppressClickRef = useRef(false);
-    // A controlled parent may not take the side the thumb was dragged to. Once it has had a tick to
-    // update `checked`, a thumb still on the other side returns to the side the prop names.
-    const snapBackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const cancelSnapBack = useCallback(() => {
-        if (snapBackTimerRef.current !== null) {
-            clearTimeout(snapBackTimerRef.current);
-            snapBackTimerRef.current = null;
-        }
-    }, []);
-    const armSnapBack = useCallback((target: boolean) => {
-        cancelSnapBack();
-        snapBackTimerRef.current = setTimeout(() => {
-            snapBackTimerRef.current = null;
-            if (checkedRef.current !== target) glideToChecked();
-        }, 0);
-    }, [cancelSnapBack, glideToChecked]);
-    useEffect(() => cancelSnapBack, [cancelSnapBack]);
 
     const finishGesture = useCallback((event: PointerEvent | React.PointerEvent<HTMLElement> | null, cancelled: boolean) => {
         const gesture = gestureRef.current;
@@ -225,9 +208,8 @@ export const useToggleThumb = ({ trackRef, checked, onChange, disabled, reduced,
         }, 0);
         if (next !== checkedRef.current) {
             onChangeRef.current(next);
-            armSnapBack(next);
         }
-    }, [armSnapBack, glideTo, glideToChecked, setPress, settleStretch, thumbLeft, trackRef]);
+    }, [glideTo, glideToChecked, setPress, settleStretch, thumbLeft, trackRef]);
 
     // A pointer let go outside the button, or the window losing focus, must still end the press.
     // A normal release reaches the button first and clears the gesture, so these find none.
@@ -257,7 +239,6 @@ export const useToggleThumb = ({ trackRef, checked, onChange, disabled, reduced,
         if (disabledRef.current) return;
         if (event.pointerType === 'mouse' && event.button !== 0) return;
         if (gestureRef.current) return;
-        cancelSnapBack();
         const track = trackRef.current;
         if (!track) return;
         const rect = track.getBoundingClientRect();
@@ -276,7 +257,7 @@ export const useToggleThumb = ({ trackRef, checked, onChange, disabled, reduced,
         stretchSpeedRef.current = 0;
         stretchSampleRef.current = { x: event.clientX, t: event.timeStamp };
         stretchTarget.set(0);
-    }, [cancelSnapBack, clearStretchIdleTimer, setPress, stretchTarget, trackRef]);
+    }, [clearStretchIdleTimer, setPress, stretchTarget, trackRef]);
 
     const handlePointerMove = useCallback((event: React.PointerEvent<HTMLElement>) => {
         const gesture = gestureRef.current;

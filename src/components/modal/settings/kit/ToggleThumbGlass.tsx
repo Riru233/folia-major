@@ -36,7 +36,7 @@ export const ToggleThumbGlass = React.memo(({ active, reduced }: ToggleThumbGlas
         };
     }, []);
     // A layer that has finished fading out stays in the DOM but leaves compositing until the next press.
-    const [dismissed, setDismissed] = useState(false);
+    const [dismissed, setDismissed] = useState(!active);
     const shown = active || !dismissed;
     const fade = kitTransition('move', reduced);
     const display = shown ? undefined : 'none';
@@ -50,7 +50,7 @@ export const ToggleThumbGlass = React.memo(({ active, reduced }: ToggleThumbGlas
                 data-glass-len="1"
                 data-glass-strength="10"
                 data-glass-blur="0"
-                data-glass-bend="5"
+                data-glass-bend="3"
                 data-glass-sat="3"
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 rounded-full"

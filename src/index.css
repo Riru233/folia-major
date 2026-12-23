@@ -63,9 +63,10 @@ body:lang(vi) {
    win7：整圈 0.5px 极细 outline，不挂伪元素。
    os26：没有 outline 也没有伪元素（两条规则都不匹配）。 */
 [data-glass]{
-   box-shadow: 0px 8px 16px rgba(40,40,40,0.2),inset 0px 8px 16px rgba(40,40,40,0.1);
+   box-shadow: 0px 8px 16px rgba(40,40,40,0.2),inset 0px 8px 16px rgba(40,40,40,0.15);
 }
 
+/* os27 */
 :root[data-glass-border="os27"] [data-glass]::before{
    content: '';
    position: absolute;
@@ -77,15 +78,15 @@ body:lang(vi) {
    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 80%, transparent 100%);
    mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 80%, transparent 100%);
 }
+:root[data-glass-border="os27"] [data-glass]{
+   outline: 1px solid rgba(45,45,45,0.1);
+}
 
+/* win7 */
 :root[data-glass-border="win7"] [data-glass]{
    outline: 1px solid rgba(45,45,45,0.35);
 }
 
-/* 非 os27 明确不生成描边伪元素，免得 HMR 或旧样式残留把左右边框带进来。 */
-:root:not([data-glass-border="os27"]) [data-glass]::before{
-   content: none;
-}
 
 /* 播放页空闲时隐藏鼠标指针。挂点在播放页的视觉层容器上，弹窗和浮动控件都在它外面，
    不会被波及，所以不需要 !important。
