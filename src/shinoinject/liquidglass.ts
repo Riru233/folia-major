@@ -1496,8 +1496,10 @@ export const installGlassPress = () => {
    果冻、按压缩放、framer-motion 的动画都在那两个属性上，两边互不覆盖。 */
 const YIELD_RADIUS_PX = 340;
 const YIELD_MAX_PX = 12;
-const YIELD_K = 1800;
-const YIELD_C = 36;
+// 手感与导航栏让步动画同一组弹簧（Grid3DNav 的 stiffness 260 / damping 11 / mass 0.8，折算成
+// 这里按质量归一的 k = 260/0.8、c = 11/0.8）：起手柔和、松手先越界再回底，不是一冲就到。
+const YIELD_K = 325;
+const YIELD_C = 13.75;
 const YIELD_STEP = 1 / 120;
 const YIELD_REST_OFF = 0.05;
 const YIELD_REST_V = 0.6;
