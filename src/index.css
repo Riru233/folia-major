@@ -57,16 +57,16 @@ body:lang(vi) {
   font-family: 'Inter', "Segoe UI", system-ui, var(--font-cjk-sans), sans-serif;
 }
 
-/* 玻璃边框样式：左右两道 1px 外描边，上下用竖向渐变遮罩淡出。
-   不直接给元素加 outline / mask：mask 会连内容和玻璃滤镜一起裁掉，
-   所以把描边放到 ::before 上，inset: -1px 让它落在宿主边框外侧（等同原来的 outline 位置），
-   只对这一层做渐变遮罩，圆角继承宿主。 */
+/* 玻璃边框材质（由 :root[data-glass-border] 切换，见设置 → 液态玻璃 → 边框材质）：
+   os27：左右两道外描边，上下用竖向渐变遮罩淡出；不直接给元素加 outline / mask，
+         免得 mask 连内容和玻璃滤镜一起裁掉，::before 的 inset: -1px 让它落在宿主边框外侧。
+   win7：整圈 0.5px 极细 outline，不挂伪元素。
+   os26：没有 outline 也没有伪元素（两条规则都不匹配）。 */
 [data-glass]{
    box-shadow: 0px 8px 16px rgba(40,40,40,0.2);
-   outline: 0.5px solid rgba(35,35,35,0.06);
 }
 
-[data-glass]::before{
+:root[data-glass-border="os27"] [data-glass]::before{
    content: '';
    position: absolute;
    inset: -1px;
@@ -76,6 +76,15 @@ body:lang(vi) {
    border-right: 1.5px solid rgba(45,45,45,0.35);
    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 80%, transparent 100%);
    mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 80%, transparent 100%);
+}
+
+:root[data-glass-border="win7"] [data-glass]{
+   outline: 1px solid rgba(45,45,45,0.35);
+}
+
+/* 非 os27 明确不生成描边伪元素，免得 HMR 或旧样式残留把左右边框带进来。 */
+:root:not([data-glass-border="os27"]) [data-glass]::before{
+   content: none;
 }
 
 /* 播放页空闲时隐藏鼠标指针。挂点在播放页的视觉层容器上，弹窗和浮动控件都在它外面，

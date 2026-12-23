@@ -18,6 +18,7 @@ import {
   LIQUID_GLASS_DISTORTION_SUPPORTED,
   LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE,
   type LiquidGlassLengthUnit,
+  type LiquidGlassBorderStyle,
 } from "../../../../shinoinject/liquidglass";
 import {
   LIQUID_GLASS_PRESETS,
@@ -91,6 +92,7 @@ const GLASS_GPU_BLOCKED = LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE;
 const O = {
     perfCheck: option(PERFORMANCE, 'perfCheck', 'options.perfCheck', { electronOnly: true }),
   glassDisabled: option(GLASS, "liquidGlassDisabled", "options.liquidGlassDisabled"),
+  glassBorderStyle: option(GLASS, "liquidGlassBorderStyle", "options.liquidGlassBorderStyle"),
   glassPreset: option(GLASS, "liquidGlassPreset", "options.liquidGlassPreset"),
   staticMode: option(
     PERFORMANCE,
@@ -249,6 +251,14 @@ const PRESET_LABEL_KEY: Record<LiquidGlassPresetId, string> = {
   eco: "options.liquidGlassPresetEco",
 };
 
+/** 边框材质的三种风格：win7 极细 outline、os26 无边框、os27 左右渐变外描边。 */
+const BORDER_STYLE_VALUES: readonly LiquidGlassBorderStyle[] = ["win7", "os26", "os27"];
+const BORDER_STYLE_LABEL_KEY: Record<LiquidGlassBorderStyle, string> = {
+  win7: "options.liquidGlassBorderWin7",
+  os26: "options.liquidGlassBorderOs26",
+  os27: "options.liquidGlassBorderOs27",
+};
+
 const GraphicsPage: React.FC = () => {
     const { t } = useTranslation();
     const { isDaylight } = useSettingsKitTheme();
@@ -281,6 +291,7 @@ const GraphicsPage: React.FC = () => {
     const glass = useLiquidGlassSettingsStore(
         useShallow((state) => ({
             glassDisabled: state.glassDisabled,
+            borderStyle: state.borderStyle,
             strength: state.strength,
             blur: state.blur,
             sat: state.sat,
@@ -294,6 +305,7 @@ const GraphicsPage: React.FC = () => {
             jelly: state.jelly,
             setStrength: state.handleSetLiquidGlassStrength,
             setGlassDisabled: state.handleSetGlassDisabled,
+            setBorderStyle: state.handleSetLiquidGlassBorderStyle,
             setBlur: state.handleSetLiquidGlassBlur,
             setSat: state.handleSetLiquidGlassSat,
             setBend: state.handleSetLiquidGlassBend,
@@ -477,6 +489,19 @@ const GraphicsPage: React.FC = () => {
             hint={t("options.liquidGlassDisabledDesc")}
           >
             <Toggle checked={glass.glassDisabled} onChange={glass.setGlassDisabled} />
+          </Row>
+          <Row
+            option={O.glassBorderStyle}
+            hint={t("options.liquidGlassBorderStyleDesc")}
+          >
+            <Segmented<LiquidGlassBorderStyle>
+              value={glass.borderStyle}
+              options={BORDER_STYLE_VALUES.map(style => ({
+                value: style,
+                label: t(BORDER_STYLE_LABEL_KEY[style]),
+              }))}
+              onChange={glass.setBorderStyle}
+            />
           </Row>
           <Row
             option={O.glassPreset}

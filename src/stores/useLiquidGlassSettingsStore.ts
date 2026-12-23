@@ -1,12 +1,15 @@
 import { create } from 'zustand';
 import {
+    LIQUID_GLASS_BORDER_STYLE_KEY,
     LIQUID_GLASS_DISABLED_KEY,
     LIQUID_GLASS_DEFAULTS,
     LIQUID_GLASS_EFFECT_KEYS,
     LIQUID_GLASS_STORAGE_KEYS,
     applyLiquidGlassParams,
+    applyLiquidGlassBorderStyle,
     clampLiquidGlassParam,
     clampLiquidGlassUnit,
+    readLiquidGlassBorderStyle,
     readLiquidGlassDisabled,
     readStoredLiquidGlassEffects,
     readStoredLiquidGlassParams,
@@ -15,6 +18,7 @@ import {
     type LiquidGlassEffects,
     type LiquidGlassLengthUnit,
     type LiquidGlassParams,
+    type LiquidGlassBorderStyle,
 } from '../shinoinject/liquidglass';
 
 // src/stores/useLiquidGlassSettingsStore.ts
@@ -44,9 +48,15 @@ const persistFlag = (key: string, value: boolean) => {
     }
 };
 
-type LiquidGlassSettingsPatch = Partial<LiquidGlassParams & LiquidGlassEffects & { glassDisabled: boolean }>;
+type LiquidGlassSettingsPatch = Partial<LiquidGlassParams & LiquidGlassEffects & {
+    glassDisabled: boolean;
+    borderStyle: LiquidGlassBorderStyle;
+}>;
 
-export type LiquidGlassSettingsState = LiquidGlassParams & LiquidGlassEffects & { glassDisabled: boolean } & {
+export type LiquidGlassSettingsState = LiquidGlassParams & LiquidGlassEffects & {
+    glassDisabled: boolean;
+    borderStyle: LiquidGlassBorderStyle;
+} & {
     handleSetLiquidGlassStrength: (value: number) => void;
     handleSetLiquidGlassBlur: (value: number) => void;
     handleSetLiquidGlassSat: (value: number) => void;
@@ -64,6 +74,8 @@ export type LiquidGlassSettingsState = LiquidGlassParams & LiquidGlassEffects & 
     handleSetLiquidGlassBgOpacity: (value: number) => void;
     /** 完全关闭玻璃效果（排查性能问题）：重启应用后生效。 */
     handleSetGlassDisabled: (disabled: boolean) => void;
+    /** 玻璃边框材质：win7 / os26 / os27，即时生效。 */
+    handleSetLiquidGlassBorderStyle: (style: LiquidGlassBorderStyle) => void;
     handleSetLiquidGlassLight: (enabled: boolean) => void;
     handleSetLiquidGlassJelly: (enabled: boolean) => void;
     /** 整组写入：导入外观配置或套用预设时一次应用，落库与刷新各走一次（未给的字段保持现值）。 */
@@ -111,7 +123,8 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
         const light = patch.light !== undefined ? patch.light : get().light;
         const jelly = patch.jelly !== undefined ? patch.jelly : get().jelly;
         const glassDisabled = patch.glassDisabled !== undefined ? patch.glassDisabled : get().glassDisabled;
-        set({ ...next, light, jelly, glassDisabled });
+        const borderStyle = patch.borderStyle !== undefined ? patch.borderStyle : get().borderStyle;
+        set({ ...next, light, jelly, glassDisabled, borderStyle });
         persistParam(LIQUID_GLASS_STORAGE_KEYS.strength, next.strength);
         persistParam(LIQUID_GLASS_STORAGE_KEYS.blur, next.blur);
         persistParam(LIQUID_GLASS_STORAGE_KEYS.sat, next.sat);
@@ -125,7 +138,9 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
         persistFlag(LIQUID_GLASS_EFFECT_KEYS.light, light);
         persistFlag(LIQUID_GLASS_EFFECT_KEYS.jelly, jelly);
         persistFlag(LIQUID_GLASS_DISABLED_KEY, glassDisabled);
+        persistText(LIQUID_GLASS_BORDER_STYLE_KEY, borderStyle);
         applyLiquidGlassParams(next);
+        applyLiquidGlassBorderStyle(borderStyle);
         setLiquidGlassLightEnabled(light);
         setLiquidGlassJellyEnabled(jelly);
     };
@@ -134,6 +149,7 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
         ...readStoredLiquidGlassParams(),
         ...readStoredLiquidGlassEffects(),
         glassDisabled: readLiquidGlassDisabled(),
+        borderStyle: readLiquidGlassBorderStyle(),
         handleSetLiquidGlassStrength: (value) => commit({ strength: value }),
         handleSetLiquidGlassBlur: (value) => commit({ blur: value }),
         handleSetLiquidGlassSat: (value) => commit({ sat: value }),
@@ -145,9 +161,10 @@ export const useLiquidGlassSettingsStore = create<LiquidGlassSettingsState>((set
         handleSetLiquidGlassPrecision: (value) => commit({ precision: value }),
         handleSetLiquidGlassBgOpacity: (value) => commit({ bgOpacity: value }),
         handleSetGlassDisabled: (disabled) => commit({ glassDisabled: disabled }),
+        handleSetLiquidGlassBorderStyle: (style) => commit({ borderStyle: style }),
         handleSetLiquidGlassLight: (enabled) => commit({ light: enabled }),
         handleSetLiquidGlassJelly: (enabled) => commit({ jelly: enabled }),
         handleSetLiquidGlassParams: (patch) => commit(patch),
-        resetLiquidGlassParams: () => commit({ ...LIQUID_GLASS_DEFAULTS, light: true, jelly: true, glassDisabled: false }),
+        resetLiquidGlassParams: () => commit({ ...LIQUID_GLASS_DEFAULTS, light: true, jelly: true, glassDisabled: false, borderStyle: 'os27' }),
     };
 });

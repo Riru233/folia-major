@@ -148,6 +148,18 @@ export const LIQUID_GLASS_STORAGE_KEYS = {
   precision: "liquidglass_precision",
   bgOpacity: "liquidglass_bg_opacity",
 } as const;
+// 边框材质：win7 是整圈极细 outline，os26 完全无边框无伪元素，os27 是左右外描边 + 竖向渐变遮罩。
+export type LiquidGlassBorderStyle = "win7" | "os26" | "os27";
+export const LIQUID_GLASS_BORDER_STYLE_KEY = "liquidglass_border_style";
+export const readLiquidGlassBorderStyle = (): LiquidGlassBorderStyle => {
+  const raw = typeof window !== "undefined" ? localStorage.getItem(LIQUID_GLASS_BORDER_STYLE_KEY) : null;
+  return raw === "win7" || raw === "os26" || raw === "os27" ? raw : "os27";
+};
+export const applyLiquidGlassBorderStyle = (style: LiquidGlassBorderStyle) => {
+  if (typeof document !== "undefined") document.documentElement.dataset.glassBorder = style;
+};
+// 模块加载即落地：首帧之前根元素就带上了边框材质，不必等设置面板被打开。
+applyLiquidGlassBorderStyle(readLiquidGlassBorderStyle());
 // 每个参数的量程：设置面板的滑杆和钳制共用同一份，UI 不会调出存不下的值。
 export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassNumberParams, { min: number; max: number }> = {
   strength: { min: 0, max: 6 },
