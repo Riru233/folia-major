@@ -63,7 +63,7 @@ body:lang(vi) {
    win7：整圈 0.5px 极细 outline，不挂伪元素。
    os26：没有 outline 也没有伪元素（两条规则都不匹配）。 */
 [data-glass]{
-   box-shadow: 0px 8px 16px rgba(40,40,40,0.2);
+   box-shadow: 0px 8px 16px rgba(40,40,40,0.2),inset 0px 8px 16px rgba(40,40,40,0.1);
 }
 
 :root[data-glass-border="os27"] [data-glass]::before{
