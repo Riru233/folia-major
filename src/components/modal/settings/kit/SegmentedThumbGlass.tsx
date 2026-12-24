@@ -52,11 +52,12 @@ export const SegmentedThumbGlass = React.memo(({ active, reduced }: SegmentedThu
                 data-glass-len="1"
                 data-glass-strength="2.5"
                 data-glass-blur="0"
-                data-glass-bend="5"
+                data-glass-gamma="10"
+                data-glass-bend="8"
                 data-glass-sat="3"
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 rounded-full"
-                style={{ display, borderRadius: radius }}
+                style={{ display, borderRadius: radius,boxShadow: 'inset 0px 8px 16px rgba(40,40,40,0.25)' }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: active ? 1 : 0 }}
                 transition={fade}
@@ -115,8 +116,8 @@ export const SegmentedThumbGlass = React.memo(({ active, reduced }: SegmentedThu
                             display,
                             borderRadius: radius,
                             backdropFilter: `url(#${filterId})`,
-                            maskImage: 'radial-gradient(ellipse at center, #0000 60%, #000 80%)',
-                            WebkitMaskImage: 'radial-gradient(ellipse at center, #0000 60%, #000 80%)',
+                            maskImage: 'radial-gradient(ellipse at center, #0000 40%, #000 50%)',
+                            WebkitMaskImage: 'radial-gradient(ellipse at center, #0000 40%, #000 50%)',
                         }}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: active ? 1 : 0 }}
@@ -125,9 +126,9 @@ export const SegmentedThumbGlass = React.memo(({ active, reduced }: SegmentedThu
                     {/* Progressive frost: the same edge-only blur bands as Grid3DNav's thumb, kept off
                         the middle so the option's label stays legible through the lens. */}
                     {[
-                        { blur: 'blur(1px)', edge: '13px', stop: '13px' },
-                        { blur: 'blur(2px)', edge: '9px', stop: '9px' },
-                        { blur: 'blur(5px)', edge: '6px', stop: '6px' },
+                        { blur: 'blur(1px)', edge: '20px', stop: '20px' },
+                        { blur: 'blur(2px)', edge: '15px', stop: '15px' },
+                        { blur: 'blur(5px)', edge: '10px', stop: '10px' },
                     ].map(({ blur, edge, stop }) => {
                         const mask = `linear-gradient(to bottom, #000 0, #0000 ${edge}, #0000 calc(100% - ${stop}), #000 100%)`;
                         return (
