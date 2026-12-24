@@ -61,13 +61,15 @@ body:lang(vi) {
    os27：左右两道外描边，上下用竖向渐变遮罩淡出；不直接给元素加 outline / mask，
          免得 mask 连内容和玻璃滤镜一起裁掉，::before 的 inset: -1px 让它落在宿主边框外侧。
    win7：整圈 0.5px 极细 outline，不挂伪元素。
-   os26：没有 outline 也没有伪元素（两条规则都不匹配）。 */
+   os26：没有 outline 也没有伪元素。
+   外层 :root 指定默认材质；[data-glass] 自身写了别的 data-glass-border 时以该独特值为准。 */
 [data-glass]{
    box-shadow: 0px 8px 16px rgba(40,40,40,0.2),inset 0px 8px 16px rgba(40,40,40,0.15);
 }
 
 /* os27 */
-:root[data-glass-border="os27"] [data-glass]::before{
+:is(:root[data-glass-border="os27"] [data-glass]:not([data-glass-border]),
+    [data-glass][data-glass-border="os27"])::before{
    content: '';
    position: absolute;
    inset: -1px;
@@ -78,15 +80,27 @@ body:lang(vi) {
    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 80%, transparent 100%);
    mask-image: linear-gradient(to bottom, transparent 0, #000 20%, #000 80%, transparent 100%);
 }
-:root[data-glass-border="os27"] [data-glass]{
+:is(:root[data-glass-border="os27"] [data-glass]:not([data-glass-border]),
+    [data-glass][data-glass-border="os27"]){
    outline: 1px solid rgba(45,45,45,0.1);
 }
 
 /* win7 */
-:root[data-glass-border="win7"] [data-glass]{
+:is(:root[data-glass-border="win7"] [data-glass]:not([data-glass-border]),
+    [data-glass][data-glass-border="win7"]){
    outline: 1px solid rgba(45,45,45,0.35);
 }
 
+/* 内层选了非 os27 材质时不生成 os27 的左右描边伪元素（也压掉 HMR 残留） */
+[data-glass][data-glass-border="win7"]::before,
+[data-glass][data-glass-border="os26"]::before{
+   content: none;
+}
+
+/* os26：显式覆盖时压掉外层带来的描边 */
+[data-glass][data-glass-border="os26"]{
+   outline: none;
+}
 
 /* 播放页空闲时隐藏鼠标指针。挂点在播放页的视觉层容器上，弹窗和浮动控件都在它外面，
    不会被波及，所以不需要 !important。

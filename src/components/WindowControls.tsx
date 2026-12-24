@@ -400,6 +400,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -431,6 +432,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -450,6 +452,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -482,6 +485,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -502,6 +506,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -567,6 +572,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="8"
       data-glass-blur="1"
       data-glass-bend="120"
