@@ -5097,10 +5097,10 @@ export default {
     "noDescription": "Tidak ada deskripsi tersedia"
   },
   "releaseNotes": {
-    "v27_0_2": {
-      "intro": "Selamat datang di 27.0.2, Fresco Update — sebuah pembaruan besar. NetEase kini disediakan oleh mod sumber komunitas, dan lirik tetap bisa diambil secara anonim dari platform yang belum dipasang; pustaka lokal mengikuti tag file dan hanya melengkapi yang kosong secara online; ada gaya lirik baru, Tune; dan strip info beranda Bravais terbuka menjadi dua kolom di jendela lebar. Versi ini juga memperbaiki aplikasi yang tertutup sekitar sepuluh detik setelah dibuka di beberapa jaringan (saat GitHub tidak bisa dijangkau dan pemeriksaan pembaruan beralih ke mirror).",
+    "v27_1_0": {
+      "intro": "Selamat datang di 27.1.0, Fresco Update — sebuah pembaruan besar. NetEase kini disediakan oleh mod sumber komunitas, dan lirik tetap bisa diambil secara anonim dari platform yang belum dipasang; pustaka lokal mengikuti tag file dan hanya melengkapi yang kosong secara online; ada gaya lirik baru, Tune; dan strip info beranda Bravais terbuka menjadi dua kolom di jendela lebar. Versi ini juga memperbaiki aplikasi yang tertutup sekitar sepuluh detik setelah dibuka di beberapa jaringan (saat GitHub tidak bisa dijangkau dan pemeriksaan pembaruan beralih ke mirror).",
       "banner": {
-        "alt": "Folia Deluxe 27.0.2 · Fresco Update Ultimate"
+        "alt": "Folia Deluxe 27.1.0 · Fresco Update Ultimate"
       },
       "lyricFallback": {
         "title": "Cadangan lirik anonim",

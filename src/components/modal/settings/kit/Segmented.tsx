@@ -112,11 +112,12 @@ const GlassSegmented = <T extends string>({ value, options, onChange, fill, disa
             className={`${fill ? 'flex w-full' : 'inline-flex max-w-full flex-wrap'} relative min-h-8 rounded-full bg-[var(--st-fill)] p-0.5${disabled ? ' pointer-events-none opacity-40' : ''}`}
         >
             {/* 摇杆：独立铺在轨道上的一层透镜，宽高由弹簧与指针驱动，按中心撑开、不写 CSS scale；
-                按下时抬到文字之上让透镜盖住文字，松手回到文字之下，静止时文字仍清晰。 */}
+                按下时抬到文字之上让透镜盖住文字，松手回到文字之下。文字与摇杆都压在设置弹窗顶栏
+                （z-10）之下，放大时不会盖住顶栏。 */}
             {thumb.thumbReady && (
                 <motion.div
                     aria-hidden="true"
-                    className={`st-t-move pointer-events-none absolute transition-[background-color,box-shadow] ${glassOn ? 'z-[60] bg-transparent' : 'z-10 bg-[var(--st-raise)]'}`}
+                    className={`st-t-move pointer-events-none absolute transition-[background-color,box-shadow] ${glassOn ? 'z-[5] bg-transparent' : 'z-[1] bg-[var(--st-raise)]'}`}
                     style={{
                         left: thumb.thumbBoxLeft,
                         top: thumb.thumbBoxTop,
@@ -143,7 +144,7 @@ const GlassSegmented = <T extends string>({ value, options, onChange, fill, disa
                             if (thumb.consumeSuppressedClick()) return;
                             if (!selected) onChange(option.value);
                         }}
-                        className={`st-t-fast relative z-20 h-7 touch-pan-y whitespace-nowrap rounded-full text-[13px] transition-colors disabled:cursor-not-allowed ${fill ? 'min-w-0 flex-1 px-2' : 'px-3'}${option.disabled ? ' opacity-40' : ''} ${selected || covered ? 'text-[color:var(--st-t1)]' : 'text-[color:var(--st-t2)] enabled:hover:text-[color:var(--st-t1)]'}`}
+                        className={`st-t-fast relative z-[2] h-7 touch-pan-y whitespace-nowrap rounded-full text-[13px] transition-colors disabled:cursor-not-allowed ${fill ? 'min-w-0 flex-1 px-2' : 'px-3'}${option.disabled ? ' opacity-40' : ''} ${selected || covered ? 'text-[color:var(--st-t1)]' : 'text-[color:var(--st-t2)] enabled:hover:text-[color:var(--st-t1)]'}`}
                     >
                         {option.icon
                             ? <span className="relative inline-flex min-w-0 items-center gap-1.5">{option.icon}<span className="truncate">{option.label}</span></span>

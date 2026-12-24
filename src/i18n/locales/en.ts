@@ -5098,10 +5098,10 @@ export default {
     "noDescription": "No description available",
   },
   "releaseNotes": {
-    "v27_0_2": {
-      "intro": "Welcome to 27.0.2, the Fresco Update—a major update. NetEase now comes from a community source mod, and lyrics can still be fetched anonymously from platforms you have not installed; the local library follows your file tags and only fills gaps online; there is a new lyric style, Tune; and the Bravais home info strip opens into two columns on wide windows. It also fixes the app quitting about ten seconds after start on some networks (when GitHub could not be reached and the update check asked the mirrors).",
+    "v27_1_0": {
+      "intro": "Welcome to 27.1.0, the Fresco Update—a major update. NetEase now comes from a community source mod, and lyrics can still be fetched anonymously from platforms you have not installed; the local library follows your file tags and only fills gaps online; there is a new lyric style, Tune; and the Bravais home info strip opens into two columns on wide windows. It also fixes the app quitting about ten seconds after start on some networks (when GitHub could not be reached and the update check asked the mirrors).",
       "banner": {
-        "alt": "Folia Deluxe 27.0.2 · Fresco Update Ultimate"
+        "alt": "Folia Deluxe 27.1.0 · Fresco Update Ultimate"
       },
       "lyricFallback": {
         "title": "Anonymous lyrics fallback",

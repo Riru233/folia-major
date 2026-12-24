@@ -5097,10 +5097,10 @@ export default {
     "noDescription": "暂无详细介绍",
   },
   "releaseNotes": {
-    "v27_0_2": {
-      "intro": "欢迎来到 27.0.2「Fresco Update」：这是一次重大更新。精简内置音源。本地曲库调整；新增歌词样式「调谐」；Bravais 调整。修复部分问题。",
+    "v27_1_0": {
+      "intro": "欢迎来到 27.1.0「Fresco Update」：这是一次重大更新。精简内置音源。本地曲库调整；新增歌词样式「调谐」；Bravais 调整。修复部分问题。",
       "banner": {
-        "alt": "Folia Deluxe 27.0.2 · Fresco Update Ultimate"
+        "alt": "Folia Deluxe 27.1.0 · Fresco Update Ultimate"
       },
       "lyricFallback": {
         "title": "匿名歌词保底",
