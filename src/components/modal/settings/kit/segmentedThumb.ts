@@ -6,8 +6,10 @@
 
 /** The option button's height in px; Segmented.tsx draws the same h-7 box. */
 export const SEGMENT_OPTION_HEIGHT = 28;
-/** Corner radius of the raised mark and its glass lens in px: half the option height, a full pill. */
+/** Corner radius of the resting mark in px: half the option height, a full pill. */
 export const SEGMENT_MARK_RADIUS = SEGMENT_OPTION_HEIGHT / 2;
+/** Pressed / grown mark radius: large enough that the browser clamps it to a full pill at any box height. */
+export const SEGMENT_MARK_FULL_RADIUS = 9999;
 
 // ★ 配置位置：按住放大增量（px）。宽高各加这么多，按中心对称撑开；0 就是不放大。
 export const SEGMENT_DRAG_GROW_PX = 14;

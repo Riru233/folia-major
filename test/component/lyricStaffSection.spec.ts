@@ -159,6 +159,12 @@ test.describe('lyric staff segmented pickers', () => {
         await page.mouse.down();
         await page.mouse.move(end.x, end.y, { steps: 12 });
         await widthCloseTo(wide.width + SEGMENT_DRAG_GROW_PX);
+        // 放大后的摇杆圆角仍是满胶囊：半径至少到当前高度的一半（以前固定 14px，涨到 42px 不再是全圆角）。
+        const shape = await thumb.evaluate((node) => {
+            const style = getComputedStyle(node);
+            return { height: parseFloat(style.height), radius: parseFloat(style.borderTopLeftRadius) };
+        });
+        expect(shape.radius).toBeGreaterThanOrEqual(shape.height / 2 - 0.5);
 
         // 再拖回窄项：宽度跟着缩回去。
         await page.mouse.move(start.x, start.y, { steps: 12 });

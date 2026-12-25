@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     SEGMENT_DRAG_GROW_PX,
+    SEGMENT_MARK_FULL_RADIUS,
     SEGMENT_MARK_RADIUS,
     SEGMENT_OPTION_HEIGHT,
     SEGMENT_SPEED_FOR_FULL_STRETCH,
@@ -20,6 +21,8 @@ describe('the segmented thumb under a press', () => {
     it('has a full pill radius and a positive press grow', () => {
         expect(SEGMENT_MARK_RADIUS).toBe(SEGMENT_OPTION_HEIGHT / 2);
         expect(SEGMENT_DRAG_GROW_PX).toBeGreaterThan(0);
+        // 按下放大后的盒子也得是满胶囊：半径至少到放大后高的一半，浏览器才会钳成半圆。
+        expect(SEGMENT_MARK_FULL_RADIUS).toBeGreaterThanOrEqual((SEGMENT_OPTION_HEIGHT + SEGMENT_DRAG_GROW_PX) / 2);
     });
 
     it('grows about the centre of the rest box', () => {

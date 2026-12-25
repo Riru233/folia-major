@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { kitTransition } from './motion';
-import { SEGMENT_MARK_RADIUS } from './segmentedThumb';
+import { SEGMENT_MARK_FULL_RADIUS } from './segmentedThumb';
 import { isChromiumRenderer } from '../../../../utils/platform';
 
 // src/components/modal/settings/kit/SegmentedThumbGlass.tsx
@@ -41,7 +41,7 @@ export const SegmentedThumbGlass = React.memo(({ active, reduced }: SegmentedThu
     const shown = active || !dismissed;
     const fade = kitTransition('move', reduced);
     const display = shown ? undefined : 'none';
-    const radius = SEGMENT_MARK_RADIUS;
+    const radius = SEGMENT_MARK_FULL_RADIUS;
 
     return (
         <>

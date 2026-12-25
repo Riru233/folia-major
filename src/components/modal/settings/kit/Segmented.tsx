@@ -4,7 +4,7 @@ import { kitTransition, useKitReducedMotion } from './motion';
 import { useRowAria } from './Row';
 import { useSegmentedThumb } from './useSegmentedThumb';
 import { SegmentedThumbGlass } from './SegmentedThumbGlass';
-import { SEGMENT_MARK_RADIUS } from './segmentedThumb';
+import { SEGMENT_MARK_FULL_RADIUS, SEGMENT_MARK_RADIUS } from './segmentedThumb';
 import { useGlass } from '../../../../shinoinject/useGlass';
 import { isGlassSoftDisabled } from '../../../../shinoinject/liquidglass';
 
@@ -123,7 +123,7 @@ const GlassSegmented = <T extends string>({ value, options, onChange, fill, disa
                         top: thumb.thumbBoxTop,
                         width: thumb.thumbBoxWidth,
                         height: thumb.thumbBoxHeight,
-                        borderRadius: SEGMENT_MARK_RADIUS,
+                        borderRadius: SEGMENT_MARK_FULL_RADIUS,
                         boxShadow: glassOn ? '0 2px 10px rgba(0, 0, 0, 0.25)' : '0 1px 2px rgba(0, 0, 0, 0.2)',
                     }}
                 >
