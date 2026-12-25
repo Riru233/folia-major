@@ -31,6 +31,15 @@
     transform: scale(1.15);
 }
 
+/* ---- the liquid-glass slider thumb: while pressed, the overlay thumb stands in for the native one */
+.st-slider[data-glass-pressed]::-webkit-slider-thumb {
+    opacity: 0;
+}
+
+.st-slider[data-glass-pressed]::-moz-range-thumb {
+    opacity: 0;
+}
+
 /* ---- the stacked slider: the box its row keeps controls in gives way, so the slider's value ends
    the label's line and its track spans the row under it. A disabled row dims the two parts itself. */
 .st-row > div:has(> .st-slider-stacked),

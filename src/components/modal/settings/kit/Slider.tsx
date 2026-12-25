@@ -1,5 +1,9 @@
-import React, { useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion, useSpring, useTransform } from 'framer-motion';
 import { useRowAria } from './Row';
+import { useKitReducedMotion } from './motion';
+import { SliderThumbGlass } from './SliderThumbGlass';
+import { SLIDER_THUMB_PRESS_GROW_PX, SLIDER_THUMB_SIZE } from './sliderThumb';
 
 // src/components/modal/settings/kit/Slider.tsx
 // A slider with its value beside it. The filled part of the track is a gradient cut at --st-p, which
@@ -15,11 +19,16 @@ import { useRowAria } from './Row';
 //
 // Stacked, for a narrow column: alone in its Row, the value ends the label's line and the track
 // spans the row under it (kit.css lets the two parts lie in the row itself).
+//
+// Under liquid glass (the same boundary as Toggle / Segmented) the pressed thumb is an overlay that
+// grows about its centre and fades a glass lens into it; the native thumb steps aside while pressed.
+// Frosted glass / eco preset / safety mode (liquid glass not in effect): the original native thumb.
 
-/** The thumb is 16px wide: its centre stops this far inside each end of the track. */
-const THUMB_INSET = 8;
+/** The thumb's side in px: its centre stops this far inside each end of the track. */
+const THUMB_INSET = SLIDER_THUMB_SIZE / 2;
 /** How near a mark, in px, the thumb has to be to land on it. */
 const MARK_REACH = 6;
+const PRESS_GROW_SPRING = { stiffness: 500, damping: 30 } as const;
 
 const RANGE_CLASS = [
     'st-slider block h-5 min-w-0 max-w-full cursor-pointer appearance-none bg-transparent disabled:cursor-not-allowed',
@@ -49,6 +58,42 @@ export const landOnMark = (value: number, marks: ReadonlyArray<number>, reach: n
     return nearest !== null && Math.abs(nearest - value) <= reach ? nearest : value;
 };
 
+/** Whether liquid glass is in effect. Read from the glass store once its module has loaded; the
+ *  liquid-glass test is the glass module's own (safety mode, energy-saving GPU and the blur-only
+ *  preset all count as off). Without ResizeObserver (a DOM outside a browser) it stays off.
+ *  `null` until the answer is in, so the first frame (and a test) can tell "not yet" from "off". */
+const useLiquidGlassMode = (): boolean | null => {
+    const [on, setOn] = useState<boolean | null>(null);
+    useEffect(() => {
+        if (typeof ResizeObserver === 'undefined') return undefined;
+        let cancelled = false;
+        let unsubscribe: (() => void) | undefined;
+        void Promise.all([
+            import('../../../../shinoinject/liquidglass'),
+            import('../../../../stores/useLiquidGlassSettingsStore'),
+        ]).then(([glass, store]) => {
+            if (cancelled) return;
+            const read = () => {
+                const state = store.useLiquidGlassSettingsStore.getState();
+                setOn(
+                    !glass.LIQUID_GLASS_DISABLED
+                    && !glass.LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE
+                    && state.strength > 0
+                    && state.bend > 0
+                    && state.thickness > 0,
+                );
+            };
+            read();
+            unsubscribe = store.useLiquidGlassSettingsStore.subscribe(read);
+        });
+        return () => {
+            cancelled = true;
+            unsubscribe?.();
+        };
+    }, []);
+    return on;
+};
+
 type SliderProps = {
     value: number;
     min: number;
@@ -69,6 +114,39 @@ export const Slider: React.FC<SliderProps> = ({ value, min, max, step = 1, onCha
     const dragging = useRef(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const aria = useRowAria();
+    const glassMode = useLiquidGlassMode();
+    const glassActive = glassMode === true;
+    const reduced = useKitReducedMotion();
+    // The pressed thumb: wider and taller about its centre, with a glass lens faded into it.
+    // The glass layers mount on the first press and stay mounted, so an untouched slider carries no filter.
+    const [pressed, setPressed] = useState(false);
+    const [glassMounted, setGlassMounted] = useState(false);
+    const pressGrow = useSpring(0, PRESS_GROW_SPRING);
+    const pressedThumbSize = useTransform(pressGrow, grow => SLIDER_THUMB_SIZE + grow);
+    const updatePress = useCallback((down: boolean) => {
+        setPressed(down);
+        const grow = down ? SLIDER_THUMB_PRESS_GROW_PX : 0;
+        if (reduced) pressGrow.jump(grow);
+        else pressGrow.set(grow);
+    }, [pressGrow, reduced]);
+    // A pointer let go outside the slider, or the window losing focus, must still end the press.
+    useEffect(() => {
+        if (!pressed) return undefined;
+        const release = () => updatePress(false);
+        window.addEventListener('pointerup', release);
+        window.addEventListener('pointercancel', release);
+        window.addEventListener('blur', release);
+        return () => {
+            window.removeEventListener('pointerup', release);
+            window.removeEventListener('pointercancel', release);
+            window.removeEventListener('blur', release);
+        };
+    }, [pressed, updatePress]);
+    // A slider disabled, or liquid glass turned off, while held lets go without staying grown.
+    useEffect(() => {
+        if ((disabled || !glassActive) && pressed) updatePress(false);
+    }, [disabled, glassActive, pressed, updatePress]);
+
     const shown = onTrack(value, min, max, step);
     const filled = max > min ? ((shown - min) / (max - min)) * 100 : 0;
     // Each mark where the track can show it: what the thumb lands on and what a press on its name sets.
@@ -121,18 +199,27 @@ export const Slider: React.FC<SliderProps> = ({ value, min, max, step = 1, onCha
                 step={step}
                 value={shown}
                 disabled={disabled}
-                onPointerDown={() => {
+                data-glass-mode={glassMode === null ? undefined : glassMode ? 'on' : 'off'}
+                data-glass-pressed={glassActive && pressed ? '' : undefined}
+                onPointerDown={(event) => {
                     dragging.current = true;
+                    if (glassActive && !disabled && (event.pointerType !== 'mouse' || event.button === 0)) {
+                        setGlassMounted(true);
+                        updatePress(true);
+                    }
                 }}
                 onPointerUp={() => {
                     dragging.current = false;
+                    if (pressed) updatePress(false);
                 }}
                 onPointerCancel={() => {
                     dragging.current = false;
+                    if (pressed) updatePress(false);
                 }}
                 // A pointer let go outside the slider may not say so here.
                 onBlur={() => {
                     dragging.current = false;
+                    if (pressed) updatePress(false);
                 }}
                 onKeyDown={() => {
                     dragging.current = false;
@@ -150,6 +237,19 @@ export const Slider: React.FC<SliderProps> = ({ value, min, max, step = 1, onCha
                 className={`${RANGE_CLASS} ${stacked ? 'w-full' : 'w-[200px]'}${stops ? ' relative' : ''}`}
                 style={{ '--st-p': `${filled}%` } as React.CSSProperties}
             />
+            {glassActive && glassMounted && (
+                // 玻璃拖杆：独立像压在原生拇指的落点上，按下时宽高按中心撑开（不写 scale，玻璃的圆角与
+                // 位移图才不会被拉歪）；原生拇指在按下期间由 kit.css 的 [data-glass-pressed] 藏起来。
+                <span aria-hidden="true" className="pointer-events-none absolute inset-x-2 top-0 h-5">
+                    <motion.span
+                        data-slider-thumb=""
+                        className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+                        style={{ left: `${filled}%`, width: pressedThumbSize, height: pressedThumbSize }}
+                    >
+                        <SliderThumbGlass active={pressed} reduced={reduced} />
+                    </motion.span>
+                </span>
+            )}
         </>
     );
 
