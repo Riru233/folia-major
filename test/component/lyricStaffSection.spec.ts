@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { SEGMENT_DRAG_GROW_PX } from '../../src/components/modal/settings/kit/segmentedThumb';
 
 // test/component/lyricStaffSection.spec.ts
 // 覆盖歌词过滤面板里「开头制作人员信息」区块的接线：策略按钮和滑块是不是真的驱动了
@@ -119,6 +120,54 @@ test.describe('lyric staff segmented pickers', () => {
             }
         });
     }
+
+    test('auto-widths the thumb to the option under the pointer while dragging', async ({ mount, page }) => {
+        await mount('lyricStaffSection');
+
+        const group = sample(page, 'long-intro').locator('[data-staff-absorb-group]');
+        const options = group.locator('button[aria-pressed]');
+        await expect(options).toHaveCount(3);
+        const thumb = group.locator('[role="group"] > div[aria-hidden="true"]');
+        await expect(thumb).toBeVisible();
+
+        const boxes = await options.evaluateAll(nodes => nodes.map((node) => {
+            const rect = node.getBoundingClientRect();
+            return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+        }));
+        const narrow = boxes[0];
+        const wide = boxes[2];
+        // 选项本身要有明显不同的宽度，自动变宽才看得出来。
+        expect(wide.width).toBeGreaterThan(narrow.width + 20);
+
+        const thumbWidth = async () => (await thumb.boundingBox())!.width;
+        const widthCloseTo = (expected: number) => expect.poll(
+            async () => Math.abs((await thumbWidth()) - expected),
+            { timeout: 4000 },
+        ).toBeLessThan(1.5);
+        const centerOf = (box: { x: number; y: number; width: number; height: number }) => ({
+            x: box.x + box.width / 2,
+            y: box.y + box.height / 2,
+        });
+
+        // 静止时摇杆就是选中项（默认 Off）的宽度。
+        await widthCloseTo(narrow.width);
+
+        // 按住窄项、拖到最宽的项：摇杆像 grid 导航栏那样自动变成指针所在项的宽度（按住放大再加 14px）。
+        const start = centerOf(narrow);
+        const end = centerOf(wide);
+        await page.mouse.move(start.x, start.y);
+        await page.mouse.down();
+        await page.mouse.move(end.x, end.y, { steps: 12 });
+        await widthCloseTo(wide.width + SEGMENT_DRAG_GROW_PX);
+
+        // 再拖回窄项：宽度跟着缩回去。
+        await page.mouse.move(start.x, start.y, { steps: 12 });
+        await widthCloseTo(narrow.width + SEGMENT_DRAG_GROW_PX);
+
+        // 松手回到原选项：宽度收回选中项的宽，没有按住放大。
+        await page.mouse.up();
+        await widthCloseTo(narrow.width);
+    });
 });
 
 test.describe('playback lyrics settings', () => {

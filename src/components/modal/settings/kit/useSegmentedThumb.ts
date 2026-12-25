@@ -97,6 +97,9 @@ export const useSegmentedThumb = <K extends string>({
     const trackStartRef = useRef(0);
     const trackScaleRef = useRef(1);
     const gestureRef = useRef<{ pointerId: number; startX: number; startY: number; moved: boolean } | null>(null);
+    // 拖动中指针的 clientX：宽度弹簧跟着指针所在项变宽 / 变窄时，用它把基准盒子的中心重新钉回指针下，
+    // 否则宽度在跑、left 只在 pointermove 那一下写，停住的那几帧中心会漂（同 grid 导航栏的摇杆）。
+    const dragPointerXRef = useRef<number | null>(null);
     const itemsRef = useRef(items);
     const activeValueRef = useRef(activeValue);
     const enabledRef = useRef(enabled);
@@ -247,6 +250,15 @@ export const useSegmentedThumb = <K extends string>({
         return best;
     }, []);
 
+    // 真拖动（越过阈值）后，宽度弹簧带动的每一帧把中心对回指针；按下只吸附、还没拖时不抢
+    // glideToIndex 设下的目标，免得摇杆先滑到落点再滑到项中心，变成两段式移动。
+    useMotionValueEvent(thumbSize, 'change', () => {
+        if (!draggingRef.current || !gestureRef.current?.moved) return;
+        const clientX = dragPointerXRef.current;
+        if (clientX === null) return;
+        thumbPos.jump(pointerTarget(clientX).pos);
+    });
+
     const updateCovered = useCallback((index: number) => {
         setCoveredIndex(prev => (prev === index ? prev : index));
     }, []);
@@ -269,6 +281,7 @@ export const useSegmentedThumb = <K extends string>({
         if (event && event.pointerId !== gesture.pointerId) return;
         gestureRef.current = null;
         draggingRef.current = false;
+        dragPointerXRef.current = null;
         setDragging(false);
         updateCovered(-1);
         const track = trackRef.current;
@@ -334,11 +347,19 @@ export const useSegmentedThumb = <K extends string>({
         trackStartRef.current = rect.left;
         trackScaleRef.current = track.offsetWidth > 0 ? rect.width / track.offsetWidth : 1;
         gestureRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
+        dragPointerXRef.current = event.clientX;
         draggingRef.current = true;
         setDragging(true);
-        const target = pointerTarget(event.clientX);
-        thumbPos.set(target.pos);
-        updateCovered(indexAtClientX(event.clientX));
+        // 按下就吸附到落点所在那一项：位置和基准宽度一起交给弹簧。宽度弹簧随即变成那一项的宽，
+        // 和 grid 导航栏的摇杆一样从落点那一项的形状开始；还没越过阈值前不跟手（见 pointermove）。
+        const pressedIndex = indexAtClientX(event.clientX);
+        if (pressedIndex >= 0) {
+            glideToIndex(pressedIndex);
+        } else {
+            const target = pointerTarget(event.clientX);
+            thumbPos.set(target.pos);
+        }
+        updateCovered(pressedIndex);
         if (reducedRef.current) dragGrow.jump(SEGMENT_DRAG_GROW_PX);
         else dragGrow.set(SEGMENT_DRAG_GROW_PX);
         stretchReturnRef.current?.stop();
@@ -347,7 +368,7 @@ export const useSegmentedThumb = <K extends string>({
         stretchSpeedRef.current = 0;
         stretchSampleRef.current = { x: event.clientX, t: event.timeStamp };
         stretchTarget.set(0);
-    }, [clearStretchIdleTimer, disabled, dragGrow, indexAtClientX, measure, pointerTarget, stretchTarget, thumbPos, trackRef, updateCovered]);
+    }, [clearStretchIdleTimer, disabled, dragGrow, glideToIndex, indexAtClientX, measure, pointerTarget, stretchTarget, thumbPos, trackRef, updateCovered]);
 
     const handlePointerMove = useCallback((event: React.PointerEvent<HTMLElement>) => {
         const gesture = gestureRef.current;
@@ -360,11 +381,15 @@ export const useSegmentedThumb = <K extends string>({
             event.currentTarget.setPointerCapture(event.pointerId);
             event.preventDefault();
         }
+        dragPointerXRef.current = event.clientX;
+        // 宽度自动跟着指针所在项：和 grid 导航栏的摇杆一样，拖到哪一项就变成哪一项的宽（弹簧补间）。
+        const hoveredIndex = indexAtClientX(event.clientX);
+        if (hoveredIndex >= 0) thumbSize.set(layoutRef.current[hoveredIndex].size);
         const target = pointerTarget(event.clientX);
         thumbPos.jump(target.pos);
-        updateCovered(indexAtClientX(event.clientX));
+        updateCovered(hoveredIndex);
         sampleStretch(event.clientX, event.timeStamp, isSegmentThumbAtEdge(target.pos, target.max));
-    }, [indexAtClientX, pointerTarget, sampleStretch, thumbPos, updateCovered]);
+    }, [indexAtClientX, pointerTarget, sampleStretch, thumbPos, thumbSize, updateCovered]);
 
     const handlePointerUp = useCallback((event: React.PointerEvent<HTMLElement>) => {
         finishGesture(event, false);
