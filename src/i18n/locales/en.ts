@@ -5103,6 +5103,26 @@ export default {
       "banner": {
         "alt": "Folia Deluxe 27.1.0 · Fresco Update Ultimate"
       },
+      "animation": {
+        "title": "Motion polish",
+        "description": "Pressing a glass surface makes nearby glass yield aside radially and bounce back on release; the jelly restore now settles with an underdamped bounce, and the yield motion reaches more places, including the home navigation."
+      },
+      "glassBorder": {
+        "title": "Glass border material",
+        "description": "Settings → Liquid Glass now has a Border Material choice with three styles: Win7's thin full outline, OS26's borderless look and OS27's left/right gradient strokes, applied instantly. Glass containers gain an inner shadow, and window controls use the Win7 border."
+      },
+      "textGlass": {
+        "title": "Text liquid glass",
+        "description": "The Glaze lyric style gains a Text Background Blur control. Text refraction now samples inward from the glyph strokes, with the refraction distance derived from the font size and adjustable in Settings; displacement map precision is adjustable too."
+      },
+      "safetyMode": {
+        "title": "Safe mode",
+        "description": "In Safe Mode liquid glass becomes an opaque fill, making rendering and performance problems easy to isolate. Power-saving GPU and the Power saving preset share the same soft disable: filters and background blur stop, only Background Tint Opacity stays adjustable, and the settings search box layout is fixed."
+      },
+      "glassControls": {
+        "title": "Glass controls",
+        "description": "Switches and segmented choices show a liquid-glass joystick and a press grow; when liquid glass is not in effect they fall back to their plain look."
+      },
       "lyricFallback": {
         "title": "Anonymous lyrics fallback",
         "description": "When a platform is not installed or not ready yet, Folia fetches lyrics, song details and the chorus anonymously from the QQ Music, KuGou and NetEase web APIs, marked “Anonymous”. Turn it on or off in Settings → Sources. Matching now also knows artist aliases and translated titles in brackets."

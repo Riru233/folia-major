@@ -5068,6 +5068,26 @@ export default {
       "banner": {
         "alt": "Folia Deluxe 27.1.0 · Fresco Update Ultimate"
       },
+      "animation": {
+        "title": "Tinh chỉnh chuyển động",
+        "description": "Khi nhấn một bề mặt kính, kính xung quanh nhường ra theo hướng bán kính rồi nảy lại khi thả; hiệu ứng đàn hồi khi phục hồi giờ dao động tắt dần có nảy, và chuyển động nhường chỗ xuất hiện ở nhiều nơi hơn, kể cả thanh điều hướng trang chủ."
+      },
+      "glassBorder": {
+        "title": "Chất liệu viền kính",
+        "description": "Cài đặt → Kính lỏng có thêm lựa chọn Chất liệu viền với ba kiểu — viền mảnh bao quanh kiểu Win7, không viền kiểu OS26 và viền chuyển sắc trái/phải kiểu OS27 — áp dụng ngay. Khung kính có thêm bóng trong, và nút cửa sổ dùng viền kiểu Win7."
+      },
+      "textGlass": {
+        "title": "Kính lỏng cho chữ",
+        "description": "Kiểu lời bài hát Lưu ly có thêm điều khiển Độ mờ nền chữ. Khúc xạ chữ giờ lấy mẫu vào phía trong nét chữ, với khoảng cách khúc xạ tính theo cỡ chữ và chỉnh được trong Cài đặt; độ chính xác bản đồ dịch chuyển cũng chỉnh được."
+      },
+      "safetyMode": {
+        "title": "Chế độ an toàn",
+        "description": "Ở Chế độ an toàn, kính lỏng chuyển sang nền đặc để dễ khoanh vùng lỗi hiển thị và hiệu năng. GPU tiết kiệm điện và thiết lập Tiết kiệm điện dùng chung cơ chế tắt mềm: bộ lọc và mờ nền dừng hoạt động, chỉ còn Độ đậm màu nền chỉnh được, và bố cục ô tìm kiếm trong Cài đặt được sửa."
+      },
+      "glassControls": {
+        "title": "Điều khiển bằng kính",
+        "description": "Công tắc và lựa chọn phân đoạn hiện cần điều khiển kính lỏng và phóng to khi nhấn; khi kính lỏng không có hiệu lực, chúng trở lại giao diện thường."
+      },
       "lyricFallback": {
         "title": "Dự phòng lời bài hát ẩn danh",
         "description": "Khi một nền tảng chưa được cài hoặc chưa sẵn sàng, Folia lấy ẩn danh lời bài hát, thông tin bài và đoạn điệp khúc từ API web của QQ Music, KuGou và NetEase, có gắn nhãn “Ẩn danh”. Bật tắt trong Cài đặt → Nguồn. Việc khớp giờ cũng nhận ra tên khác của nghệ sĩ và tên dịch trong ngoặc."

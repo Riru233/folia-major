@@ -141,7 +141,8 @@ vec3 snowGround(vec2 q, float b, float t) {
   return base * (0.86 + 0.2 * n + 0.07 * grain) * (0.75 + 0.25 * min(uSnowLight, 1.0));
 }
 float snowDisc(vec2 d, float r, float aa) { return 1.0 - smoothstep(r - aa, r + aa, length(d)); }
-// 路边一个雪人：三个雪球摞起来，煤球眼睛、胡萝卜鼻子、树枝手臂、主题色围巾；跟着街景往后退，隔着一段路一个。
+// 路边一个雪人：三个雪球摞起来，煤球眼睛、胡萝卜鼻子、树枝手臂、主题色围巾，头顶一顶红色圣诞帽（白毛边、白绒球）；
+// 跟着街景往后退，隔着一段路一个。
 // 返回预乘颜色和覆盖度，和楼群缓存一样由调用方混进去。
 vec4 snowman(vec2 q, float b, float t) {
   float aa = max(b, 0.0016);
@@ -159,9 +160,21 @@ vec4 snowman(vec2 q, float b, float t) {
     float mid = snowDisc(d - vec2(0.0, -0.12), 0.037, aa);
     float head = snowDisc(d - vec2(0.0, -0.175), 0.027, aa);
     float body = max(max(lo, mid), head);
-    if (body <= 0.0) continue;
+    // 圣诞帽压在头顶：白毛边、红帽身往上收成朝右弯的尖，尖上一颗白绒球。帽身伸出雪球之外，
+    // 覆盖度要把它算进去，不然会被 body 裁掉。
+    float hatBrim = softBox(d - vec2(0.0, -0.193), vec2(0.025, 0.0042), aa);
+    float hatH = -0.1972 - d.y;           // 从毛边上沿往上（d.y 更小）的高度
+    float hatK = clamp(hatH / 0.032, 0.0, 1.0);
+    float hatW = mix(0.021, 0.0015, hatK);
+    float hatX = 0.019 * hatK * hatK;     // 帽尖往右弯
+    float hatCone = smoothstep(-aa, aa, hatH) * (1.0 - smoothstep(0.032 - aa, 0.032 + aa, hatH))
+      * (1.0 - smoothstep(hatW - aa, hatW + aa, abs(d.x - hatX)));
+    float hatPom = snowDisc(d - vec2(0.019, -0.2315), 0.0058, aa);
+    float cov = max(body, max(max(hatCone, hatBrim), hatPom));
+    if (cov <= 0.0) continue;
     // 雪球：上亮下暗，带一点蓝；雪地被压暗时雪人也跟着暗一点，不至于从地上跳出来
-    vec3 snow = vec3(0.90, 0.94, 1.0) * (0.82 + 0.18 * smoothstep(0.06, -0.04, d.y)) * (0.85 + 0.15 * min(uSnowLight, 1.0));
+    float lit = 0.85 + 0.15 * min(uSnowLight, 1.0);
+    vec3 snow = vec3(0.90, 0.94, 1.0) * (0.82 + 0.18 * smoothstep(0.06, -0.04, d.y)) * lit;
     // 手臂（两根枯枝）、围巾、眼睛、胡萝卜鼻子
     float arms = softBox(d - vec2(-0.058, -0.135), vec2(0.035, 0.0022), aa) + softBox(d - vec2(0.058, -0.135), vec2(0.035, 0.0022), aa);
     float scarf = softBox(d - vec2(0.0, -0.155), vec2(0.030, 0.0055), aa);
@@ -171,7 +184,10 @@ vec4 snowman(vec2 q, float b, float t) {
     col = mix(col, mix(uLa, SODIUM, 0.2), clamp(scarf, 0.0, 1.0));
     col = mix(col, vec3(0.03, 0.04, 0.06), clamp(eyes, 0.0, 1.0));
     col = mix(col, vec3(1.0, 0.52, 0.14), clamp(nose, 0.0, 1.0));
-    res = vec4(mix(res.rgb, col, body), max(res.a, body));
+    // 圣诞帽压在头顶：红帽身、白毛边与白绒球
+    col = mix(col, vec3(0.78, 0.10, 0.11) * lit, clamp(hatCone, 0.0, 1.0));
+    col = mix(col, vec3(0.96, 0.96, 0.98) * lit, clamp(max(hatBrim, hatPom), 0.0, 1.0));
+    res = vec4(mix(res.rgb, col, cov), max(res.a, cov));
   }
   return res;
 }

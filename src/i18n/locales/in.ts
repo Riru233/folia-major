@@ -5102,6 +5102,26 @@ export default {
       "banner": {
         "alt": "Folia Deluxe 27.1.0 · Fresco Update Ultimate"
       },
+      "animation": {
+        "title": "Pemolesan animasi",
+        "description": "Menekan permukaan kaca membuat kaca di sekitarnya menyingkir radial dan memantul kembali saat dilepas; pemulihan jelly kini mereda dengan pantulan underdamped, dan animasi menyingkir menjangkau lebih banyak tempat, termasuk navigasi beranda."
+      },
+      "glassBorder": {
+        "title": "Material tepi kaca",
+        "description": "Pengaturan → Kaca cair kini punya pilihan Material Tepi dengan tiga gaya — garis tepi tipis penuh ala Win7, tampilan tanpa tepi ala OS26, dan garis gradasi kiri/kanan ala OS27 — langsung berlaku. Wadah kaca mendapat bayangan dalam, dan tombol jendela memakai tepi gaya Win7."
+      },
+      "textGlass": {
+        "title": "Kaca cair untuk teks",
+        "description": "Gaya lirik Glaze mendapat kontrol Kabur Latar Teks. Refraksi teks kini mengambil sampel ke dalam dari goresan huruf, dengan jarak refraksi dihitung dari ukuran huruf dan bisa diatur di Pengaturan; presisi peta pergeseran juga bisa diatur."
+      },
+      "safetyMode": {
+        "title": "Mode Aman",
+        "description": "Dalam Mode Aman kaca cair berubah menjadi isian buram agar masalah render dan performa mudah ditelusuri. GPU hemat daya dan preset Hemat daya memakai penonaktifan lunak yang sama: filter dan blur latar berhenti, hanya Opasitas Warna Latar yang tetap bisa diatur, dan tata letak kotak pencarian pengaturan diperbaiki."
+      },
+      "glassControls": {
+        "title": "Kontrol berkaca",
+        "description": "Sakelar dan pilihan bersegmen memperlihatkan joystick kaca cair serta membesar saat ditekan; saat kaca cair tidak berlaku, keduanya kembali ke tampilan biasa."
+      },
       "lyricFallback": {
         "title": "Cadangan lirik anonim",
         "description": "Saat sebuah platform belum dipasang atau belum siap, Folia mengambil lirik, info lagu, dan reff secara anonim dari API web QQ Music, KuGou, dan NetEase, ditandai “Anonim”. Nyalakan atau matikan di Pengaturan → Sumber. Pencocokan kini juga mengenali alias artis dan judul terjemahan dalam kurung."
