@@ -1134,17 +1134,20 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                             <button
                                                 data-glass
                                                 data-glass-bend="5"
+                                                data-glass-bg-global={!action.disabled}
                                                 key={action.id}
                                                 onClick={action.onClick}
                                                 disabled={action.disabled}
                                                 title={action.title}
-                                                className={`flex h-7 disabled:text-[var(--text-primary)]/30 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:saturate-[10%] disabled:opacity-80 ${
+                                                className={`flex h-7 disabled:text-[var(--text-primary)]/60 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors disabled:cursor-not-allowed ${
                                                 action.active ? chrome.strongText : chrome.softText
                                                 }`}
                                                 style={{
-                                                    backgroundColor: isDaylight
-                                                        ? 'rgba(215,215,215,0.42)'
-                                                        : 'rgba(40, 40, 40, 0.42)',
+                                                    backgroundColor: !action.disabled ? (isDaylight
+                                                        ? 'auto'
+                                                        : 'auto') : (isDaylight
+                                                        ? '#aaa6'
+                                                        : '#6666'),
                                                 }}
                                             >
                                                 {action.icon}

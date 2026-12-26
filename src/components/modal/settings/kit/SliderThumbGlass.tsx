@@ -48,9 +48,9 @@ export const SliderThumbGlass = React.memo(({ active, reduced }: SliderThumbGlas
                 data-glass
                 data-glass-bg-global="false"
                 data-glass-len="1"
-                data-glass-strength="10"
+                data-glass-strength="5"
                 data-glass-blur="0"
-                data-glass-bend="5"
+                data-glass-bend="7"
                 data-glass-sat="3"
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 rounded-full"
