@@ -137,9 +137,9 @@ const O = {
     "options.backgroundThrottling",
     { electronOnly: true },
   ),
-  glowFix: option(PERFORMANCE, "glowBlurQuantize", "options.glowBlurQuantize", {
-    available: () => isGlowBlurQuantizeSupported(),
-  }),
+    glowFix: option(PERFORMANCE, 'glowBlurQuantize', 'options.glowBlurQuantize', {
+        available: () => isGlowBlurQuantizeSupported(),
+    }),
   gpuPreference: option(PERFORMANCE, "gpuPreference", "options.gpuPreference", {
     electronOnly: true,
     available: () => IS_WINDOWS_DESKTOP,
