@@ -3632,9 +3632,6 @@ export default {
     "gridViewMinCardScale": "Kích thước thẻ tối thiểu",
     "gridViewMinCardScaleHint": "Mức thu nhỏ tối đa của các thẻ nằm xa tâm",
     "gridViewMinCardScaleDesc": "Mức thu nhỏ tối đa của các thẻ nằm xa tâm. Giá trị cao giúp các thẻ viền dễ nhìn hơn, giá trị thấp tăng cảm giác chiều sâu.",
-    "gridViewMinCardOpacity": "Độ mờ đục thẻ tối thiểu",
-    "gridViewMinCardOpacityHint": "Mức độ mờ tối đa của các thẻ nằm xa tâm",
-    "gridViewMinCardOpacityDesc": "Mức độ mờ dần tối đa của các thẻ xa tâm. Giá trị cao giữ các thẻ viền rõ hơn, giá trị thấp giúp tập trung vào trung tâm.",
     "gridViewCardFalloffReset": "Khôi phục mức suy giảm mặc định",
     "disableVisualizerGeometricBackground": "Ẩn nền hình học chung",
     "disableVisualizerGeometricBackgroundDesc": "Ẩn các khối hình học nền dùng chung trên trang trình phát.",
@@ -6850,7 +6847,6 @@ export default {
         "fullBleed": "Ảnh bìa tràn viền",
         "square": "Thẻ vuông",
         "minScale": "Kích thước thẻ tối thiểu",
-        "minOpacity": "Độ mờ thẻ tối thiểu",
         "reset": "Đặt lại độ suy giảm"
       },
       "latticeStyle": {
@@ -7627,8 +7623,7 @@ export default {
         "fullBleed": "“Bìa tràn viền” áp dụng cho lưới tổ ong bên trong bộ sưu tập: khi bật, ảnh bìa lấp đầy toàn bộ thẻ, tiêu đề và nghệ sĩ chuyển lên lớp phủ chuyển màu bên trên, tương tự hàng đợi Lattice.",
         "squareCard": "“Thẻ vuông” chỉ xuất hiện khi đã bật bìa tràn viền. Khi bật, chiều cao thẻ bằng chiều rộng, giúp ảnh bìa vuông không bị cắt trên dưới. Diện tích thẻ giữ nguyên, chiều cao giảm thì bề rộng tăng và khoảng cách lưới sẽ tự căn chỉnh.",
         "minScale": "Thanh trượt này không chỉnh kích thước thẻ, mà đặt mức thu nhỏ tối thiểu: các thẻ càng xa tâm khung nhìn càng nhỏ lại và đây là giới hạn nhỏ nhất. Tăng lên giúp viền dễ nhìn hơn, giảm xuống giúp tăng cảm giác chiều sâu.",
-        "minOpacity": "Tương tự, thanh này chỉnh mức mờ tối đa cho phép. Hai thanh trượt kết hợp quyết định lưới hiển thị dạng phẳng hay có chiều sâu.",
-        "falloffReset": "Bấm nút này để đặt lại độ suy giảm về mặc định. Thao tác chỉ đặt lại hai thanh trượt trên — hai công tắc kiểu dáng bìa vẫn giữ nguyên.",
+        "falloffReset": "Bấm nút này để đặt lại độ suy giảm về mặc định. Thao tác chỉ đặt lại thanh trượt kích thước — hai công tắc kiểu dáng bìa vẫn giữ nguyên.",
         "latticeVignette": "“Hiệu ứng mờ viền (Vignette)” làm tối nhẹ các góc của hàng đợi Lattice, hướng sự chú ý vào poster ở giữa. Đây chỉ là hiệu ứng hiển thị, không ảnh hưởng đến hàng đợi.",
         "latticeTint": "“Phủ màu poster” phủ một lớp màu lên các poster thường để bài đang phát, được chọn hoặc di chuột nổi bật hơn. Đây là công tắc chính — khi tắt, độ phủ màu và màu cố định sẽ bị ẩn hoàn toàn.",
         "latticeIntensity": "“Độ phủ màu” chỉ hiển thị khi đã bật phủ màu. Giá trị tính theo phần trăm: mức 0 không phủ màu; tăng cao làm poster thường tối đi và làm bài đang phát nổi bật hơn.",

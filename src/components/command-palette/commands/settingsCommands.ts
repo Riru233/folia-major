@@ -830,7 +830,7 @@ export const settingsCommands: CommandPaletteCommand[] = [
         group: 'settings',
         title: 'Grid card look',
         description: 'Adjust full-bleed covers and how far grid cards shrink and fade with distance',
-        keywords: ['grid cards', 'folia grid', 'card cover', 'card falloff', 'card size', 'card opacity', '网格卡片', '卡片封面', '卡片衰减'],
+        keywords: ['grid cards', 'folia grid', 'card cover', 'card falloff', 'card size', '网格卡片', '卡片封面', '卡片衰减'],
         icon: Images,
         requiresInput: true,
         surface: gridViewCardsSurface,

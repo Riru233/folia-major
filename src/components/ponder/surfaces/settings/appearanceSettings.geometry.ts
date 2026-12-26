@@ -24,8 +24,8 @@ export const GRID3D_CARD_STYLE_GEOMETRY = {
 /**
  * 设置 · 主页与歌单里「网格卡片」那一组，坐标系是那块面板。
  *
- * 标题那一行的右端是「恢复默认衰减」；卡顶上一条预览（一排卡片，离中间越远越小越淡），
- * 下面是全画幅封面、卡片最小尺寸、卡片最小透明度三行。
+ * 标题那一行的右端是「恢复默认衰减」；卡顶上一条预览（一排卡片，离中间越远越小），
+ * 下面是全画幅封面、卡片最小尺寸两行。
  * 「正方形卡片」那一行只在「全画幅封面」打开之后才存在，所以它在骨架里也要等一层
  * 结果层才出现 —— 一进场就摆着的话，字幕说「开了才有」就和画面对不上。
  */
@@ -37,7 +37,6 @@ export const GRID_VIEW_CARD_GEOMETRY = {
     fullBleed: { left: 0.06, right: 0.06, top: 0.40, height: 0.12 },
     square: { left: 0.10, right: 0.06, top: 0.54, height: 0.12 },
     minScale: { left: 0.06, right: 0.06, top: 0.68, height: 0.13 },
-    minOpacity: { left: 0.06, right: 0.06, top: 0.83, height: 0.13 },
 } satisfies Record<string, PonderRelativeRect>;
 
 /**

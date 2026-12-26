@@ -3635,9 +3635,6 @@ export default {
     "gridViewMinCardScale": "卡片最小尺寸",
     "gridViewMinCardScaleHint": "远离中心的卡片最多缩小到多少",
     "gridViewMinCardScaleDesc": "远离中心的卡片最多缩小到多少。调高外围更好辨认，调低纵深感更强。",
-    "gridViewMinCardOpacity": "卡片最小透明度",
-    "gridViewMinCardOpacityHint": "远离中心的卡片最多淡到多少",
-    "gridViewMinCardOpacityDesc": "远离中心的卡片最多淡到多少。调高外围更清楚，调低视线更集中在中心。",
     "gridViewCardFalloffReset": "恢复默认衰减",
     "disableVisualizerGeometricBackground": "隐藏通用几何背景",
     "disableVisualizerGeometricBackgroundDesc": "隐藏播放页的通用几何背景图形。",
@@ -6882,7 +6879,6 @@ export default {
         "fullBleed": "全画幅封面",
         "square": "正方形卡片",
         "minScale": "卡片最小尺寸",
-        "minOpacity": "卡片最小透明度",
         "reset": "恢复默认衰减"
       },
       "latticeStyle": {
@@ -7659,8 +7655,7 @@ export default {
         "fullBleed": "全画幅封面让集合页封面铺满卡片，歌名和歌手显示在渐变遮罩上。",
         "squareCard": "只有打开全画幅封面后才会显示「正方形卡片」。打开后卡片等宽等高，方形封面不会被裁切。",
         "minScale": "这条滑杆设置外围卡片的最小缩放比例。调高更易辨认，调低纵深感更强。",
-        "minOpacity": "同理，这条是「最多淡到多少」。两条一起决定了这片网格看起来是平铺的还是有纵深的。",
-        "falloffReset": "调乱了按这颗恢复默认衰减。它只复位那两条滑杆，封面形状那两个开关不受影响。",
+        "falloffReset": "调乱了按这颗恢复默认衰减。它只复位缩放滑杆，封面形状那两个开关不受影响。",
         "latticeVignette": "「边缘暗角」在队列拼贴页面四周压一层淡淡的暗，把视线收到中间的海报上。它只是显示效果，不影响队列本身。",
         "latticeTint": "「海报聚焦叠色」会让播放中、聚焦和悬停的海报更醒目。关闭后，叠色强度和自定义颜色那几行也会隐藏。",
         "latticeIntensity": "打开之后下面才有「叠色强度」。它是百分比：调到 0 等于没叠色，调高普通海报越暗、正在播的那张越突出。",

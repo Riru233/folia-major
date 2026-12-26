@@ -174,7 +174,6 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     'show_home_tab_playlist': bundle('home', 'boolean'),
     'show_home_tab_radio': bundle('home', 'boolean'),
     'gridview_full_bleed_cover': bundle('home', 'boolean'),
-    'gridview_min_card_opacity': bundle('home', 'number'),
     'gridview_min_card_scale': bundle('home', 'number'),
     'gridview_square_cards': bundle('home', 'boolean'),
     // Bravais 墙面。look 与 windowsPerBlock 是用户明确决定不进外观配置码的例外

@@ -3635,9 +3635,6 @@ export default {
     "gridViewMinCardScale": "Ukuran kartu minimum",
     "gridViewMinCardScaleHint": "Seberapa kecil kartu yang jauh dari pusat boleh menyusut",
     "gridViewMinCardScaleDesc": "Seberapa kecil kartu yang jauh dari pusat boleh menyusut. Lebih tinggi membuat tepi grid tetap terbaca, lebih rendah memperdalam kesan ruang.",
-    "gridViewMinCardOpacity": "Opasitas kartu minimum",
-    "gridViewMinCardOpacityHint": "Seberapa pudar kartu yang jauh dari pusat boleh menjadi",
-    "gridViewMinCardOpacityDesc": "Seberapa pudar kartu yang jauh dari pusat boleh menjadi. Lebih tinggi membuat tepi grid tetap terlihat, lebih rendah memusatkan perhatian ke tengah.",
     "gridViewCardFalloffReset": "Pulihkan peredupan bawaan",
     "disableVisualizerGeometricBackground": "Sembunyikan latar belakang geometris umum",
     "disableVisualizerGeometricBackgroundDesc": "Sembunyikan bentuk latar belakang geometris bersama di halaman pemutar.",
@@ -6882,7 +6879,6 @@ export default {
         "fullBleed": "Sampul penuh",
         "square": "Kartu persegi",
         "minScale": "Ukuran kartu minimum",
-        "minOpacity": "Opasitas kartu minimum",
         "reset": "Pulihkan peredupan bawaan"
       },
       "latticeStyle": {
@@ -7659,8 +7655,7 @@ export default {
         "fullBleed": "“Sampul penuh” mengatur kisi sarang lebah di dalam sebuah koleksi: nyalakan dan sampulnya memenuhi seluruh kartu, dengan judul dan artis pindah ke gradien yang menutupinya, sama seperti kolase antrean.",
         "squareCard": "“Kartu persegi” baru muncul setelah “Sampul penuh” menyala — saat mati, barisnya sama sekali tidak ada di layar. Menyalakannya membuat kartu setinggi lebarnya, sehingga sampul persegi tidak lagi terpotong atas-bawah. Luas kartunya tetap, jadi yang hilang di tinggi didapat di lebar, dan jarak kisinya mengikuti.",
         "minScale": "Penggeser ini bukan mengatur ukuran kartu. Ia mengatur batas bawah peluruhan: kartu yang lebih jauh dari pusat viewport mengecil, dan ini sekecil apa mereka boleh jadi. Lebih tinggi membuat tepinya lebih mudah dibaca, lebih rendah membuat kedalamannya lebih kuat.",
-        "minOpacity": "Begitu pula, yang ini adalah sepudar apa mereka boleh jadi. Bersama-sama keduanya menentukan apakah kisi ini terbaca datar atau berkedalaman.",
-        "falloffReset": "Tekan ini untuk mengembalikan peluruhan ke bawaan. Ia hanya mereset kedua penggeser itu \u2014 dua sakelar bentuk sampul tidak tersentuh.",
+        "falloffReset": "Tekan ini untuk mengembalikan peluruhan ke bawaan. Ia hanya mereset penggeser ukuran \u2014 dua sakelar bentuk sampul tidak tersentuh.",
         "latticeVignette": "Vignette tepi memberi gelap tipis di sekeliling halaman kolase antrean, menarik mata ke poster di tengah. Ini hanya efek tampilan dan tidak menyentuh antrean.",
         "latticeTint": "Warna fokus poster membuat poster yang diputar, difokuskan, dan disorot lebih menonjol. Matikan, dan baris intensitas serta warna kustomnya ikut tersembunyi.",
         "latticeIntensity": "“Intensitas lapisan” baru ada setelah lapisannya menyala. Ia persentase: di 0 tidak ada lapisan; makin tinggi, poster biasa makin gelap dan yang sedang diputar makin menonjol.",

@@ -87,7 +87,6 @@ exports[`store contract > keeps every localStorage key the stores read or write 
   "grid_action_button_slide_target",
   "grid_command_palette_hotkey",
   "gridview_full_bleed_cover",
-  "gridview_min_card_opacity",
   "gridview_min_card_scale",
   "gridview_square_cards",
   "hanabi_tuning",

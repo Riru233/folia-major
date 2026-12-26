@@ -3,15 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { RotateCcw } from 'lucide-react';
 import type { Theme } from '../../../types';
 import {
-    HEX_CARD_MIN_OPACITY_BOUNDS,
-    HEX_CARD_MIN_OPACITY_DEFAULT,
     HEX_CARD_MIN_SCALE_BOUNDS,
     HEX_CARD_MIN_SCALE_DEFAULT,
 } from '../../../utils/hexCardFalloff';
 import { useGridViewSettingsStore } from '../../../stores/useGridViewSettingsStore';
 
 // src/components/modal/settings/GridViewSettingsSection.tsx
-// Look of the folia card grid: full-bleed covers plus the two floors of the distance falloff.
+// Look of the folia card grid: full-bleed covers plus the floor of the distance falloff.
 // Reads the store directly. Deliberately outside the appearance import/export payload. The command
 // palette hosts this on a surface; the settings dialog draws the same options in pages/HomePage.
 
@@ -32,14 +30,12 @@ const GridViewSettingsSection: React.FC<GridViewSettingsSectionProps> = ({
     const fullBleedCover = useGridViewSettingsStore(state => state.gridViewFullBleedCover);
     const squareCards = useGridViewSettingsStore(state => state.gridViewSquareCards);
     const minCardScale = useGridViewSettingsStore(state => state.gridViewMinCardScale);
-    const minCardOpacity = useGridViewSettingsStore(state => state.gridViewMinCardOpacity);
     const setFullBleedCover = useGridViewSettingsStore(state => state.handleToggleGridViewFullBleedCover);
     const setSquareCards = useGridViewSettingsStore(state => state.handleToggleGridViewSquareCards);
     const setMinCardScale = useGridViewSettingsStore(state => state.handleSetGridViewMinCardScale);
-    const setMinCardOpacity = useGridViewSettingsStore(state => state.handleSetGridViewMinCardOpacity);
     const resetFalloff = useGridViewSettingsStore(state => state.resetGridViewCardFalloff);
 
-    const isDefaultFalloff = minCardScale === HEX_CARD_MIN_SCALE_DEFAULT && minCardOpacity === HEX_CARD_MIN_OPACITY_DEFAULT;
+    const isDefaultFalloff = minCardScale === HEX_CARD_MIN_SCALE_DEFAULT;
 
     const renderToggleRow = (
         label: string,
@@ -128,13 +124,6 @@ const GridViewSettingsSection: React.FC<GridViewSettingsSectionProps> = ({
                     minCardScale,
                     HEX_CARD_MIN_SCALE_BOUNDS,
                     setMinCardScale,
-                )}
-                {renderSlider(
-                    t('options.gridViewMinCardOpacity'),
-                    t('options.gridViewMinCardOpacityDesc'),
-                    minCardOpacity,
-                    HEX_CARD_MIN_OPACITY_BOUNDS,
-                    setMinCardOpacity,
                 )}
                 <button
                     type="button"

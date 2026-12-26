@@ -3636,9 +3636,6 @@ export default {
     "gridViewMinCardScale": "Minimum card size",
     "gridViewMinCardScaleHint": "How small the cards far from the centre may get",
     "gridViewMinCardScaleDesc": "How far cards away from the centre are allowed to shrink. Higher keeps the outer grid readable, lower deepens the sense of depth.",
-    "gridViewMinCardOpacity": "Minimum card opacity",
-    "gridViewMinCardOpacityHint": "How faint the cards far from the centre may get",
-    "gridViewMinCardOpacityDesc": "How far cards away from the centre are allowed to fade. Higher keeps the outer grid visible, lower puts more focus on the centre.",
     "gridViewCardFalloffReset": "Restore default falloff",
     "disableVisualizerGeometricBackground": "Hide common geometric background",
     "disableVisualizerGeometricBackgroundDesc": "Hide the shared geometric background shapes on the player page.",
@@ -6885,7 +6882,6 @@ export default {
         "fullBleed": "Full-bleed cover",
         "square": "Square cards",
         "minScale": "Minimum card size",
-        "minOpacity": "Minimum card opacity",
         "reset": "Restore default falloff"
       },
       "latticeStyle": {
@@ -7662,8 +7658,7 @@ export default {
         "fullBleed": "\u201cFull-bleed cover\u201d governs the honeycomb grid inside a collection: turn it on and the artwork fills the whole card, with title and artist moving into a gradient scrim laid over it, the way the queue collage does it.",
         "squareCard": "\u201cSquare cards\u201d only appears once full-bleed is on \u2014 with it off, the row is not on screen at all. Turning it on makes cards as tall as they are wide, so square artwork stops being cropped top and bottom. The card area stays the same, so what it loses in height it gains in width, and the grid spacing follows.",
         "minScale": "This slider does not set the card size. It sets the floor of the falloff: cards further from the centre of the viewport get smaller, and this is how small they are allowed to get. Higher makes the edges easier to read, lower makes the depth stronger.",
-        "minOpacity": "Likewise, this one is how faint they are allowed to get. Together the two decide whether the grid reads as flat or as having depth.",
-        "falloffReset": "Press this to put the falloff back to default. It only resets those two sliders \u2014 the two cover-shape switches are left alone.",
+        "falloffReset": "Press this to put the falloff back to default. It only resets the size slider \u2014 the two cover-shape switches are left alone.",
         "latticeVignette": "The edge vignette lays a faint darkening around the queue collage page, drawing the eye to the posters in the middle. It is only a visual effect and does not touch the queue.",
         "latticeTint": "The poster focus tint makes the playing, focused and hovered posters stand out. Turn it off and the rows for its intensity and its custom colour are hidden as well.",
         "latticeIntensity": "“Overlay intensity” only exists once the tint is on. It is a percentage: at 0 there is no tint; higher makes ordinary posters darker and the playing one stand out more.",

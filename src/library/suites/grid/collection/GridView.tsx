@@ -289,7 +289,6 @@ export const GridView: React.FC<GridViewProps> = ({
     // printed label under its artwork.
     const squareCards = useGridViewSettingsStore(state => state.gridViewSquareCards) && fullBleedCover;
     const minCardScale = useGridViewSettingsStore(state => state.gridViewMinCardScale);
-    const minCardOpacity = useGridViewSettingsStore(state => state.gridViewMinCardOpacity);
     // The stand-in: a card at the hero's place that a cover flying to this page lands on. It is
     // there from the first render (the overlay measures it in the commit that mounts the page),
     // shows the picture that flies, and is the loading card for as long as no track has come.
@@ -391,7 +390,6 @@ export const GridView: React.FC<GridViewProps> = ({
         cardHeight: layoutConfig.cardHeight,
         visibilityBuffer: GRID_VIEW_CARD_VISIBILITY_BUFFER,
         minScale: minCardScale,
-        minOpacity: minCardOpacity,
     }), [
         clipRadius,
         containerSize.height,
@@ -401,7 +399,6 @@ export const GridView: React.FC<GridViewProps> = ({
         layoutConfig.lodEnd,
         layoutConfig.lodStart,
         layoutConfig.maxDistance,
-        minCardOpacity,
         minCardScale,
     ]);
 

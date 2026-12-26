@@ -551,7 +551,6 @@
         "fullBleed": "全画幅封面",
         "square": "正方形卡片",
         "minScale": "卡片最小尺寸",
-        "minOpacity": "卡片最小透明度",
         "reset": "恢复默认衰减"
       },
       "latticeStyle": {
@@ -1292,8 +1291,7 @@
         "fullBleed": "全画幅封面让集合页封面铺满卡片，歌名和歌手显示在渐变遮罩上。",
         "squareCard": "只有打开全画幅封面后才会显示「正方形卡片」。打开后卡片等宽等高，方形封面不会被裁切。",
         "minScale": "这条滑杆设置外围卡片的最小缩放比例。调高更易辨认，调低纵深感更强。",
-        "minOpacity": "同理，这条是「最多淡到多少」。两条一起决定了这片网格看起来是平铺的还是有纵深的。",
-        "falloffReset": "调乱了按这颗恢复默认衰减。它只复位那两条滑杆，封面形状那两个开关不受影响。",
+        "falloffReset": "调乱了按这颗恢复默认衰减。它只复位缩放滑杆，封面形状那两个开关不受影响。",
         "latticeVignette": "「边缘暗角」在队列拼贴页面四周压一层淡淡的暗，把视线收到中间的海报上。它只是显示效果，不影响队列本身。",
         "latticeTint": "「海报聚焦叠色」会让播放中、聚焦和悬停的海报更醒目。关闭后，叠色强度和自定义颜色那几行也会隐藏。",
         "latticeIntensity": "打开之后下面才有「叠色强度」。它是百分比：调到 0 等于没叠色，调高普通海报越暗、正在播的那张越突出。",
@@ -1482,8 +1480,7 @@
 | `grid-view-card-settings` | `grid-view-card-cover` | 封面怎么占这张卡 | `ponder.captions.gridStyle.fullBleed` | 全画幅封面让集合页封面铺满卡片，歌名和歌手显示在渐变遮罩上。 | fullBleed：全画幅封面 | `ponder.anchors.gridViewCard.fullBleed` |
 | `grid-view-card-settings` | `grid-view-card-cover` | 封面怎么占这张卡 | `ponder.captions.gridStyle.squareCard` | 只有打开全画幅封面后才会显示「正方形卡片」。打开后卡片等宽等高，方形封面不会被裁切。 | square：正方形卡片 | `ponder.anchors.gridViewCard.square` |
 | `grid-view-card-settings` | `grid-view-card-falloff` | 离中心越远，衰减到多少 | `ponder.captions.gridStyle.minScale` | 这条滑杆设置外围卡片的最小缩放比例。调高更易辨认，调低纵深感更强。 | minScale：卡片最小尺寸 | `ponder.anchors.gridViewCard.minScale` |
-| `grid-view-card-settings` | `grid-view-card-falloff` | 离中心越远，衰减到多少 | `ponder.captions.gridStyle.minOpacity` | 同理，这条是「最多淡到多少」。两条一起决定了这片网格看起来是平铺的还是有纵深的。 | minOpacity：卡片最小透明度 | `ponder.anchors.gridViewCard.minOpacity` |
-| `grid-view-card-settings` | `grid-view-card-falloff` | 离中心越远，衰减到多少 | `ponder.captions.gridStyle.falloffReset` | 调乱了按这颗恢复默认衰减。它只复位那两条滑杆，封面形状那两个开关不受影响。 | reset：恢复默认衰减 | `ponder.anchors.gridViewCard.reset` |
+| `grid-view-card-settings` | `grid-view-card-falloff` | 离中心越远，衰减到多少 | `ponder.captions.gridStyle.falloffReset` | 调乱了按这颗恢复默认衰减。它只复位缩放滑杆，封面形状那两个开关不受影响。 | reset：恢复默认衰减 | `ponder.anchors.gridViewCard.reset` |
 | `grid-view-edit-mode` | `grid-view-edit-mode-cards` | 进去之后卡片变成什么样 | `ponder.captions.gridViewEdit.normalCard` | 常态下卡片底部有两颗：左边圆的是播放，右边那颗是把这首加进队列。点卡片本身不播放，只是把它移到中央。 | actions：播放与加入队列 | `ponder.anchors.gridViewCards.actions` |
 | `grid-view-edit-mode` | `grid-view-edit-mode-cards` | 进去之后卡片变成什么样 | `ponder.captions.gridViewEdit.editCard` | 编辑模式下按钮移到右上角的红叉，点击立即移除歌曲，不会弹确认框。 | removeBadge：移除 | `ponder.anchors.gridViewCards.remove` |
 | `grid-view-edit-mode` | `grid-view-edit-mode-rename` | 改名什么时候才算数 | `ponder.captions.gridViewEdit.rename` | 本地和 Navidrome 歌单的改名会在退出编辑模式时提交；中途按 Esc 或关闭页面会丢失改动。 | page：集合页网格 | `ponder.anchors.gridViewCards.page` |
