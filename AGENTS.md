@@ -154,3 +154,11 @@
 - 资料库的 core 与 suite：`docs/library-suites.md`。
 - 自动混音：`src/services/automix/README.md`；歌词样式和背景的性能测量：`dev/perf/README.md`。
 - 同步服务和部署：`sync-server/README.md`、`deploy/docker/README.md`。
+
+## 修改文件注意
+
+修改文件必须避免如下导致dev闪退的情况：
+
+```log
+Error: EBUSY: resource busy or locked, watch 'E:\code\modify\folia-major\src\components\docked-player\.DockedPlayerBar.tsx.18852.f29ebd34-7a2d-4137-a5b6-55d4bfc15219.tmpdir\DockedPlayerBar.tsx.tmp'
+```
