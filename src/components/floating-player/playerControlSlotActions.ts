@@ -74,6 +74,19 @@ export const PLAYER_CONTROL_SLOT_OPTIONS: readonly { id: PlayerControlSlotAction
     { id: 'lyric-style', icon: LayoutGrid, labelKey: 'options.playerControlSlotAction_lyricStyle' },
 ];
 
+/** 迷你档底部栏右侧只保留这五个动作；其余动作在迷你档隐藏，选择浮层里也不列出。 */
+const MINI_PLAYER_CONTROL_SLOT_ACTIONS: ReadonlySet<PlayerControlSlotActionId> = new Set([
+    'loop',
+    'prev',
+    'next',
+    'shuffle',
+    'like',
+]);
+
+export const isPlayerControlSlotAvailableInMini = (id: PlayerControlSlotActionId): boolean => (
+    MINI_PLAYER_CONTROL_SLOT_ACTIONS.has(id)
+);
+
 /**
  * 槽位动作和命令面板里做同一件事的那条命令。歌词时间轴没有对应命令，不在表里。
  * 用来判断「面板里常用的这条命令能不能放进槽位」。
