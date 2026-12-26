@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { wordGlowVariants } from '@/components/visualizer/wordGlow';
 import {
     clearCanvasTextGlow,
@@ -33,7 +33,14 @@ const CUSTOMS = [
     { activeColor: '#ffd54f', wordRevealMode: 'normal', duration: 0.6 },
 ];
 
-afterEach(() => { setGlowBlurQuantized(false); });
+beforeEach(() => {
+    vi.stubGlobal('window', { electron: { platform: 'linux' } });
+});
+
+afterEach(() => {
+    setGlowBlurQuantized(false);
+    vi.unstubAllGlobals();
+});
 
 describe('stepped glow radius', () => {
     it('keeps the text-shadow halo fixed and ramps opacity when the switch is off', () => {

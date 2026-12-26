@@ -11,6 +11,7 @@ import { VISUALIZER_BACKGROUND_REGISTRY } from '../../visualizer/backgrounds/reg
 import { isBackgroundModeAvailable } from '../../visualizer/backgrounds/availability';
 import { useShinoLabStore } from '../../../shinoinject/lab/useShinoLabStore';
 import { isMachiCameraBarOpen, toggleMachiCameraBar } from '../../visualizer/machi/cameraBar';
+import { isGlowBlurQuantizeSupported } from '../../../utils/glowBlurQuantize';
 
 // src/components/command-palette/commands/visualizerCommands.ts
 // Commands in the `visualizer` group: switching lyric animation modes and background layouts.
@@ -167,6 +168,7 @@ export const visualizerCommands: CommandPaletteCommand[] = [
         'Change how some lyric animations draw their glow, fixing occasional freezes after long playback on Linux',
         ['lyric freeze', 'freeze fix', 'linux', 'glow', 'fd leak', 'stepped glow', '歌词卡死', '动画卡死', '画面定格', '发光半径分档', '发光', 'faguangbanjing', 'fgbj'],
         context => context.visualizer.toggleGlowBlurQuantize(),
+        { isAvailable: () => isGlowBlurQuantizeSupported() },
     ),
     defineCommand({
         id: 'perf-check-run',

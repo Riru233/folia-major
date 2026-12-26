@@ -23,7 +23,7 @@ import { type LyricRenderQuality, type SmartBeatSettings, type VisualizerBackgro
 import { LEGACY_CLASSIC_LIULI_MODE, resolveVisualizerModeAlias } from '../types/visualizerModes';
 import { VISUALIZER_FRAME_RATE_STORAGE_KEY, setGlobalVisualizerFrameRate } from '../utils/frameRateLimiter';
 import { LYRIC_RENDER_QUALITY_STORAGE_KEY, normalizeLyricRenderQuality } from '../utils/lyricRenderQuality';
-import { GLOW_BLUR_QUANTIZE_STORAGE_KEY, readStoredGlowBlurQuantize, setGlowBlurQuantized } from '../utils/glowBlurQuantize';
+import { GLOW_BLUR_QUANTIZE_STORAGE_KEY, isGlowBlurQuantizeSupported, readStoredGlowBlurQuantize, setGlowBlurQuantized } from '../utils/glowBlurQuantize';
 import i18n from '../i18n/config';
 import { setStatusMessage } from './useStatusMessageStore';
 import { SMART_BEAT_STORAGE_KEY, type SmartBeatPatch, VISUALIZER_OPACITY_STORAGE_KEY, readStoredBackgroundOpacity, readStoredLyricRenderQuality, readStoredSmartBeatSettings, resolveSmartBeatSettings, readStoredTuning, readStoredVisualizerBackgroundMode, readStoredVisualizerFrameRate, readStoredVisualizerMode, readStoredVisualizerOpacity, toStoredSmartBeat, writeStoredTuning } from './visualizerSettingsPersistence';
@@ -232,6 +232,7 @@ export const useVisualizerSettingsStore = create<VisualizerSettingsState>((set, 
         set({ randomVisualizerModes: next });
     },
     handleToggleGlowBlurQuantize: (enable) => {
+        if (!isGlowBlurQuantizeSupported()) return;
         if (typeof window !== 'undefined') {
             localStorage.setItem(GLOW_BLUR_QUANTIZE_STORAGE_KEY, String(enable));
         }

@@ -29,6 +29,7 @@ import { VISUALIZER_FRAME_RATE_OPTIONS } from "../../../../utils/frameRateLimite
 import { formatLyricRenderScale, LYRIC_RENDER_SCALES } from "../../../../utils/lyricRenderQuality";
 import { LYRIC_ANTIALIAS_LABEL_KEYS } from "../../../visualizer/renderQuality/LyricRenderQualityRows";
 import { NATIVE_BLUR_SUPPORTED } from '../../../../utils/nativeBlurSupport';
+import { isGlowBlurQuantizeSupported } from '../../../../utils/glowBlurQuantize';
 import {
   openPerfCheck } from '../../../perfCheck/openPerfCheck';
 import { Button, Group,
@@ -136,7 +137,9 @@ const O = {
     "options.backgroundThrottling",
     { electronOnly: true },
   ),
-  glowFix: option(PERFORMANCE, "glowBlurQuantize", "options.glowBlurQuantize"),
+  glowFix: option(PERFORMANCE, "glowBlurQuantize", "options.glowBlurQuantize", {
+    available: () => isGlowBlurQuantizeSupported(),
+  }),
   gpuPreference: option(PERFORMANCE, "gpuPreference", "options.gpuPreference", {
     electronOnly: true,
     available: () => IS_WINDOWS_DESKTOP,
@@ -372,6 +375,7 @@ const GraphicsPage: React.FC = () => {
     // Native blur can drop frames on some GPUs, so switching it on asks first.
     const [nativeBlurAsking, setNativeBlurAsking] = useState(false);
     const frameRateLimited = visualizer.frameRate !== 'off';
+    const glowFixSupported = isGlowBlurQuantizeSupported();
 
   return (
       <>
@@ -438,17 +442,19 @@ const GraphicsPage: React.FC = () => {
                         <Toggle checked={backgroundThrottling} onChange={setBackgroundThrottling} />
                     </Row>
                 )}
-                <Row
-                    option={O.glowFix}
-                    hint={(
-                        <>
-                            {t('options.glowBlurQuantizeDesc')}{' '}
-                            <Link href={CHROMIUM_FD_EXHAUSTION_DOCS_URL}>{t('options.glowBlurQuantizeDocs')}</Link>
-                        </>
-                    )}
-                >
-                    <Toggle checked={visualizer.glowFix} onChange={visualizer.setGlowFix} />
-                </Row>
+                {glowFixSupported && (
+                    <Row
+                        option={O.glowFix}
+                        hint={(
+                            <>
+                                {t('options.glowBlurQuantizeDesc')}{' '}
+                                <Link href={CHROMIUM_FD_EXHAUSTION_DOCS_URL}>{t('options.glowBlurQuantizeDocs')}</Link>
+                            </>
+                        )}
+                    >
+                        <Toggle checked={visualizer.glowFix} onChange={visualizer.setGlowFix} />
+                    </Row>
+                )}
                 {IS_WINDOWS_DESKTOP && <GpuPreferenceRow option={O.gpuPreference} />}
             </Group>
 

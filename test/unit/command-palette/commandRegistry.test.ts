@@ -1047,12 +1047,35 @@ describe('command palette registry', () => {
     });
 
     it('toggles the stepped glow radius', () => {
-        const context = createContext();
-        const [match] = getCommandPaletteMatches('发光半径分档');
+        vi.stubGlobal('window', { electron: { platform: 'linux' } });
+        try {
+            const context = createContext();
+            const [match] = getCommandPaletteMatches('发光半径分档');
 
-        expect(match.command.id).toBe('visualizer-toggle-glow-blur-quantize');
-        match.command.execute('', context);
-        expect(context.visualizer.toggleGlowBlurQuantize).toHaveBeenCalled();
+            expect(match.command.id).toBe('visualizer-toggle-glow-blur-quantize');
+            match.command.execute('', context);
+            expect(context.visualizer.toggleGlowBlurQuantize).toHaveBeenCalled();
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('offers the stepped glow radius switch only on Linux and Android', () => {
+        const available = () => getAvailableCommandPaletteCommands().some(command => command.id === 'visualizer-toggle-glow-blur-quantize');
+
+        vi.stubGlobal('window', { electron: { platform: 'win32' } });
+        try {
+            expect(available()).toBe(false);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+
+        vi.stubGlobal('window', { electron: { platform: 'android' } });
+        try {
+            expect(available()).toBe(true);
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 });
 
