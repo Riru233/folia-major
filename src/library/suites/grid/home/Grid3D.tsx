@@ -1124,7 +1124,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                                                                 tab.onClick();
                                                                 focusActiveSlider();
                                                             }}
-                                                            className={`relative inline-flex items-center justify-center px-4 py-1.5 rounded-full font-medium transition-colors duration-300 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-35 text-sm ${tab.active ? activeTabBg : navPillInactiveText}`}
+                                                            className={`relative inline-flex items-center justify-center px-4 py-1.5 rounded-full font-medium transition-colors duration-300 whitespace-nowrap before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] disabled:cursor-not-allowed disabled:opacity-35 text-sm ${tab.active ? activeTabBg : navPillInactiveText}`}
                                                         >
                                                             {/* 高亮项才显示图标：未选中时宽度收成 0（裁掉），选中时展开并把文字往右推一点。
                                                                 宽度变化会让按钮变宽，useHomeTabThumb 的 ResizeObserver 随即重测，白摇杆跟着一起滑过去，

@@ -166,7 +166,7 @@ const NavTabButton: React.FC<NavTabButtonProps> = ({
         onPointerLeave={onHoverEnd}
         onFocus={onHover ? event => onHover(label, event.currentTarget) : undefined}
         onBlur={onHoverEnd}
-        className="group relative flex shrink-0 flex-col items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-35"
+        className="group relative flex shrink-0 flex-col items-center justify-center rounded-full before:absolute before:-inset-x-1 before:-inset-y-[3.5px] before:content-[''] disabled:cursor-not-allowed disabled:opacity-35"
         style={{
             color: highlighted ? 'var(--text-accent)' : 'var(--text-primary)',
             width: magnified ? TAB_WIDTH_MAGNIFIED_PX : TAB_SIZE_PX,

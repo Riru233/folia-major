@@ -64,7 +64,7 @@ body:lang(vi) {
    os26：没有 outline 也没有伪元素。
    外层 :root 指定默认材质；[data-glass] 自身写了别的 data-glass-border 时以该独特值为准。 */
 [data-glass]{
-   z-index: 2;
+   isolation: isolate;
 }
 [data-glass]::after{
    content: '';
