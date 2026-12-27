@@ -1022,6 +1022,7 @@ declare global {
       answerMiniModePrompt: (accept: boolean) => Promise<boolean>;
       getMiniModePreview: () => Promise<boolean>;
       setMiniModePreview: (preview: boolean) => Promise<boolean>;
+      leaveMiniMode: () => Promise<boolean>;
       onMiniModePreviewChanged: (callback: (preview: boolean) => void) => () => void;      getMiniModeDragState: () => Promise<ElectronMiniModeDragState>;
       onMiniModeDragStateChanged: (callback: (state: ElectronMiniModeDragState) => void) => () => void;
       onMiniModePromptChanged: (callback: (prompt: ElectronMiniModePrompt) => void) => () => void;

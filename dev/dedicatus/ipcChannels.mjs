@@ -78,6 +78,7 @@ export const IPC_CHANNELS = {
     'mini-mode-get-preview': { level: 'first-party', why: '读主窗口迷你播放器是否处于播放页预览档（firstParty）' },
     'mini-mode-set-preview': { level: 'first-party', why: '切换主窗口迷你播放器的播放页预览档（改窗口高度，只给主窗口，firstParty）' },
     'mini-mode-get-drag-state': { level: 'first-party', why: '读主窗口迷你播放器拖动进行态（完整↔迷你的中间态提示，firstParty）' },
+    'mini-mode-leave': { level: 'first-party', why: '主窗口迷你播放器直接返回完整模式（改窗口尺寸，只给主窗口，firstParty）' },
     'open-external-url': { level: 'first-party', why: '打开系统浏览器，协议白名单在 openExternalUrl（firstParty）' },
     'perf-check-apply': { level: 'first-party', why: '只收性能检测窗口的（按它的 webContents 校验），转给主窗口改画面设置' },
     'perf-check-done': { level: 'first-party', why: '让主窗口放开检测期间的暂停，只收性能检测窗口的（按它的 webContents 校验）' },

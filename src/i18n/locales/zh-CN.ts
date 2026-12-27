@@ -1768,6 +1768,7 @@ export default {
     "pinWindowControls": "固定窗口控制按钮",
     "unpinWindowControls": "取消固定窗口控制按钮",
     "remoteControl": "妙控窗",
+    "exitMiniMode": "返回完整模式",
     "seek": "定位",
     "clearActiveCommand": "清除当前命令",
     "playPreview": "播放预览",

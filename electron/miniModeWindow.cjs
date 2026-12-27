@@ -253,6 +253,13 @@ function createMiniModeController(options = {}) {
             preview = false;
             restore = roundBounds(bounds);
         },
+        /** 迷你档里点「返回完整模式」：直接退回进入前记住的正常窗口尺寸。 */
+        leave: (bounds) => {
+            if (phase !== 'mini') return null;
+            phase = 'normal';
+            preview = false;
+            return apply(restoreTarget(bounds), null);
+        },
     };
 }
 
@@ -403,6 +410,15 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
             applyEffect(controller.setPreview(active === true, win.getBounds()));
             onPreview(controller.preview());
             return controller.phase() === 'mini';
+        },
+        /** 从迷你档直接返回完整模式。 */
+        leave: () => {
+            if (win.isDestroyed()) return false;
+            clearLeaveTimer();
+            const effect = controller.leave(win.getBounds());
+            applyEffect(effect);
+            onPreview(controller.preview());
+            return Boolean(effect);
         },
         dispose: () => {
             clearTimeout(settleTimer);

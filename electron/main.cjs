@@ -7929,6 +7929,10 @@ ipcMain.handle('mini-mode-set-preview', firstParty('mini-mode-set-preview', (_ev
   if (!miniModeWindow) return false;
   return miniModeWindow.setPreview(active === true);
 }));
+ipcMain.handle('mini-mode-leave', firstParty('mini-mode-leave', () => {
+  if (!miniModeWindow) return false;
+  return miniModeWindow.leave();
+}));
 
 ipcMain.handle('window-is-maximized', () => {  if (!mainWindow || mainWindow.isDestroyed()) {
     return false;

@@ -1769,6 +1769,7 @@ export default {
     "pinWindowControls": "Pin window controls",
     "unpinWindowControls": "Unpin window controls",
     "remoteControl": "Remote control",
+    "exitMiniMode": "Return to full mode",
     "seek": "Seek",
     "clearActiveCommand": "Clear active command",
     "playPreview": "Play preview",

@@ -257,6 +257,7 @@ contextBridge.exposeInMainWorld('electron', {
     answerMiniModePrompt: (accept) => ipcRenderer.invoke('mini-mode-answer', accept === true),
     getMiniModePreview: () => ipcRenderer.invoke('mini-mode-get-preview'),
     setMiniModePreview: (preview) => ipcRenderer.invoke('mini-mode-set-preview', preview === true),
+    leaveMiniMode: () => ipcRenderer.invoke('mini-mode-leave'),
     onMiniModePreviewChanged: (callback) => {
         const listener = (_event, preview) => callback(preview === true);
         ipcRenderer.on('mini-mode-preview-changed', listener);

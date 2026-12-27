@@ -1768,6 +1768,7 @@ export default {
     "pinWindowControls": "Sematkan kontrol jendela",
     "unpinWindowControls": "Lepas sematan kontrol jendela",
     "remoteControl": "Jendela Remote",
+    "exitMiniMode": "Kembali ke mode penuh",
     "seek": "Cari",
     "clearActiveCommand": "Bersihkan perintah aktif",
     "playPreview": "Putar pratinjau",

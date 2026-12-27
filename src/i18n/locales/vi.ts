@@ -1767,6 +1767,7 @@ export default {
     "pinWindowControls": "Ghim nút điều khiển cửa sổ",
     "unpinWindowControls": "Bỏ ghim nút điều khiển cửa sổ",
     "remoteControl": "Cửa sổ điều khiển",
+    "exitMiniMode": "Trở về chế độ đầy đủ",
     "seek": "Tua",
     "clearActiveCommand": "Xóa lệnh hiện tại",
     "playPreview": "Phát xem trước",
