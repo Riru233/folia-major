@@ -25,7 +25,7 @@ import { useAppViewStore } from '../stores/useAppViewStore';
 import type { AppView, LatticeSource } from '../stores/useAppViewStore';
 import { usePlaybackStore, selectDisplaySong } from '../stores/usePlaybackStore';
 import { resolvePlaybackSurface, usePlaybackEntryViewStore, type PlaybackEntryView } from '../stores/usePlaybackEntryViewStore';
-import { useIsMiniLayout } from '../stores/useBottomDockStore';
+import { useIsMiniLayout, useIsMiniModePreview } from '../stores/useBottomDockStore';
 
 // src/hooks/useAppNavigation.ts
 
@@ -160,7 +160,8 @@ export function useAppNavigation() {
     const currentView = useAppViewStore(state => state.view);
     const setCurrentView = useAppViewStore(state => state.setView);
     const isMiniLayout = useIsMiniLayout();
-    // 进入迷你模式前停在哪个视图；迷你模式退出时原样放回去。
+    const isMiniPreview = useIsMiniModePreview();
+    // 进入迷你模式前停在哪个视图；迷你模式里切到首页/播放页不改它，退出时原样放回去。
     const viewBeforeMiniRef = useRef<AppView | null>(null);
     const wasMiniLayoutRef = useRef(false);
     const [focusedPlaylistIndex, setFocusedPlaylistIndex] = useState(0);
@@ -350,20 +351,22 @@ export function useAppNavigation() {
     }, []);
 
     useEffect(() => {
-        if (isMiniLayout === wasMiniLayoutRef.current) return;
-        wasMiniLayoutRef.current = isMiniLayout;
         if (isMiniLayout) {
-            const view = useAppViewStore.getState().view;
-            viewBeforeMiniRef.current = view;
-            if (view !== 'player') setCurrentView('player');
+            if (!wasMiniLayoutRef.current) {
+                wasMiniLayoutRef.current = true;
+                viewBeforeMiniRef.current = currentView;
+            }
+            // 播放页预览档显示播放页内容，非预览档强制回首页（首页不画歌词，保持空白）。
+            const target: AppView = isMiniPreview ? 'player' : 'home';
+            if (currentView !== target) setCurrentView(target);
             return;
         }
+        if (!wasMiniLayoutRef.current) return;
+        wasMiniLayoutRef.current = false;
         const restoreView = viewBeforeMiniRef.current;
         viewBeforeMiniRef.current = null;
-        if (restoreView && useAppViewStore.getState().view !== restoreView) {
-            setCurrentView(restoreView);
-        }
-    }, [isMiniLayout, setCurrentView]);
+        if (restoreView && currentView !== restoreView) setCurrentView(restoreView);
+    }, [currentView, isMiniLayout, isMiniPreview, setCurrentView]);
 
     const navigateToPlayer = useCallback(() => {
         const collection = useCollectionNavigationStore.getState().snapshot;
