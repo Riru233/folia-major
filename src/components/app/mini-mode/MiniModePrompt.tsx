@@ -59,7 +59,7 @@ const MiniModePrompt: React.FC<MiniModePromptProps> = ({ prompt, isDaylight }) =
                     data-autofocus
                     onClick={() => answer(true)}
                     className="relative h-9 rounded-full flex-1 px-3 text-[15px] transition-opacity hover:opacity-90"
-                    style={{ backgroundColor: 'color-mix(var(--text-accent) 40%,transparent)' }}
+                    style={{ backgroundColor: 'color-mix(var(--text-accent) 20%,transparent)' }}
                 >
                     {confirm}
                 </button>

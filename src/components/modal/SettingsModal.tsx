@@ -1264,7 +1264,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
             <motion.div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0"
-                style={{ backdropFilter: 'blur(1px)', WebkitBackdropFilter: 'blur(1px)', display: isDirectWorkWindow ? 'none' : undefined }}
+                style={{ backdropFilter: 'blur(5px)', WebkitBackdropFilter: 'blur(1px)', display: isDirectWorkWindow ? 'none' : undefined }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
