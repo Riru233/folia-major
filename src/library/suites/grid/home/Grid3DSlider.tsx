@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { formatGridMapFolderTitle } from '../../../../utils/gridMapFolderPath';
 import { getSizedCoverUrl } from '../../../../utils/coverUrl';
 import { useHomeLayoutSettingsStore } from '../../../../stores/useHomeLayoutSettingsStore';
+import { useGridViewSettingsStore } from '../../../../stores/useGridViewSettingsStore';
 import { useReducedMotionFor } from '../../../../hooks/useReducedMotionFor';
 import { hasBlockingWindow } from '../../../../utils/keyboardTargets';
 import { GridViewTabs, gridChromeClassesFor } from './GridViewTabs';
@@ -316,6 +317,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
 }) => {
     const { t } = useTranslation();
     const grid3dCardStyle = useHomeLayoutSettingsStore(state => state.grid3dCardStyle);
+    const minCardScale = useGridViewSettingsStore(state => state.gridViewMinCardScale);
     const reduceMicroMotion = useReducedMotionFor('uiMicroMotion');
 
     const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -560,7 +562,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         const maxDist = 600;
         const isImage = grid3dCardStyle === 'image';
         const peakScale = isImage ? 1.25 : 1.2;
-        const minScale = 0.5;
+        const minScale = minCardScale;
         const cards = container.querySelectorAll<HTMLElement>('[data-grid3d-index]');
         const viewportWidth = container.clientWidth;
         const containerCenter = container.scrollLeft + viewportWidth / 2;
@@ -659,7 +661,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         }
 
         return closestIndex;
-    }, [advanceWindow, cardPitch, coverSize, edgePadding, grid3dCardStyle, items.length, itemsSignature]);
+    }, [advanceWindow, cardPitch, coverSize, edgePadding, grid3dCardStyle, items.length, itemsSignature, minCardScale]);
 
     const reportFocusedIndex = useCallback((index: number) => {
         const nextIndex = clampFocusedIndex(index, items.length);

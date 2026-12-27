@@ -98,3 +98,19 @@ test('滚出窗口的卡只隐藏 3 秒，到期后真正卸载', async ({ mount
     await expect(page.locator(RETAINED)).toHaveCount(0, { timeout: 6_000 });
     expect(await indicesOf(page, ACTIVE)).toHaveLength(10);
 });
+
+test('首页网格卡片的“卡片最小尺寸”会改变外围卡片的尺寸', async ({ mount, page }) => {
+    await mount('mountedSlider');
+    const widths = () => page.locator(ACTIVE).evaluateAll(cards => cards.map((card) => {
+        const box = card.querySelector<HTMLElement>('[data-grid3d-scaled-box]');
+        return box ? Math.round(box.getBoundingClientRect().width) : 0;
+    }));
+
+    const before = await widths();
+    await page.evaluate(async () => {
+        const mod = await import('/src/stores/useGridViewSettingsStore.ts');
+        mod.useGridViewSettingsStore.getState().handleSetGridViewMinCardScale(0.2);
+    });
+
+    await expect.poll(async () => JSON.stringify(await widths())).not.toBe(JSON.stringify(before));
+});
