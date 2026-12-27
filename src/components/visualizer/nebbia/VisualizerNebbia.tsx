@@ -123,7 +123,7 @@ const VisualizerNebbia: React.FC<Props> = (props) => {
 
     return (
         <VisualizerShell theme={theme} audioPower={audioPower} audioBands={audioBands} sharedProps={props} renderBackground={seeThrough}>
-            <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" style={{ backdropFilter, background: seeThrough ? undefined : '#05070a' }}>
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ backdropFilter, background: seeThrough ? undefined : '#05070a' }}>
                 <div ref={hostRef} className="absolute inset-0" aria-hidden="true" {...(drawn ? {} : { [ARRIVING_MARK]: '' })} />
                 {failed && (
                     <div
