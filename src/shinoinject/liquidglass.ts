@@ -452,7 +452,7 @@ const buildDisplacementMap = (
 };
 
 // 渐变边框：画在滤镜里，跟着折射一起由同一条 backdrop-filter 带出来，不占元素自己的 border。
-// 横向渐变 —— 左 / 右边是 #fff2，顶部和底部的中间是 #fff6；圆角跟着元素走，
+// 横向渐变 —— 左 / 右边是 #fff，顶部和底部的中间是 #fff6；圆角跟着元素走，
 // 描边往里缩半像素，免得外半圈被滤镜区域（元素矩形）裁掉。
 const buildGlassEdgeUrl = (w: number, h: number, radius: number) => {
   const r = Math.max(0, radius - 0.5);
