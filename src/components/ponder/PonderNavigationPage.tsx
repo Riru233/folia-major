@@ -274,7 +274,7 @@ const PonderNavigationPage: React.FC<PonderNavigationPageProps> = ({ theme, isDa
                                     </nav>
                                     {/* 两行键位只对有键盘和指针的人有用。 */}
                                     {supportsFinePointer && (
-                                        <div className="hidden shrink-0 gap-2 border-t border-[var(--st-line)] px-2.5 pt-3 text-xs text-[color:var(--st-t2)] md:grid">
+                                        <div className="hidden shrink-0 gap-2 border-t border-[var(--st-line)] px-2.5 pt-3 m-1 text-xs text-[color:var(--st-t2)] md:grid">
                                             <div className="flex items-center gap-2">
                                                 <PonderKeyCombo combo="G" {...PONDER_QUIET_CAP} />
                                                 {t('ponder.title')}
