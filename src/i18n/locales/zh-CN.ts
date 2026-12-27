@@ -4638,7 +4638,7 @@ export default {
     "nativeSmtcCoverSizeDesc": "交给系统媒体控制的封面最长边；原图不缩放，体积最大",
     "nativeSmtcCoverSizeOriginal": "原图",
     "visualizerFrameRateValue": "限制档位",
-    "liquidGlassSection": "液态玻璃",
+    "liquidGlassSection": "界面材质",
     "liquidGlassSectionDesc": "调整Folia界面组件的材质。",
     "liquidGlassDisabled": "安全模式",
     "liquidGlassDisabledDesc": "排查问题时使用，打开后按 ctrl + R 刷新生效",

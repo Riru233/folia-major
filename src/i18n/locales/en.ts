@@ -4639,7 +4639,7 @@ export default {
     "nativeSmtcCoverSizeDesc": "Longest side of the cover handed to the system media controls; Original is not resized and is the largest",
     "nativeSmtcCoverSizeOriginal": "Original",
     "visualizerFrameRateValue": "Limit",
-    "liquidGlassSection": "Liquid Glass",
+    "liquidGlassSection": "Interface Material",
     "liquidGlassSectionDesc": "Adjust the material of Folia's interface components.",
     "liquidGlassDisabled": "Safe Mode",
     "liquidGlassDisabledDesc": "For troubleshooting. Press Ctrl+R to reload after enabling.",

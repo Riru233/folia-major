@@ -4638,7 +4638,7 @@ export default {
     "nativeSmtcCoverSizeDesc": "Sisi terpanjang sampul yang diberikan ke kontrol media sistem; Asli tidak diubah ukurannya dan paling besar",
     "nativeSmtcCoverSizeOriginal": "Asli",
     "visualizerFrameRateValue": "Batas",
-    "liquidGlassSection": "Kaca cair",
+    "liquidGlassSection": "Material Antarmuka",
     "liquidGlassSectionDesc": "Sesuaikan material komponen antarmuka Folia.",
     "liquidGlassDisabled": "Mode Aman",
     "liquidGlassDisabledDesc": "Untuk mengatasi masalah. Tekan Ctrl+R untuk memuat ulang setelah mengaktifkan.",
