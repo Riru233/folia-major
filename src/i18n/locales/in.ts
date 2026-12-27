@@ -5178,9 +5178,9 @@ export default {
   },
   "releaseNotes": {
     "v27_1_0": {
-      "intro": "Selamat datang di 27.1.0, Fresco Update — sebuah pembaruan besar. NetEase kini disediakan oleh mod sumber komunitas, dan lirik tetap bisa diambil secara anonim dari platform yang belum dipasang; pustaka lokal mengikuti tag file dan hanya melengkapi yang kosong secara online; ada gaya lirik baru, Tune; dan strip info beranda Bravais terbuka menjadi dua kolom di jendela lebar. Versi ini juga memperbaiki aplikasi yang tertutup sekitar sepuluh detik setelah dibuka di beberapa jaringan (saat GitHub tidak bisa dijangkau dan pemeriksaan pembaruan beralih ke mirror).",
+      "intro": "Selamat datang di 27.1.0, Neve Update Ultimate — Saksikan Miro menulis terjemahan lirik goresan demi goresan di jalan bersalju pada malam hari.",
       "banner": {
-        "alt": "Folia Deluxe 27.1.0 · Fresco Update Ultimate"
+        "alt": "Folia Deluxe 27.1.0 · Neve Update Ultimate"
       },
       "animation": {
         "title": "Pemolesan animasi",

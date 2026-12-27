@@ -5178,9 +5178,9 @@ export default {
   },
   "releaseNotes": {
     "v27_1_0": {
-      "intro": "欢迎来到 27.1.0「Fresco Update」：这是一次重大更新。精简内置音源。本地曲库调整；新增歌词样式「调谐」；Bravais 调整。修复部分问题。",
+      "intro": "欢迎来到 27.1.0「Neve Update Ultimate」：在米偌的雪夜里，看译文跟着歌声一笔一画写出。",
       "banner": {
-        "alt": "Folia Deluxe 27.1.0 · Fresco Update Ultimate"
+        "alt": "Folia Deluxe 27.1.0 · Neve Update Ultimate"
       },
       "animation": {
         "title": "动效优化",

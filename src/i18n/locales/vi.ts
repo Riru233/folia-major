@@ -5174,9 +5174,9 @@ export default {
   },
   "releaseNotes": {
     "v27_1_0": {
-      "intro": "Chào mừng bạn đến với 27.1.0, Fresco Update — một bản cập nhật lớn. NetEase giờ do một mod nguồn cộng đồng cung cấp, và lời bài hát vẫn lấy được ẩn danh từ những nền tảng bạn chưa cài; thư viện nội bộ theo thẻ trong tệp và chỉ bổ sung phần còn thiếu từ mạng; có kiểu lời bài hát mới là Tune; và dải thông tin trang chủ Bravais mở thành hai cột khi cửa sổ đủ rộng. Bản này cũng sửa lỗi ứng dụng tự thoát khoảng mười giây sau khi mở trên một số mạng (khi không kết nối được GitHub và việc kiểm tra cập nhật chuyển sang các máy chủ gương).",
+      "intro": "Chào mừng bạn đến với 27.1.0, Neve Update Ultimate — Ngắm Miro viết từng nét lời dịch trên nền phố đêm tuyết rơi.",
       "banner": {
-        "alt": "Folia Deluxe 27.1.0 · Fresco Update Ultimate"
+        "alt": "Folia Deluxe 27.1.0 · Neve Update Ultimate"
       },
       "animation": {
         "title": "Tinh chỉnh chuyển động",
