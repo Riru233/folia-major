@@ -468,8 +468,10 @@ const buildGlassEdgeUrl = (w: number, h: number, radius: number) => {
 };
 
 // 白色渐变边框挂在元素最顶层（z-index 顶到内容、光晕和 ::after 之上），只随尺寸 / 圆角重建。
+// 尺寸取 padding box（clientWidth/clientHeight）：绝对定位子层 inset:0 铺的就是 padding box，
+// 带 border 或 overflow:hidden 的容器用 offsetWidth 会把边框缩进去一圈，撑不满容器。
 const edgeLayerUrls = new WeakMap<HTMLElement, string>();
-const syncGlassEdgeLayer = (el: HTMLElement, w: number, h: number) => {
+const syncGlassEdgeLayer = (el: HTMLElement) => {
   let layer = el.querySelector<HTMLElement>(':scope > [data-glass-edge]');
   if (!layer) {
     if (getComputedStyle(el).position === "static") el.style.position = "relative";
@@ -480,8 +482,16 @@ const syncGlassEdgeLayer = (el: HTMLElement, w: number, h: number) => {
     el.appendChild(layer);
   }
   const cs = getComputedStyle(el);
+  const border = Math.max(
+    parseFloat(cs.borderTopWidth) || 0,
+    parseFloat(cs.borderRightWidth) || 0,
+    parseFloat(cs.borderBottomWidth) || 0,
+    parseFloat(cs.borderLeftWidth) || 0,
+  );
+  const w = el.clientWidth || Math.round(el.offsetWidth);
+  const h = el.clientHeight || Math.round(el.offsetHeight);
   let radius = parseFloat(cs.borderRadius) || 0;
-  radius = Math.min(radius, w / 2, h / 2);
+  radius = Math.max(0, Math.min(radius, w / 2, h / 2) - border);
   const url = buildGlassEdgeUrl(w, h, radius);
   if (edgeLayerUrls.get(el) === url) return;
   edgeLayerUrls.set(el, url);
@@ -744,7 +754,7 @@ export const makeGlass = (el: HTMLElement) => {
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
       applyGlassBackground(el);
       // 白色渐变边框独立挂在最顶层，不受折射开关影响。
-      syncGlassEdgeLayer(el, w, h);
+      syncGlassEdgeLayer(el);
       if (!effective || !curFilter || !curFeImage || !curFeDisp) return;
       const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}|${global.precision}`;
       if (key === this.builtKey) return; // 尺寸与建图参数都没变，无事可做
