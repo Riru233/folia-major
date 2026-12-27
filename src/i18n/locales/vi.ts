@@ -7058,14 +7058,14 @@ export default {
         "palette": "Bảng lệnh"
       },
       "grid": {
-        "help": "Lối vào Folia & Trợ giúp",
-        "tabs": "Thẻ nguồn nội dung",
+        "help": "Trợ giúp & thanh bên trái",
+        "tabs": "Danh mục nguồn trực tuyến",
         "search": "Tìm kiếm bài hát",
         "map": "Sơ đồ bộ sưu tập",
         "sourceActions": "Thao tác riêng của nguồn",
         "shelf": "Ray poster 3D",
         "focusedCard": "Poster đang chọn",
-        "focusedCopy": "Chi tiết bộ sưu tập đang chọn"
+        "focusedCopy": "Tiêu đề bộ sưu tập đang chọn"
       },
       "lattice": {
         "back": "Quay lại",
@@ -7497,14 +7497,14 @@ export default {
         "grid": "Đây là lưới duyệt: tìm kiếm và điều hướng bộ sưu tập nằm phía trên các thẻ; chọn một thẻ để mở danh sách bài hát.",
         "gridNavigation": "Cuộn, vuốt hoặc dùng phím mũi tên để di chuyển giữa các thẻ, sau đó chọn thẻ đang tiêu điểm để mở.",
         "gridSearch": "Gõ phím khi lưới đang hoạt động để lọc nội dung trên trang này. Escape để đóng bộ lọc.",
-        "gridHelp": "Biểu tượng bánh răng mở Trợ giúp. Khi có bản cập nhật, huy hiệu thông báo cũng hiện tại đây. Trợ giúp chứa ghi chú phát hành và mục Khám phá cho trang trợ giúp.",
-        "gridTabs": "Hàng ở giữa là các tab cấp một: Folia, nguồn trực tuyến hiện tại, nhạc nội bộ, Navidrome và Stage; danh sách phát, radio, khám phá và album của nguồn trực tuyến nằm trong viên nhỏ bên dưới. Tab trực tuyến mang tên của nguồn hiện tại; đổi nguồn ở phần tài khoản. Lattice chỉ xuất hiện khi có hàng đợi phát.",
-        "gridSearchBox": "Ô bên phải tìm bài hát trong nguồn hiện tại. Enter mở không gian tìm kiếm; ô này không lọc poster bộ sưu tập bên dưới.",
+        "gridHelp": "Biểu tượng bánh răng ở đầu thanh bên trái mở Trợ giúp. Khi có bản cập nhật, huy hiệu thông báo cũng hiện tại đây. Trợ giúp chứa ghi chú phát hành và mục Khám phá cho trang trợ giúp.",
+        "gridTabs": "Viên ở góc trên bên trái chứa các hạng mục của nguồn trực tuyến hiện tại: danh sách phát, radio, khám phá và album. Các biểu tượng xếp dọc bên trái là tab cấp một: Folia, nguồn trực tuyến hiện tại, nhạc nội bộ, Navidrome và Stage. Tab trực tuyến mang tên nguồn hiện tại; đổi nguồn ở phần tài khoản cạnh ô tìm kiếm. Lattice chỉ xuất hiện khi có hàng đợi phát.",
+        "gridSearchBox": "Ô ở góc trên bên phải tìm bài hát trong nguồn hiện tại; biểu tượng tài khoản cạnh đó mở phần tài khoản. Enter mở không gian tìm kiếm; ô này không lọc poster bộ sưu tập bên dưới.",
         "gridTabResult": "Chuyển tab sẽ đổi thanh trượt 3D sang bộ sưu tập của nguồn đó và ghi nhớ vị trí tiêu điểm gần nhất cho từng nguồn.",
-        "gridSourceActions": "Các nút điều khiển này chỉ hiện khi nguồn yêu cầu: thao tác nhập và làm mới nội bộ, nhập tệp danh sách phát hoặc tải lại thư viện máy chủ.",
+        "gridSourceActions": "Các nút điều khiển ở bên phải này chỉ hiện khi nguồn yêu cầu: thao tác nhập và làm mới nội bộ, nhập tệp danh sách phát hoặc tải lại thư viện máy chủ.",
         "gridCardMove": "Kéo, cuộn chuột hoặc dùng phím Trái/Phải để di chuyển thanh trượt. Nhấp vào poster lệch tâm chỉ đưa poster về giữa chứ không mở ngay.",
-        "gridCardOpen": "Nhấp lại vào poster ở giữa hoặc nhấn Enter để mở GridView. Dòng chú thích bên dưới luôn mô tả poster ở giữa.",
-        "gridMap": "Nút Tất cả mở GridMap để xem tổng quan dạng lưới dày đặc. Nhấp để chọn và kích hoạt để vào; {{mod}} + F hoặc gõ phím trong GridMap để lọc bộ sưu tập.",
+        "gridCardOpen": "Nhấp lại vào poster ở giữa hoặc nhấn Enter để mở GridView. Tiêu đề và phụ đề ở góc trên bên trái luôn mô tả poster ở giữa.",
+        "gridMap": "Nút Tất cả dưới tiêu đề góc trên bên trái mở GridMap để xem tổng quan dạng lưới dày đặc. Nhấp để chọn và kích hoạt để vào; {{mod}} + F hoặc gõ phím trong GridMap để lọc bộ sưu tập.",
         "gridSearchResult": "Gửi nội dung tìm kiếm ở đầu trang sẽ mở một không gian bài hát riêng. Kết quả có thể phát, mở theo nghệ sĩ hoặc album, hoặc thêm vào hàng đợi.",
         "gridCardKeys": "Phím Trái và Phải đổi poster ở giữa; Enter để mở. Cuộn chuột và kéo ngang cũng di chuyển tiêu điểm tương tự.",
         "gridPageKeys": "Tab / Shift + Tab duyệt qua các tab, {{mod}} + K mở cửa sổ lệnh, {{mod}} + B vào Lattice khi có hàng đợi, và {{mod}} + G mở Khám phá cho trang này.",

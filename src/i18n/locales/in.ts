@@ -7090,14 +7090,14 @@ export default {
         "palette": "Command palette"
       },
       "grid": {
-        "help": "Folia dan Bantuan",
-        "tabs": "Tab sumber konten",
+        "help": "Bantuan dan bilah kiri",
+        "tabs": "Kategori sumber online",
         "search": "Pencarian lagu",
         "map": "Peta semua koleksi",
         "sourceActions": "Tindakan khusus sumber",
         "shelf": "Rel poster 3D",
         "focusedCard": "Poster terfokus",
-        "focusedCopy": "Detail koleksi terfokus"
+        "focusedCopy": "Judul koleksi terfokus"
       },
       "lattice": {
         "back": "Kembali",
@@ -7529,14 +7529,14 @@ export default {
         "grid": "Ini adalah kisi penelusuran: pencarian dan navigasi koleksi berada di atas kartu, sedangkan memilih kartu membuka daftar lagunya.",
         "gridNavigation": "Bergerak antar kartu dengan menggulir, menggeser, atau tombol panah, lalu pilih kartu yang difokuskan untuk membukanya.",
         "gridSearch": "Mulai mengetik saat kisi aktif untuk memfilter isi halaman ini. Escape menutup filter.",
-        "gridHelp": "Roda gigi membuka Bantuan. Saat ada pembaruan, lencananya juga tampil di sini. Bantuan tetap berisi catatan rilis dan Ponder halaman Bantuan.",
-        "gridTabs": "Baris tengah berisi tab tingkat pertama: Folia, sumber online saat ini, musik lokal, Navidrome, dan Stage; daftar putar, radio, jelajah, dan album sumber online ada di kapsul kecil di bawahnya. Tab online memakai nama sumber saat ini; ganti sumber lewat akun. Lattice hanya muncul jika ada antrean.",
-        "gridSearchBox": "Kolom kanan mencari lagu di sumber aktif. Enter membuka ruang kerja pencarian; ini tidak memfilter poster koleksi di bawah.",
+        "gridHelp": "Roda gigi di puncak bilah kiri membuka Bantuan. Saat ada pembaruan, lencananya juga tampil di sini. Bantuan tetap berisi catatan rilis dan Ponder halaman Bantuan.",
+        "gridTabs": "Kapsul di kiri atas berisi kategori sumber online saat ini: daftar putar, radio, jelajah, dan album. Ikon vertikal di sisi kiri adalah tab tingkat pertama: Folia, sumber online saat ini, musik lokal, Navidrome, dan Stage. Tab online memakai nama sumber saat ini; ganti sumber lewat akun di samping kolom pencarian. Lattice hanya muncul jika ada antrean.",
+        "gridSearchBox": "Kolom di kanan atas mencari lagu di sumber aktif; avatar di sampingnya membuka akun. Enter membuka ruang kerja pencarian; ini tidak memfilter poster koleksi di bawah.",
         "gridTabResult": "Mengganti tab mengganti rel 3D dengan koleksi sumber itu dan mengingat posisi fokus terakhir setiap sumber.",
-        "gridSourceActions": "Kontrol ini hanya muncul bila diperlukan sumber, seperti impor dan segarkan lokal, impor berkas daftar putar, atau muat ulang server.",
+        "gridSourceActions": "Kontrol di sisi kanan ini hanya muncul bila diperlukan sumber, seperti impor dan segarkan lokal, impor berkas daftar putar, atau muat ulang server.",
         "gridCardMove": "Seret, gulir, atau gunakan Kiri dan Kanan. Mengeklik poster di luar tengah hanya memusatkannya dan belum membukanya.",
-        "gridCardOpen": "Klik poster tengah lagi atau tekan Enter untuk membuka GridView. Teks bawah selalu menjelaskan poster di tengah.",
-        "gridMap": "Tombol Semua membuka GridMap untuk ringkasan padat. Klik untuk memilih dan aktifkan untuk masuk; {{mod}} + F atau mengetik di GridMap memfilter koleksi.",
+        "gridCardOpen": "Klik poster tengah lagi atau tekan Enter untuk membuka GridView. Judul dan subjudul di kiri atas selalu menjelaskan poster di tengah.",
+        "gridMap": "Tombol Semua di bawah judul kiri atas membuka GridMap untuk ringkasan padat. Klik untuk memilih dan aktifkan untuk masuk; {{mod}} + F atau mengetik di GridMap memfilter koleksi.",
         "gridSearchResult": "Mengirim pencarian header membuka ruang kerja lagu terpisah. Hasil dapat diputar, dibuka lewat artis atau album, atau ditambahkan ke antrean.",
         "gridCardKeys": "Kiri dan Kanan mengganti poster tengah; Enter membukanya. Gulir dan seret horizontal melakukan perpindahan fokus yang sama.",
         "gridPageKeys": "Tab / Shift + Tab berpindah tab, {{mod}} + K membuka jendela perintah, {{mod}} + B masuk Lattice saat ada antrean, dan {{mod}} + G membuka Ponder halaman ini.",

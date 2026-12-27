@@ -7093,14 +7093,14 @@ export default {
         "palette": "Command palette"
       },
       "grid": {
-        "help": "Folia and Help entry",
-        "tabs": "Content source tabs",
+        "help": "Help and left rail",
+        "tabs": "Online source categories",
         "search": "Song search",
         "map": "All-collections map",
         "sourceActions": "Source-specific actions",
         "shelf": "3D poster rail",
         "focusedCard": "Focused poster",
-        "focusedCopy": "Focused collection details"
+        "focusedCopy": "Focused collection title"
       },
       "lattice": {
         "back": "Back",
@@ -7532,14 +7532,14 @@ export default {
         "grid": "This is the browsing grid: search and collection navigation live above the cards, while selecting a card opens its songs.",
         "gridNavigation": "Move across cards with scrolling, swiping, or arrow keys, then select the focused card to open it.",
         "gridSearch": "Start typing while a grid is active to filter what is on this page. Escape closes the filter.",
-        "gridHelp": "The gear opens Help. When an update is available, its badge appears here too. Help still contains release notes and the Help-page Ponder entry.",
-        "gridTabs": "The center row holds the first-level tabs: Folia, the current online source, local music, Navidrome, and Stage; the online source's playlists, radio, explore and albums sit in the small capsule below. The online tab carries the current source's name; switch sources from the account. Lattice appears only when a play queue exists.",
-        "gridSearchBox": "The field on the right searches songs in the current source. Enter opens the search workspace; it does not filter the collection posters below.",
+        "gridHelp": "The gear at the top of the left rail opens Help. When an update is available, its badge appears here too. Help still contains release notes and the Help-page Ponder entry.",
+        "gridTabs": "The capsule at the top left holds the current online source's categories: playlists, radio, explore, and albums. The vertical icons on the left are the first-level tabs: Folia, the current online source, local music, Navidrome, and Stage. The online one carries the current source's name; switch sources from the account beside the search box. Lattice appears only when a play queue exists.",
+        "gridSearchBox": "The field at the top right searches songs in the current source; the avatar beside it opens the account. Enter opens the search workspace; it does not filter the collection posters below.",
         "gridTabResult": "Changing tabs replaces the 3D rail with that source's collections and remembers the last focused position for each source.",
-        "gridSourceActions": "These controls appear only when the source needs them: local import and refresh actions, playlist-file import, or a server-library reload.",
+        "gridSourceActions": "These controls on the right appear only when the source needs them: local import and refresh actions, playlist-file import, or a server-library reload.",
         "gridCardMove": "Drag, wheel, or use Left and Right to move the rail. Clicking an off-center poster only centers it; it does not open immediately.",
-        "gridCardOpen": "Click the centered poster again, or press Enter, to open its GridView. The copy below always describes the centered poster.",
-        "gridMap": "The All button opens GridMap for a dense overview. Click to select and activate to enter; {{mod}} + F or typing in GridMap filters collections.",
+        "gridCardOpen": "Click the centered poster again, or press Enter, to open its GridView. The title and subtitle at the top left always describe the centered poster.",
+        "gridMap": "The All button under the top-left title opens GridMap for a dense overview. Click to select and activate to enter; {{mod}} + F or typing in GridMap filters collections.",
         "gridSearchResult": "Submitting the header search opens a separate song workspace. Results can be played, opened by artist or album, or added to the queue.",
         "gridCardKeys": "Left and Right change the centered poster; Enter opens it. Wheel and horizontal drag perform the same focus movement.",
         "gridPageKeys": "Tab / Shift + Tab cycle the tabs, {{mod}} + K opens the command window, {{mod}} + B enters Lattice when a queue exists, and {{mod}} + G opens Ponder for this page.",
