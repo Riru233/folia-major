@@ -64,6 +64,14 @@ body:lang(vi) {
    os26：没有 outline 也没有伪元素。
    外层 :root 指定默认材质；[data-glass] 自身写了别的 data-glass-border 时以该独特值为准。 */
 [data-glass]{
+   z-index: 2;
+}
+[data-glass]::after{
+   content: '';
+   position: absolute;
+   inset: 0px;
+   border-radius: inherit;
+   z-index: -1;
    box-shadow: 0px 8px 16px rgba(40,40,40,0.2),inset 0px 8px 16px rgba(40,40,40,0.15);
 }
 
