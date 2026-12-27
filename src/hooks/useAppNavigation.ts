@@ -25,6 +25,7 @@ import { useAppViewStore } from '../stores/useAppViewStore';
 import type { AppView, LatticeSource } from '../stores/useAppViewStore';
 import { usePlaybackStore, selectDisplaySong } from '../stores/usePlaybackStore';
 import { resolvePlaybackSurface, usePlaybackEntryViewStore, type PlaybackEntryView } from '../stores/usePlaybackEntryViewStore';
+import { useIsMiniLayout } from '../stores/useBottomDockStore';
 
 // src/hooks/useAppNavigation.ts
 
@@ -158,6 +159,10 @@ export function useAppNavigation() {
     // without being handed it; this hook stays the only writer.
     const currentView = useAppViewStore(state => state.view);
     const setCurrentView = useAppViewStore(state => state.setView);
+    const isMiniLayout = useIsMiniLayout();
+    // 进入迷你模式前停在哪个视图；迷你模式退出时原样放回去。
+    const viewBeforeMiniRef = useRef<AppView | null>(null);
+    const wasMiniLayoutRef = useRef(false);
     const [focusedPlaylistIndex, setFocusedPlaylistIndex] = useState(0);
     // 应用历史记录的内存日志（N1）：面包屑跳层（popCollectionTo）据此算出要后退几步。寿命与这个 hook 相同（App 只挂一份）。
     const [historyJournal] = useState(createNavigationHistoryJournal);
@@ -343,6 +348,22 @@ export function useAppNavigation() {
             window.removeEventListener('popstate', handlePopState);
         };
     }, []);
+
+    useEffect(() => {
+        if (isMiniLayout === wasMiniLayoutRef.current) return;
+        wasMiniLayoutRef.current = isMiniLayout;
+        if (isMiniLayout) {
+            const view = useAppViewStore.getState().view;
+            viewBeforeMiniRef.current = view;
+            if (view !== 'player') setCurrentView('player');
+            return;
+        }
+        const restoreView = viewBeforeMiniRef.current;
+        viewBeforeMiniRef.current = null;
+        if (restoreView && useAppViewStore.getState().view !== restoreView) {
+            setCurrentView(restoreView);
+        }
+    }, [isMiniLayout, setCurrentView]);
 
     const navigateToPlayer = useCallback(() => {
         const collection = useCollectionNavigationStore.getState().snapshot;
