@@ -9,6 +9,7 @@ import PerfCheckOffer from '../../perfCheck/PerfCheckOffer';
 import type { AppDialogsModel } from './buildAppDialogsModel';
 import { StatusToast } from './StatusToast';
 import { countRender } from '../../../dev/renderCount';
+import { useIsMiniLayout } from '../../../stores/useBottomDockStore';
 
 // Centralized app-level dialog and toast renderer for the player shell.
 type AppDialogsProps = {
@@ -18,6 +19,7 @@ type AppDialogsProps = {
 const AppDialogs: React.FC<AppDialogsProps> = ({ model }) => {
     countRender('AppDialogs');
     const { statusToasts, lyricMatchDialog, unavailableReplacementDialog, settingsDialog, wallpaperEntryConfirmDialog } = model;
+    const isMiniLayout = useIsMiniLayout();
     // The settings window is the largest tree the app mounts at a click. Read deferred, it is
     // rendered in slices between frames rather than in the click's own task, which held every frame
     // (the panel closing, the picture) until all of it was built. Closing is not deferred: the
@@ -30,7 +32,7 @@ const AppDialogs: React.FC<AppDialogsProps> = ({ model }) => {
 
     return (
         <>
-            {createPortal(
+            {!isMiniLayout && createPortal(
                 <div className="status-toast-stack pointer-events-none fixed right-4 top-[80px] z-[210] flex flex-col items-end gap-2">
                     <AnimatePresence>
                         {shown.map(toast => (

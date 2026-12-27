@@ -13,6 +13,7 @@ import type { TransportButtonAction } from './playback/bridges/useTransportComma
 import { usePlayerOverlayRoot, usePlayerOverlayReservation } from '../../hooks/usePlayerOverlayLayout';
 import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
 import { useIsMiniLayout } from '../../stores/useBottomDockStore';
+import { useStatusMessageStore } from '../../stores/useStatusMessageStore';
 import { useNativeTrafficLights } from '../../hooks/useNativeTrafficLights';
 import { useDesktopSettingsStore } from '../../stores/useDesktopSettingsStore';
 import { resolveUiZoomFactor } from '../../utils/uiZoom';
@@ -81,6 +82,8 @@ const AppShell: React.FC<AppShellProps> = ({
 }) => {
     const { t } = useTranslation();
     const isMiniLayout = useIsMiniLayout();
+    const miniToastText = useStatusMessageStore(state => state.message?.text ?? null);
+    const showsMiniToast = isMiniLayout && Boolean(miniToastText);
   const layoutRootRef = useRef<HTMLDivElement>(null);
   usePlayerOverlayRoot(layoutRootRef, isPlayerView, {
     top: usesCustomWindowChrome ? TITLEBAR_REVEAL_HEIGHT : 0,
@@ -268,16 +271,16 @@ const AppShell: React.FC<AppShellProps> = ({
                         <motion.div
                             initial={false}
                             animate={{
-                                opacity: isTitlebarBackdropVisible ? 1 : 0,
+                                opacity: isTitlebarBackdropVisible || showsMiniToast ? 1 : 0,
                             }}
                             transition={{ duration: 0.18, ease: 'easeOut' }}
-                        className={`pt-1 tracking-tight flex items-center gap-3 ${titleInset > 0 ? '' : 'pl-3'} ${isDaylight?'[text-shadow:_0_0px_2px_#fff] [text-shadow:_0_0px_4px_#fff] [text-shadow:_0_0px_6px_#fff]' : '[text-shadow:_0_0px_2px_#000] [text-shadow:_0_0px_4px_#000] [text-shadow:_0_0px_6px_#000]'}`}
+                        className={`pt-1 tracking-tight flex items-center gap-3 min-w-0 max-w-[calc(100%-64px)] truncate ${titleInset > 0 ? '' : 'pl-3'} ${isDaylight?'[text-shadow:_0_0px_2px_#fff] [text-shadow:_0_0px_4px_#fff] [text-shadow:_0_0px_6px_#fff]' : '[text-shadow:_0_0px_2px_#000] [text-shadow:_0_0px_4px_#000] [text-shadow:_0_0px_6px_#000]'}`}
                         // mac 窗口用系统红绿灯时左上角被红黄绿三个圆点占住，标题整体让开这段宽度；
                         // 窗口按钮选「靠左」时自绘的那一组也在这一侧，标题同样从它们右边起排，
                         // 不用各写一套距离（见 utils/titlebarTitleInset）。
                         style={titleInset > 0 ? { paddingLeft: titleInset } : undefined}
                         >
-                          Folia Deluxe
+                          {showsMiniToast ? miniToastText : 'Folia Deluxe'}
                         </motion.div>
                         <TitlebarDragZone active={usesCustomWindowChrome} />
                         {/* 锁离窗口边缘的距离由 resolveUnlockButtonInset 算：右侧时是 right，
