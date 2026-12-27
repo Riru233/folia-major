@@ -33,7 +33,6 @@ const MiniModePrompt: React.FC<MiniModePromptProps> = ({ prompt, isDaylight }) =
             aria-labelledby="mini-mode-prompt-title"
             className="fixed inset-0 z-[10050] flex flex-col justify-center gap-3 px-6 py-4"
             style={{
-                backgroundColor: 'color-mix(in srgb, var(--bg-color) 60%, transparent)',
                 color: 'var(--text-primary)',
             }}
         >

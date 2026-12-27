@@ -2,7 +2,7 @@ import React from 'react';
 import MiniModePrompt from './MiniModePrompt';
 import { useMiniModePrompt } from './useMiniModePrompt';
 import { useThemeSettingsStore } from '../../../stores/useThemeSettingsStore';
-import { useIsMiniLayout, useIsMiniModePreview } from '../../../stores/useBottomDockStore';
+import { useIsMiniModePreview } from '../../../stores/useBottomDockStore';
 import './miniMode.css';
 
 // src/components/app/mini-mode/MiniModePromptHost.tsx
@@ -11,13 +11,13 @@ import './miniMode.css';
 const MiniModePromptHost: React.FC = () => {
     const prompt = useMiniModePrompt();
     const isDaylight = useThemeSettingsStore(state => state.isDaylight);
-    const isMini = useIsMiniLayout();
     const preview = useIsMiniModePreview();
     return (
         <>
             <div
                 className="mini-mode-mask"
-                data-mini-visible={isMini && (!preview || Boolean(prompt)) ? 'true' : undefined}
+                data-mini-preview={preview && !prompt ? 'true' : undefined}
+                data-mini-prompt={prompt ? 'true' : undefined}
                 aria-hidden="true"
             />
             {prompt && <MiniModePrompt prompt={prompt} isDaylight={isDaylight} />}
