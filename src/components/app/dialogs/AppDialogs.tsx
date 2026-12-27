@@ -32,8 +32,9 @@ const AppDialogs: React.FC<AppDialogsProps> = ({ model }) => {
 
     return (
         <>
-            {!isMiniLayout && createPortal(
-                <div className="status-toast-stack pointer-events-none fixed right-4 top-[80px] z-[210] flex flex-col items-end gap-2">
+            {/* 迷你模式下只隐藏完整模式吐司，仍挂载以复用同一套消失计时。 */}
+            {createPortal(
+                <div className={`status-toast-stack pointer-events-none fixed right-4 top-[80px] z-[210] flex flex-col items-end gap-2${isMiniLayout ? ' hidden' : ''}`}>
                     <AnimatePresence>
                         {shown.map(toast => (
                             <StatusToast key={toast.toastKey} toast={toast} />

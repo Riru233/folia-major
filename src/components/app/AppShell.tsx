@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Lock, LockOpen } from 'lucide-react';
 import type { Theme } from '../../types';
 import { SettingsKitThemeContext } from '../modal/settings/kit/kitTheme';
@@ -271,7 +271,7 @@ const AppShell: React.FC<AppShellProps> = ({
                         <motion.div
                             initial={false}
                             animate={{
-                                opacity: isTitlebarBackdropVisible || showsMiniToast ? 1 : 0,
+                                opacity: isTitlebarBackdropVisible || isMiniLayout ? 1 : 0,
                             }}
                             transition={{ duration: 0.18, ease: 'easeOut' }}
                         className={`pt-1 tracking-tight flex items-center gap-3 min-w-0 max-w-[calc(100%-64px)] truncate ${titleInset > 0 ? '' : 'pl-3'} ${isDaylight?'[text-shadow:_0_0px_2px_#fff] [text-shadow:_0_0px_4px_#fff] [text-shadow:_0_0px_6px_#fff]' : '[text-shadow:_0_0px_2px_#000] [text-shadow:_0_0px_4px_#000] [text-shadow:_0_0px_6px_#000]'}`}
@@ -280,7 +280,28 @@ const AppShell: React.FC<AppShellProps> = ({
                         // 不用各写一套距离（见 utils/titlebarTitleInset）。
                         style={titleInset > 0 ? { paddingLeft: titleInset } : undefined}
                         >
-                          {showsMiniToast ? miniToastText : 'Folia Deluxe'}
+                          <AnimatePresence mode="wait" initial={false}>
+                            {showsMiniToast ? (
+                              <motion.span
+                                key={`mini-toast-${miniToastText}`}
+                                initial={{ opacity: 0, y: -8 }}
+                                animate={{ opacity: 1, y: 0, transition: { duration: 0.28, ease: [0.2, 0.8, 0.2, 1] } }}
+                                exit={{ opacity: 0, y: 8, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
+                                className="truncate"
+                              >
+                                {miniToastText}
+                              </motion.span>
+                            ) : (
+                              <motion.span
+                                key="mini-title"
+                                initial={{ opacity: 0, y: -4 }}
+                                animate={{ opacity: 1, y: 0, transition: { duration: 0.18, ease: [0.2, 0.8, 0.2, 1] } }}
+                                className="truncate"
+                              >
+                                Folia Deluxe
+                              </motion.span>
+                            )}
+                          </AnimatePresence>
                         </motion.div>
                         <TitlebarDragZone active={usesCustomWindowChrome} />
                         {/* 锁离窗口边缘的距离由 resolveUnlockButtonInset 算：右侧时是 right，
