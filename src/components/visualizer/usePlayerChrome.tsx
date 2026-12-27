@@ -7,6 +7,7 @@ import { usePlayerOverlayReservation } from '../../hooks/usePlayerOverlayLayout'
 import type { FoliumLayoutRect } from '../../mods/folium/contract';
 import { isMainAppSurface } from '../../utils/appSurface';
 import { useIsPlayerBottomBarHost } from '../floating-player/PlayerBottomBarLayoutContext';
+import { useIsMiniLayout } from '../../stores/useBottomDockStore';
 import type { VisualizerSharedProps } from './definition';
 import { useGlass } from '@/shinoinject/useGlass';
 
@@ -69,6 +70,7 @@ export const usePlayerChrome = (props: PlayerChromeProps | undefined, enabled = 
     const [showBackButton, setShowBackButton] = useState(false);
     const backVisibilityRef = useRef(false);
     const isPlayerPage = useIsPlayerBottomBarHost();
+    const isMiniLayout = useIsMiniLayout();
     const playerPanelGuideHotspotRef = useRef(false);
     const touchGuideHideTimeoutRef = useRef<number | null>(null);
     const onBack = enabled ? props?.onBack : undefined;
@@ -86,6 +88,12 @@ export const usePlayerChrome = (props: PlayerChromeProps | undefined, enabled = 
         backVisibilityRef.current = visible;
         setShowBackButton(visible);
     }, []);
+    // 完整播放页拿回返回动作时（例如从迷你模式退出）先把返回键显示出来，不要求用户再动一下鼠标；
+    // 之后鼠标离开热区仍按原有规则收起。
+    useEffect(() => {
+        if (!onBack || isMiniLayout || !isPlayerPage || !isMainAppSurface) return;
+        updateBackVisibility(true);
+    }, [onBack, isMiniLayout, isPlayerPage, updateBackVisibility]);
     const updatePlayerPanelGuideHotspot = (isActive: boolean) => {
         if (playerPanelGuideHotspotRef.current === isActive) {
             return;
