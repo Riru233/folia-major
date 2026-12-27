@@ -2597,7 +2597,7 @@ export default {
     "qrSelfCheckItemClock": "Đồng hồ hệ thống",
     "closeLogin": "Đóng đăng nhập",
     "logout": "Đăng xuất",
-    "backToPlayer": "Về áp phích lời nhạc",
+    "backToPlayer": "Về trang trình phát",
     "backToHome": "Về trang chủ",
     "playAll": "Phát tất cả",
     "loadMore": "Tải thêm",

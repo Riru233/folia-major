@@ -2598,7 +2598,7 @@ export default {
     "qrSelfCheckItemClock": "Jam sistem",
     "closeLogin": "Tutup login",
     "logout": "Logout",
-    "backToPlayer": "Kembali ke poster lirik",
+    "backToPlayer": "Kembali ke halaman pemutar",
     "backToHome": "Kembali ke Beranda",
     "playAll": "Putar Semua",
     "loadMore": "Muat Lebih Banyak",

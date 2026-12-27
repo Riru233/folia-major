@@ -2599,7 +2599,7 @@ export default {
     "qrSelfCheckItemClock": "System clock",
     "closeLogin": "Close login",
     "logout": "Logout",
-    "backToPlayer": "Back to the lyrics poster",
+    "backToPlayer": "Back to the player page",
     "backToHome": "Return to Home",
     "playAll": "Play All",
     "loadMore": "Load More",
