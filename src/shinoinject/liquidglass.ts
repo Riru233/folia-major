@@ -340,8 +340,6 @@ type Glass = {
   filter: SVGFilterElement | null;
   feImage: SVGFEImageElement | null;
   feDisp: SVGFEDisplacementMapElement | null;
-  // 渐变边框那张图：和位移图一样按元素尺寸重建，挂在折射结果之上。
-  feEdge: SVGFEImageElement | null;
   id: string;
   strength: number;
   zoom: number;
@@ -451,22 +449,43 @@ const buildDisplacementMap = (
   return { url: canvas.toDataURL(), scale };
 };
 
-// 渐变边框：画在滤镜里，跟着折射一起由同一条 backdrop-filter 带出来，不占元素自己的 border。
-// 横向渐变 —— 左 / 右边是 #fff，顶部和底部的中间是 #fff6；圆角跟着元素走，
+// 白色渐变边框：画成元素内的最顶层叠层，不占元素自己的 border，也不再被元素背景和内容盖住。
+// 横向渐变 —— 左 / 右边是 #fff6，顶部和底部的中间是 #fff；圆角跟着元素走，
 // 描边往里缩半像素，免得外半圈被滤镜区域（元素矩形）裁掉。
 const buildGlassEdgeUrl = (w: number, h: number, radius: number) => {
   const r = Math.max(0, radius - 0.5);
   const svg =
     `<svg xmlns="${SVGNS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
     '<defs><linearGradient id="e" x1="0" y1="0" x2="1" y2="0">' +
-    '<stop offset="0" stop-color="#fff6"/>' +
-    '<stop offset="0.1" stop-color="#fff"/>' +
-    '<stop offset="0.9" stop-color="#fff"/>' +
-    '<stop offset="1" stop-color="#fff6"/>' +
+    '<stop offset="0" stop-color="#fff2"/>' +
+    '<stop offset="0.1" stop-color="#fffa"/>' +
+    '<stop offset="0.9" stop-color="#fffa"/>' +
+    '<stop offset="1" stop-color="#fff2"/>' +
     '</linearGradient></defs>' +
     `<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="${r}" ry="${r}" ` +
     'fill="none" stroke="url(#e)" stroke-width="1"/></svg>';
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+};
+
+// 白色渐变边框挂在元素最顶层（z-index 顶到内容、光晕和 ::after 之上），只随尺寸 / 圆角重建。
+const edgeLayerUrls = new WeakMap<HTMLElement, string>();
+const syncGlassEdgeLayer = (el: HTMLElement, w: number, h: number) => {
+  let layer = el.querySelector<HTMLElement>(':scope > [data-glass-edge]');
+  if (!layer) {
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    layer = document.createElement("span");
+    layer.setAttribute("data-glass-edge", "");
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.cssText = "position:absolute;inset:0;pointer-events:none;border-radius:inherit;background-repeat:no-repeat;background-size:100% 100%;z-index:2147483647;";
+    el.appendChild(layer);
+  }
+  const cs = getComputedStyle(el);
+  let radius = parseFloat(cs.borderRadius) || 0;
+  radius = Math.min(radius, w / 2, h / 2);
+  const url = buildGlassEdgeUrl(w, h, radius);
+  if (edgeLayerUrls.get(el) === url) return;
+  edgeLayerUrls.set(el, url);
+  layer.style.backgroundImage = `url("${url}")`;
 };
 
 // 解析每元素参数覆盖：属性缺失或非有限数时返回 null（回落全局），否则钳到该参数量程。
@@ -550,7 +569,6 @@ export const makeGlass = (el: HTMLElement) => {
   let filter: SVGFilterElement | null = null;
   let feImage: SVGFEImageElement | null = null;
   let feDisp: SVGFEDisplacementMapElement | null = null;
-  let feEdge: SVGFEImageElement | null = null;
   if (LIQUID_GLASS_DISTORTION_SUPPORTED) {
     const defs = getDefs();
     filter = document.createElementNS(SVGNS, "filter");
@@ -565,16 +583,9 @@ export const makeGlass = (el: HTMLElement) => {
     feDisp.setAttribute("in2", "map");
     feDisp.setAttribute("xChannelSelector", "R");
     feDisp.setAttribute("yChannelSelector", "G");
-    // 折射结果留个名字，边框图要盖在它上面；不命名的话 feComposite 只能拿到 SourceGraphic。
+    // 折射结果留个名字，便于滤镜链继续扩展。
     feDisp.setAttribute("result", "refracted");
-    feEdge = document.createElementNS(SVGNS, "feImage");
-    feEdge.setAttribute("result", "edge");
-    feEdge.setAttribute("preserveAspectRatio", "none");
-    const edgeOver = document.createElementNS(SVGNS, "feComposite");
-    edgeOver.setAttribute("in", "edge");
-    edgeOver.setAttribute("in2", "refracted");
-    edgeOver.setAttribute("operator", "over");
-    filter.append(feImage, feDisp, feEdge, edgeOver);
+    filter.append(feImage, feDisp);
     defs.appendChild(filter);
   }
 
@@ -583,7 +594,6 @@ export const makeGlass = (el: HTMLElement) => {
     filter,
     feImage,
     feDisp,
-    feEdge,
     id,
     strength: parseFloat(el.dataset.strength || "0.5"),
     zoom: parseFloat(el.dataset.zoom || "0"),
@@ -607,7 +617,7 @@ export const makeGlass = (el: HTMLElement) => {
       const w = Math.round(el.offsetWidth),
         h = Math.round(el.offsetHeight);
       if (!w || !h) return;
-      const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp, feEdge: curEdge } = this;
+      const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp } = this;
       // 每元素覆盖 data-glass-strength 优先于全局；折射强度 = 两者相乘（1 = 边框处取到完整深度），故进指纹。
       const effGlobalStrength = this.strengthOverride ?? global.strength;
       // 折射面距离（折射带宽度）：每元素覆盖 data-glass-bend 优先于全局，两者都进指纹（改设置要重建成图）。
@@ -623,7 +633,7 @@ export const makeGlass = (el: HTMLElement) => {
       // 放大镜系数（data-glass-len）：未设置就是 1，位移图里那一项恒为 0，等于没有。
       const effLens = this.lenOverride ?? 1;
       const lensOn = effLens !== 1;
-      if (curFilter && curFeImage && curFeDisp && curEdge) {
+      if (curFilter && curFeImage && curFeDisp) {
         const cs = getComputedStyle(el);
         let radius = parseFloat(cs.borderRadius) || 0;
         radius = Math.min(radius, w / 2, h / 2);
@@ -633,12 +643,6 @@ export const makeGlass = (el: HTMLElement) => {
         curFeImage.setAttribute("height", String(h));
         curFilter.setAttribute("x", "0");
         curFilter.setAttribute("y", "0");
-        curEdge.setAttribute("width", String(w));
-        curEdge.setAttribute("height", String(h));
-        curEdge.setAttribute("x", "0");
-        curEdge.setAttribute("y", "0");
-        // 边框和位移图共用这一次重建：尺寸 / 圆角变了就换一张，不额外挂 observer。
-        curEdge.setAttribute("href", buildGlassEdgeUrl(w, h, radius));
         // 折射关着（强度或折射面距离为 0）就不成图：位移图恒为零，省掉 O(w·h) 那一步。
         // 放大镜开着时例外——它自己就要一张位移图，哪怕边缘折射是关的。
         if (lensOn || (this.strength > 0 && effGlobalStrength > 0 && bendPx > 0)) {
@@ -703,20 +707,16 @@ export const makeGlass = (el: HTMLElement) => {
       const w = Math.round(el.offsetWidth),
         h = Math.round(el.offsetHeight);
       if (!w || !h) return;
-      const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp, feEdge: curEdge } = this;
+      const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp } = this;
       // 滤镜区域与 backdrop 每次同步写（都是 O(1) 属性写）：区域落后于元素尺寸会让边缘
       // 露出没有滤镜的带状区；位移图本体（逐像素重建，贵）交给 scheduleRebuild 节流换新。
-      if (curFilter && curFeImage && curFeDisp && curEdge) {
+      if (curFilter && curFeImage && curFeDisp) {
         curFilter.setAttribute("width", String(w));
         curFilter.setAttribute("height", String(h));
         curFeImage.setAttribute("width", String(w));
         curFeImage.setAttribute("height", String(h));
-        curEdge.setAttribute("width", String(w));
-        curEdge.setAttribute("height", String(h));
         curFilter.setAttribute("x", "0");
         curFilter.setAttribute("y", "0");
-        curEdge.setAttribute("x", "0");
-        curEdge.setAttribute("y", "0");
       }
       // 画不了位移图的平台没有扭曲滤镜：只剩纯 blur 的 backdrop（顺带保证 blur/sat 拖滑杆即时生效）。
       // 每元素覆盖（data-glass-blur / -sat / -strength / -bend / -thickness / -gamma）优先于全局，未设置时回落 global。
@@ -733,7 +733,7 @@ export const makeGlass = (el: HTMLElement) => {
       const parts: string[] = [];
       // 折射强度 / 折射面距离 / 玻璃厚度任一为 0 就把整条折射链路关掉：不挂位移滤镜、不逐像素成图，
       // 画面上只留模糊 / 饱和 / 元素自己的透明底色。参数调回非 0 时同一条 update 路径自动把 url 挂回来。
-      // 滤镜里放着渐变边框，所以折射开着时只要位移滤镜存在就挂 url；saturate 在关闭折射时也要留着。
+      // saturate 在关闭折射时也要留着。
       const effective = isLiquidGlassEffective();
       if (curFilter || !effective) parts.push(`saturate(${sat}%)`);
       if (blur > 0) parts.push(`blur(${blur}px)`);
@@ -743,11 +743,12 @@ export const makeGlass = (el: HTMLElement) => {
       // lib.dom 没有 webkitBackdropFilter，用 setProperty 写 -webkit 别名，保持原来的双写行为。
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
       applyGlassBackground(el);
-      if (!effective || !curFilter || !curFeImage || !curFeDisp || !curEdge) return;
+      // 白色渐变边框独立挂在最顶层，不受折射开关影响。
+      syncGlassEdgeLayer(el, w, h);
+      if (!effective || !curFilter || !curFeImage || !curFeDisp) return;
       const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}|${global.precision}`;
       if (key === this.builtKey) return; // 尺寸与建图参数都没变，无事可做
-      // 折射关着也要走一次 rebuild：边框图在里面生成。贵的那步（逐像素成图 + PNG 编码）
-      // 由 rebuild 自己按折射开关跳过，这里不再拦。
+      // 贵的那步（逐像素成图 + PNG 编码）由 rebuild 自己按折射开关跳过，这里不再拦。
       // 尺寸变了 → 节流重建（modal 动画 resize 不再每帧逐像素画）；同尺寸只是参数变 → 即时重建。
       if (w !== this.builtW || h !== this.builtH) this.scheduleRebuild();
       else this.rebuild();
