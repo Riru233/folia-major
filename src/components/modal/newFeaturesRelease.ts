@@ -33,7 +33,7 @@ type NewFeaturesRelease = {
 
 export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
     i18nKey: 'releaseNotes.v27_1_0',
-    majorUpdate: { codename: 'Severance', servicePack: 2 },
+    majorUpdate: { codename: 'Neve' },
     banner: { imageUrl: shinoBanner, i18nKey: 'releaseNotes.v27_1_0.banner' },
     features: [
         { id: 'animation', icon: Waves },
