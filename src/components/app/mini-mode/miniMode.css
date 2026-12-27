@@ -1,0 +1,17 @@
+/* src/components/app/mini-mode/miniMode.css
+   迷你模式的整窗遮罩：非预览档盖住主内容（必须空白），预览档不盖住播放页。 */
+
+.mini-mode-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    background-color: var(--bg-color);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease-out;
+}
+
+.mini-mode-mask[data-mini-visible='true'] {
+    opacity: 1;
+    pointer-events: auto;
+}

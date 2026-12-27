@@ -12,6 +12,7 @@ import ClickThroughPinButton from './ClickThroughPinButton';
 import type { TransportButtonAction } from './playback/bridges/useTransportCommandRefs';
 import { usePlayerOverlayRoot, usePlayerOverlayReservation } from '../../hooks/usePlayerOverlayLayout';
 import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
+import { useIsMiniLayout } from '../../stores/useBottomDockStore';
 import { useNativeTrafficLights } from '../../hooks/useNativeTrafficLights';
 import { useDesktopSettingsStore } from '../../stores/useDesktopSettingsStore';
 import { resolveUiZoomFactor } from '../../utils/uiZoom';
@@ -78,7 +79,8 @@ const AppShell: React.FC<AppShellProps> = ({
     audioElement,
     children,
 }) => {
-  const { t } = useTranslation();
+    const { t } = useTranslation();
+    const isMiniLayout = useIsMiniLayout();
   const layoutRootRef = useRef<HTMLDivElement>(null);
   usePlayerOverlayRoot(layoutRootRef, isPlayerView, {
     top: usesCustomWindowChrome ? TITLEBAR_REVEAL_HEIGHT : 0,
@@ -251,7 +253,7 @@ const AppShell: React.FC<AppShellProps> = ({
             }}
         >
             {usesCustomWindowChrome && (
-                <div className="absolute top-0 left-0 right-0 z-[9999] h-8 pointer-events-none">
+                <div className={`absolute top-0 left-0 right-0 ${isMiniLayout ? 'z-[10020]' : 'z-[9999]'} h-8 pointer-events-none`}>
                     {shouldRenderTitlebarBackdrop && (
                         <motion.div
                             initial={false}

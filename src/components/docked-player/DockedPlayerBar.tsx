@@ -332,7 +332,7 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
     return (
         <>
             <div
-                className={`fixed inset-x-0 bottom-0 z-[60] select-none transition-[translate,opacity] duration-300 ease-out ${
+                className={`fixed inset-x-0 bottom-0 ${isMini ? 'z-[10010]' : 'z-[60]'} select-none transition-[translate,opacity] duration-300 ease-out ${
                     isPlayerView && isPlayerChromeHidden ? 'pointer-events-none translate-y-full opacity-0' : 'translate-y-0 opacity-100'
                 }`}
                 data-ponder="player-bar"
