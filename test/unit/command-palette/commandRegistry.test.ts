@@ -260,6 +260,7 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             setLatentBackgroundTuning: vi.fn(),
             setNomandBackgroundTuning: vi.fn(),
             cycleNebbiaBehind: vi.fn(() => 'aquarium' as const),
+            toggleNebbiaDirectWrite: vi.fn(),
             toggleVideoLayer: vi.fn(),
             setSmartBeatMode: vi.fn(),
             toggleSmartBeat: vi.fn(),

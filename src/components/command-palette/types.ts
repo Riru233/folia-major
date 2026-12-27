@@ -584,6 +584,7 @@ export type CommandPaletteVisualizerContext = {
     setNomandBackgroundTuning: (patch: Partial<NomandBackgroundTuning>) => void;
     /** 雾笺: the next window scene; the front glass and the beat effect follow it, as in its settings. Returns what it switched to. */
     cycleNebbiaBehind: () => NebbiaBehind;
+    toggleNebbiaDirectWrite: () => void;
     /** The built-in video layer behind the lyrics. */
     toggleVideoLayer: () => void;
     /** 智能动感模式 (the beat FX in every mode and background that draws them): off, stored results only, or on. */

@@ -1,4 +1,4 @@
-import { FolderCog, Frame, Gauge, Languages, LifeBuoy, PackageMinus, PanelsLeftBottom, PictureInPicture2, Scan, ShieldCheck, SlidersHorizontal, Sparkles, Terminal, Type, Waves } from 'lucide-react';
+import { CloudSnow, Feather, FilePenLine, FolderCog, Frame, Gauge, Image, Images, KeyboardMusic, Languages, LifeBuoy, PackageMinus, Palette, PanelsLeftBottom, PenLine, PenTool, PictureInPicture2, Scan, ShieldCheck, SlidersHorizontal, Smartphone, Snowflake, Sparkles, Terminal, Type, Waves } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HomeViewTab } from '../../types';
 import shinoBanner from '../../../assets/banners/folia-shino-27.1.0.png?url';
@@ -41,6 +41,18 @@ export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
         { id: 'textGlass', icon: Type },
         { id: 'safetyMode', icon: ShieldCheck },
         { id: 'glassControls', icon: SlidersHorizontal },
+        { id: 'miroSnow', icon: Snowflake },
+        { id: 'miroTranslation', icon: Languages },
+        { id: 'miroColors', icon: Palette },
+        { id: 'nebbiaGlass', icon: PenLine },
+        { id: 'modPreview', icon: Images },
+        { id: 'fiaEditor', icon: FilePenLine },
+        { id: 'miro', icon: PenTool },
+        { id: 'handwriting', icon: Feather },
+        { id: 'snowRide', icon: CloudSnow },
+        { id: 'localCovers', icon: Image },
+        { id: 'remotePlayback', icon: Smartphone },
+        { id: 'windowsMedia', icon: KeyboardMusic },
         { id: 'lyricFallback', icon: LifeBuoy },
         { id: 'localLibrary', icon: FolderCog },
         { id: 'tune', icon: Terminal },
