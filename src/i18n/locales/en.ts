@@ -1554,7 +1554,9 @@ export default {
     "exitConfirm": "Continue",
     "stayMini": "Cancel",
     "playerPreview": "Player page preview",
-    "exitPlayerPreview": "Exit player page preview"
+    "exitPlayerPreview": "Exit player page preview",
+    "releaseToEnter": "Release to enter mini mode",
+    "releaseToFull": "Release to return to full mode"
   },
   "ui": {
     "visualizerRandom": "Random",

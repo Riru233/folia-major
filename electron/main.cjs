@@ -2661,6 +2661,7 @@ let videoExportWindowRestoreState = null;
 let miniModeWindow = null;
 let miniModePrompt = null;
 let miniModePreview = false;
+let miniModeDragState = null;
 // The 后台节流 switch; refresh() wherever one of its stand-down reasons can change.
 const backgroundThrottling = createBackgroundThrottling({
   isEnabled: () => readStoredBoolean(BACKGROUND_THROTTLING_SETTING_KEY, false),
@@ -6260,6 +6261,7 @@ function createWindow(options = {}) {
   miniModeWindow?.dispose();
   miniModePrompt = null;
   miniModePreview = false;
+  miniModeDragState = null;
   miniModeWindow = useWallpaperGeometry ? null : attachMiniModeWindow({
     win,
     isEligible: () => {
@@ -6278,6 +6280,10 @@ function createWindow(options = {}) {
     onPreview: (nextPreview) => {
       miniModePreview = nextPreview === true;
       if (!win.isDestroyed()) win.webContents.send('mini-mode-preview-changed', miniModePreview);
+    },
+    onDragState: (nextDragState) => {
+      miniModeDragState = nextDragState ?? null;
+      if (!win.isDestroyed()) win.webContents.send('mini-mode-drag-state-changed', miniModeDragState);
     },
   });
   if (miniModeWindow) miniModeWindow.controller.seed(win.getBounds());
@@ -6334,6 +6340,7 @@ function createWindow(options = {}) {
       miniModeWindow = null;
       miniModePrompt = null;
       miniModePreview = false;
+      miniModeDragState = null;
       // #1506: a destroyed window sends no render-process-gone; its page no longer feeds the SMTC.
       nativeSmtc.suspend();
       modSystem?.noteMainWindowChanged();
@@ -7915,6 +7922,8 @@ ipcMain.handle('mini-mode-answer', firstParty('mini-mode-answer', (_event, accep
 }));
 
 ipcMain.handle('mini-mode-get-preview', firstParty('mini-mode-get-preview', () => miniModePreview));
+
+ipcMain.handle('mini-mode-get-drag-state', firstParty('mini-mode-get-drag-state', () => miniModeDragState));
 
 ipcMain.handle('mini-mode-set-preview', firstParty('mini-mode-set-preview', (_event, active) => {
   if (!miniModeWindow) return false;

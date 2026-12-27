@@ -1552,7 +1552,9 @@ export default {
     "exitConfirm": "Tiếp tục",
     "stayMini": "Hủy",
     "playerPreview": "Xem trước trang trình phát",
-    "exitPlayerPreview": "Thoát xem trước trang trình phát"
+    "exitPlayerPreview": "Thoát xem trước trang trình phát",
+    "releaseToEnter": "Thả ra để vào chế độ mini",
+    "releaseToFull": "Thả ra để trở về chế độ đầy đủ"
   },
   "ui": {
     "visualizerRandom": "Ngẫu nhiên",

@@ -331,6 +331,8 @@ declare global {
   /** 迷你播放器的提示页：'enter' 问要不要进去，'exit' 问要不要出来，null 不用画。 */
   type ElectronMiniModePrompt = 'enter' | 'exit' | null;
 
+  type ElectronMiniModeDragState = 'enter' | 'leave' | null;
+
   type ElectronObsBrowserSourceStatus = import('./types/obsBrowserSource').ObsBrowserSourceStatus;
   type ElectronObsBrowserSourceConfig = import('./types/obsBrowserSource').ObsBrowserSourceConfig;
   type ElectronObsBrowserSourceClock = import('./types/obsBrowserSource').ObsBrowserSourceClock;
@@ -1020,7 +1022,8 @@ declare global {
       answerMiniModePrompt: (accept: boolean) => Promise<boolean>;
       getMiniModePreview: () => Promise<boolean>;
       setMiniModePreview: (preview: boolean) => Promise<boolean>;
-      onMiniModePreviewChanged: (callback: (preview: boolean) => void) => () => void;
+      onMiniModePreviewChanged: (callback: (preview: boolean) => void) => () => void;      getMiniModeDragState: () => Promise<ElectronMiniModeDragState>;
+      onMiniModeDragStateChanged: (callback: (state: ElectronMiniModeDragState) => void) => () => void;
       onMiniModePromptChanged: (callback: (prompt: ElectronMiniModePrompt) => void) => () => void;
       hasNativeTrafficLights: () => Promise<boolean>;
       setTrafficLightsVisible: (visible: boolean) => Promise<boolean>;

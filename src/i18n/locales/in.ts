@@ -1553,7 +1553,9 @@ export default {
     "exitConfirm": "Lanjutkan",
     "stayMini": "Batal",
     "playerPreview": "Pratinjau halaman pemutar",
-    "exitPlayerPreview": "Keluar dari pratinjau halaman pemutar"
+    "exitPlayerPreview": "Keluar dari pratinjau halaman pemutar",
+    "releaseToEnter": "Lepaskan untuk masuk mode mini",
+    "releaseToFull": "Lepaskan untuk kembali ke mode penuh"
   },
   "ui": {
     "visualizerRandom": "Acak",

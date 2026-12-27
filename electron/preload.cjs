@@ -261,6 +261,11 @@ contextBridge.exposeInMainWorld('electron', {
         const listener = (_event, preview) => callback(preview === true);
         ipcRenderer.on('mini-mode-preview-changed', listener);
         return () => ipcRenderer.removeListener('mini-mode-preview-changed', listener);
+    },    getMiniModeDragState: () => ipcRenderer.invoke('mini-mode-get-drag-state'),
+    onMiniModeDragStateChanged: (callback) => {
+        const listener = (_event, state) => callback(state ?? null);
+        ipcRenderer.on('mini-mode-drag-state-changed', listener);
+        return () => ipcRenderer.removeListener('mini-mode-drag-state-changed', listener);
     },
     onMiniModePromptChanged: (callback) => {
         const listener = (_event, prompt) => callback(prompt);

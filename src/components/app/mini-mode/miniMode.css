@@ -10,6 +10,18 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.18s ease-out;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
+}
+
+.mini-mode-mask-hint {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+    user-select: none;
 }
 
 @media (max-height: 599.98px) {
@@ -26,4 +38,9 @@
     .mini-mode-mask[data-mini-prompt='true'] {
         z-index: 10040;
     }
+}
+/* 拖动进行态里即使窗口已高于 600 也要显示遮罩与提示。 */
+.mini-mode-mask[data-mini-drag] {
+    opacity: 0.8;
+    pointer-events: auto;
 }

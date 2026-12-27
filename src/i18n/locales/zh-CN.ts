@@ -1553,7 +1553,9 @@ export default {
     "exitConfirm": "确定",
     "stayMini": "取消",
     "playerPreview": "播放页预览",
-    "exitPlayerPreview": "退出播放页预览"
+    "exitPlayerPreview": "退出播放页预览",
+    "releaseToEnter": "松手进入迷你模式",
+    "releaseToFull": "松手进入完整模式"
   },
   "ui": {
     "visualizerRandom": "随机",

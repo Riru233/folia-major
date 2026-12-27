@@ -262,7 +262,7 @@ function createMiniModeController(options = {}) {
  * 不当作一次松手——否则动画的每一帧都会重新触发判断。
  * `isEligible()` 为假时不判断（最大化、全屏、壁纸、导出这些时候窗口尺寸不由用户说了算）。
  */
-function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {}, onPreview = () => {}, workAreaFor = null, animationMs = MINI_MODE_ANIMATION_MS }) {
+function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {}, onPreview = () => {}, onDragState = () => {}, workAreaFor = null, animationMs = MINI_MODE_ANIMATION_MS }) {
     const clamp = workAreaFor
         ? (bounds) => {
             const workArea = workAreaFor(bounds);
@@ -282,14 +282,36 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
     let animating = false;
     /** 手动拖动中：will-resize 到 resized 之间，哪怕中途停顿也不能当成松手。 */
     let resizing = false;
+    /** 拖动进行态：'enter'（完整模式拖向迷你）、'leave'（迷你拖向完整）或 null。 */
+    let lastDragState = null;
 
     const clearLeaveTimer = () => {
         clearTimeout(leaveTimer);
         leaveTimer = null;
     };
 
+    const setDragState = (next) => {
+        const value = next ?? null;
+        if (value === lastDragState) return;
+        lastDragState = value;
+        onDragState(value);
+    };
+
+    const currentDragState = () => {
+        if (animating || win.isDestroyed() || !isEligible()) return null;
+        const phase = controller.phase();
+        const height = Math.round(win.getBounds().height);
+        if (phase === 'normal') return height < MINI_MODE_ENTER_BELOW_HEIGHT ? 'enter' : null;
+        if (phase === 'mini') {
+            if (controller.preview()) return height >= MINI_MODE_ENTER_BELOW_HEIGHT ? 'leave' : null;
+            return height > MINI_MODE_WINDOW_HEIGHT + MINI_MODE_OPEN_TOLERANCE_PX ? 'leave' : null;
+        }
+        return null;
+    };
+
     const applyEffect = (effect) => {
         if (!effect) return;
+        setDragState(null);
         // 提示页先画出来：窗口还在长过去的时候内容就该在了，不然会长到一半才闪出提示。
         onPrompt(effect.prompt);
         onPreview(controller.preview());
@@ -327,9 +349,11 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
                 if (!win.isDestroyed()) {
                     controller.confirmLeave(win.getBounds());
                     onPreview(controller.preview());
+                    setDragState(currentDragState());
                 }
             }, MINI_MODE_LEAVE_CONFIRM_MS);
         }
+        setDragState(currentDragState());
     };
 
     const onResize = () => {
@@ -338,6 +362,8 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
         // 又动了：上一次拖过 600 的安静是拖动中间的停顿，不是松手。
         clearLeaveTimer();
         clearTimeout(settleTimer);
+        // 拖动进行态：完整模式拖向迷你 / 迷你拖向完整，只显示遮罩与提示。
+        setDragState(currentDragState());
         // 手动拖动中只显示遮罩，等松手（resized）才结算，不按停顿时间缩窗口或弹提示。
         if (resizing) return;
         settleTimer = setTimeout(settle, MINI_MODE_RESIZE_SETTLE_MS);
