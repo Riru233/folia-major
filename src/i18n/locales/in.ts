@@ -1551,7 +1551,9 @@ export default {
     "exitTitle": "Mungkin Anda ingin keluar dari pemutar mini",
     "exitDescription": "Jendela kembali ke tampilan penuh seperti sebelumnya. Keluar dari mode mini?",
     "exitConfirm": "Lanjutkan",
-    "stayMini": "Batal"
+    "stayMini": "Batal",
+    "playerPreview": "Pratinjau halaman pemutar",
+    "exitPlayerPreview": "Keluar dari pratinjau halaman pemutar"
   },
   "ui": {
     "visualizerRandom": "Acak",

@@ -1018,6 +1018,9 @@ declare global {
       getMiniModePrompt: () => Promise<ElectronMiniModePrompt>;
       /** 用户对提示页的回答：true 进 / 退出迷你播放器，false 保持原样。 */
       answerMiniModePrompt: (accept: boolean) => Promise<boolean>;
+      getMiniModePreview: () => Promise<boolean>;
+      setMiniModePreview: (preview: boolean) => Promise<boolean>;
+      onMiniModePreviewChanged: (callback: (preview: boolean) => void) => () => void;
       onMiniModePromptChanged: (callback: (prompt: ElectronMiniModePrompt) => void) => () => void;
       hasNativeTrafficLights: () => Promise<boolean>;
       setTrafficLightsVisible: (visible: boolean) => Promise<boolean>;

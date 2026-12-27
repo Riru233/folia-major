@@ -9,7 +9,7 @@ import { kitTransition, useKitReducedMotion } from '../../modal/settings/kit/mot
 import { panelTokens } from './panelTheme';
 import { FOLDED_PX } from './SongHeader';
 import { useMeasuredSize } from './useMeasuredSize';
-import { useBottomDockStore, useIsDockCompactWithCapsule } from '../../../stores/useBottomDockStore';
+import { useBottomDockStore, useIsDockCompactWithCapsule, useIsMiniLayout } from '../../../stores/useBottomDockStore';
 import { useGlass } from '@/shinoinject/useGlass';
 
 // src/components/panelTab/shell/PanelShell.tsx
@@ -180,6 +180,7 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
 
 const PanelShell: React.FC<PanelShellProps> = ({ isOpen, handle, ...surface }) => {
     const bottomBarBottomPx = usePanelBottomPx();
+    const isMini = useIsMiniLayout();
     const { ref: layoutRef, invalidate: invalidateLayout } = usePlayerOverlayObstacle('player-panel', 'panel');
     // 紧凑档（progress-bar v3）：按钮挂在胶囊右端，面板从胶囊右端长出来，右边和胶囊对齐、底边在胶囊顶上
     // （bottomDock.css 平移这一层）。面板开着时胶囊不再悬停展开，免得两块玻璃叠在一起。
@@ -188,6 +189,7 @@ const PanelShell: React.FC<PanelShellProps> = ({ isOpen, handle, ...surface }) =
         useBottomDockStore.getState().setCompanionOpen('panel', isOpen);
         return () => useBottomDockStore.getState().setCompanionOpen('panel', false);
     }, [isOpen]);
+    if (isMini) return null;
 
     return (
         <motion.div

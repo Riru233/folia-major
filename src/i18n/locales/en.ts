@@ -1552,7 +1552,9 @@ export default {
     "exitTitle": "You may want to leave the mini player",
     "exitDescription": "The window goes back to the full layout it had before. Leave the mini player?",
     "exitConfirm": "Continue",
-    "stayMini": "Cancel"
+    "stayMini": "Cancel",
+    "playerPreview": "Player page preview",
+    "exitPlayerPreview": "Exit player page preview"
   },
   "ui": {
     "visualizerRandom": "Random",

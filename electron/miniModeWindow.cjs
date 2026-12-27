@@ -6,6 +6,8 @@
 /** 迷你档的窗口尺寸。 */
 const MINI_MODE_WINDOW_WIDTH = 600;
 const MINI_MODE_WINDOW_HEIGHT = 100;
+/** 迷你档的播放页预览尺寸。 */
+const MINI_MODE_PREVIEW_HEIGHT = 500;
 /** 提示页的窗口尺寸。 */
 const MINI_MODE_PROMPT_HEIGHT = 180;
 /** 矮于它松手就问要不要进迷你档。 */
@@ -82,6 +84,7 @@ function animateWindowBounds({ win, from, to, durationMs = MINI_MODE_ANIMATION_M
 function createMiniModeController(options = {}) {
     const width = options.width ?? MINI_MODE_WINDOW_WIDTH;
     const miniHeight = options.miniHeight ?? MINI_MODE_WINDOW_HEIGHT;
+    const previewHeight = options.previewHeight ?? MINI_MODE_PREVIEW_HEIGHT;
     const promptHeight = options.promptHeight ?? MINI_MODE_PROMPT_HEIGHT;
     const enterBelowHeight = options.enterBelowHeight ?? MINI_MODE_ENTER_BELOW_HEIGHT;
     const openTolerance = options.openTolerance ?? MINI_MODE_OPEN_TOLERANCE_PX;
@@ -92,6 +95,8 @@ function createMiniModeController(options = {}) {
     let phase = 'normal';
     /** 最近一次正常尺寸：只在正常档里、高度不低于 600 时录。 */
     let restore = null;
+    /** 迷你档里的「播放页预览」：窗口是 600×500，仍算迷你档。 */
+    let preview = false;
     /** 我们刚设过的尺寸；下一个长这样的 resize 事件是回声。 */
     let expected = null;
     let prompt = null;
@@ -125,7 +130,20 @@ function createMiniModeController(options = {}) {
     return {
         phase: () => phase,
         prompt: () => prompt,
+        preview: () => preview,
         restoreBounds: () => (restore ? { ...restore } : null),
+
+        /** 迷你档里切换播放页预览；不在迷你档时交回 null。 */
+        setPreview: (active, bounds) => {
+            if (phase !== 'mini') return null;
+            const nextPreview = active === true;
+            if (preview === nextPreview) return null;
+            preview = nextPreview;
+            const targetHeight = nextPreview ? previewHeight : miniHeight;
+            const rounded = roundBounds(bounds);
+            if (rounded.width === width && rounded.height === targetHeight) return null;
+            return apply(sized(bounds, width, targetHeight), null);
+        },
 
         /**
          * 建窗时先记一次正常尺寸。开机时窗口本来就矮（上次留下的状态）不算一次松手，不弹提示。
@@ -148,6 +166,19 @@ function createMiniModeController(options = {}) {
             }
             const height = Math.round(bounds.height);
             if (phase === 'mini') {
+                if (preview) {
+                    if (height <= miniHeight + openTolerance) {
+                        preview = false;
+                        return apply(sized(bounds, width, miniHeight), null);
+                    }
+                    if (height >= enterBelowHeight) {
+                        phase = 'leavingMini';
+                        return null;
+                    }
+                    const rounded = roundBounds(bounds);
+                    if (rounded.width === width && rounded.height === previewHeight) return null;
+                    return apply(sized(bounds, width, previewHeight), null);
+                }
                 // 容差以内的抖动不算在往外拉；窗口本身仍然钉在 600×100。
                 if (height <= miniHeight + openTolerance) {
                     const rounded = roundBounds(bounds);
@@ -168,10 +199,12 @@ function createMiniModeController(options = {}) {
                 // 拉回到迷你高度则是反悔，钉回 600×100。
                 if (height <= miniHeight + openTolerance) {
                     phase = 'mini';
+                    preview = false;
                     return apply(sized(bounds, width, miniHeight), null);
                 }
                 if (height < enterBelowHeight) {
                     phase = 'askingExit';
+                    preview = false;
                     return apply(sized(bounds, width, promptHeight), 'exit');
                 }
                 // 还在 600 以上：维持暂定状态，由安静定时器落定。在这里直接提交的话，
@@ -191,19 +224,23 @@ function createMiniModeController(options = {}) {
             if (phase === 'askingEnter') {
                 if (accept === true) {
                     phase = 'mini';
+                    preview = false;
                     return apply(sized(bounds, width, miniHeight), null);
                 }
                 phase = 'normal';
+                preview = false;
                 const target = restoreTarget(bounds);
                 return apply(target, null);
             }
             if (phase === 'askingExit') {
                 if (accept === true) {
                     phase = 'normal';
+                    preview = false;
                     const target = restoreTarget(bounds);
                     return apply(target, null);
                 }
                 phase = 'mini';
+                preview = false;
                 return apply(sized(bounds, width, miniHeight), null);
             }
             return null;
@@ -213,6 +250,7 @@ function createMiniModeController(options = {}) {
         confirmLeave: (bounds) => {
             if (phase !== 'leavingMini') return;
             phase = 'normal';
+            preview = false;
             restore = roundBounds(bounds);
         },
     };
@@ -224,7 +262,7 @@ function createMiniModeController(options = {}) {
  * 不当作一次松手——否则动画的每一帧都会重新触发判断。
  * `isEligible()` 为假时不判断（最大化、全屏、壁纸、导出这些时候窗口尺寸不由用户说了算）。
  */
-function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {}, workAreaFor = null, animationMs = MINI_MODE_ANIMATION_MS }) {
+function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {}, onPreview = () => {}, workAreaFor = null, animationMs = MINI_MODE_ANIMATION_MS }) {
     const clamp = workAreaFor
         ? (bounds) => {
             const workArea = workAreaFor(bounds);
@@ -252,6 +290,7 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
         if (!effect) return;
         // 提示页先画出来：窗口还在长过去的时候内容就该在了，不然会长到一半才闪出提示。
         onPrompt(effect.prompt);
+        onPreview(controller.preview());
         clearLeaveTimer();
         cancelAnimation?.();
         animating = true;
@@ -283,7 +322,10 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
             clearLeaveTimer();
             leaveTimer = setTimeout(() => {
                 leaveTimer = null;
-                if (!win.isDestroyed()) controller.confirmLeave(win.getBounds());
+                if (!win.isDestroyed()) {
+                    controller.confirmLeave(win.getBounds());
+                    onPreview(controller.preview());
+                }
             }, MINI_MODE_LEAVE_CONFIRM_MS);
         }
     };
@@ -308,6 +350,14 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
             applyEffect(controller.answer(accept === true, win.getBounds()));
             return true;
         },
+        /** 迷你档里切换播放页预览（窗口 600×500）。 */
+        setPreview: (active) => {
+            if (win.isDestroyed()) return false;
+            clearLeaveTimer();
+            applyEffect(controller.setPreview(active === true, win.getBounds()));
+            onPreview(controller.preview());
+            return controller.phase() === 'mini';
+        },
         dispose: () => {
             clearTimeout(settleTimer);
             settleTimer = null;
@@ -323,6 +373,7 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
 module.exports = {
     MINI_MODE_WINDOW_WIDTH,
     MINI_MODE_WINDOW_HEIGHT,
+    MINI_MODE_PREVIEW_HEIGHT,
     MINI_MODE_PROMPT_HEIGHT,
     MINI_MODE_ENTER_BELOW_HEIGHT,
     MINI_MODE_OPEN_TOLERANCE_PX,

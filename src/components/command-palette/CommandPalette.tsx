@@ -21,6 +21,7 @@ import { CAPSULE_HANDBACK_DELAY_MS, capsuleBodyHeight, installOpenPointerTracker
 import CommandPaletteCapsuleFrame from './CommandPaletteCapsuleFrame';
 import { useCapsulePaletteStore } from '../../stores/useCapsulePaletteStore';
 import { useGlass } from '@/shinoinject/useGlass';
+import { useIsMiniLayout } from '../../stores/useBottomDockStore';
 
 // src/components/command-palette/CommandPalette.tsx
 // Full-screen command input overlay with autocomplete and keyboard execution.
@@ -120,6 +121,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
     onQueryCommit,
 }) => {
     useGlass();
+    const isMiniLayout = useIsMiniLayout();
     const { t, i18n } = useTranslation();
     const inputRef = useRef<HTMLInputElement | null>(null);
     // Puts the focus back into the query input a frame later: a click has put it on what was
@@ -452,6 +454,8 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [acceptSyntaxSuggestion, activeIndex, activeCommand, isComposing, isExecuting, isOpen, isReversedList, isShowingAllCommands, matches.length, onActiveCommandChange, onActiveIndexChange, onClose, onExecuteActive, onQueryChange, query, surface, surfaceArgs, syntaxIndex, syntaxSuggestions]);
+
+    if (isMiniLayout) return null;
 
     if (filterAnchor) {
         return (

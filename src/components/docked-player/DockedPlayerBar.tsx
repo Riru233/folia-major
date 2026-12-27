@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMotionValueEvent } from 'framer-motion';
-import { ChevronRight, Disc, Pause, Play, Settings2, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronRight, Disc, Maximize2, Minimize2, Pause, Play, Settings2, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ProgressBar from '../ProgressBar';
 import LyricsTimelineModal from '../modal/LyricsTimelineModal';
@@ -18,7 +18,8 @@ import { useAppChromeStore } from '../../stores/useAppChromeStore';
 import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
 import { getProviderSongMetadata, getSongArtistLabel } from '../../services/onlineMusic/songMetadata';
 import { openSettings } from '../../stores/useSettingsModalStore';
-import { useIsBottomLayoutCompact, useIsMiniLayout } from '../../stores/useBottomDockStore';
+import { useIsBottomLayoutCompact, useIsMiniLayout, useIsMiniModePreview } from '../../stores/useBottomDockStore';
+import { setMiniModePreview } from '../app/mini-mode/useMiniModePreview';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import type { MotionValue } from 'framer-motion';
 import { useGlass } from '@/shinoinject/useGlass';
@@ -184,6 +185,7 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
     // 右侧按钮真的挤不下了才折叠。桌面档和非折叠的紧凑档，下面的 JSX 与原来逐字一致，行为完全不动。
     const isCompact = useIsBottomLayoutCompact();
     const isMini = useIsMiniLayout();
+    const miniPreview = useIsMiniModePreview();
     const isExtraCompact = useMediaQuery('(max-width: 690px)');
     const collapseVolume = isCompact && isExtraCompact;
     const [volumeAnchor, setVolumeAnchor] = useState<DOMRect | null>(null);
@@ -539,6 +541,20 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
                                         controlsDisabled={controlsDisabled}
                                         onCustomize={slotCustomization.openSecondaryPicker}
                                     />
+                                )}
+                                {isMini && typeof window !== 'undefined' && window.electron?.setMiniModePreview && (
+                                    <button
+                                        type="button"
+                                        data-testid="mini-mode-preview-toggle"
+                                        onClick={() => setMiniModePreview(!miniPreview)}
+                                        disabled={controlsDisabled}
+                                        aria-pressed={miniPreview}
+                                        aria-label={t(miniPreview ? 'miniMode.exitPlayerPreview' : 'miniMode.playerPreview')}
+                                        title={t(miniPreview ? 'miniMode.exitPlayerPreview' : 'miniMode.playerPreview')}
+                                        className={iconButtonClass}
+                                    >
+                                        {miniPreview ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                                    </button>
                                 )}
                                 {/* 分隔符：两个可自定义槽位与右侧那组「固定 / 返回播放页」之间的竖线。
                                     窄屏是网格布局、按钮各自落位，插一条线会打乱落点，所以从 sm 起才画。 */}

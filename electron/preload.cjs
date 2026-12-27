@@ -255,6 +255,13 @@ contextBridge.exposeInMainWorld('electron', {
     // 迷你播放器：现在要不要画提示页（'enter' / 'exit' / null），用户的回答（true 是「是」），以及提示页变化。
     getMiniModePrompt: () => ipcRenderer.invoke('mini-mode-get-prompt'),
     answerMiniModePrompt: (accept) => ipcRenderer.invoke('mini-mode-answer', accept === true),
+    getMiniModePreview: () => ipcRenderer.invoke('mini-mode-get-preview'),
+    setMiniModePreview: (preview) => ipcRenderer.invoke('mini-mode-set-preview', preview === true),
+    onMiniModePreviewChanged: (callback) => {
+        const listener = (_event, preview) => callback(preview === true);
+        ipcRenderer.on('mini-mode-preview-changed', listener);
+        return () => ipcRenderer.removeListener('mini-mode-preview-changed', listener);
+    },
     onMiniModePromptChanged: (callback) => {
         const listener = (_event, prompt) => callback(prompt);
         ipcRenderer.on('mini-mode-prompt-changed', listener);

@@ -2660,6 +2660,7 @@ let videoExportWindowRestoreState = null;
 // 迷你播放器（electron/miniModeWindow.cjs）：主窗口的接线和它现在要画的提示页（null / 'enter' / 'exit'）。
 let miniModeWindow = null;
 let miniModePrompt = null;
+let miniModePreview = false;
 // The 后台节流 switch; refresh() wherever one of its stand-down reasons can change.
 const backgroundThrottling = createBackgroundThrottling({
   isEnabled: () => readStoredBoolean(BACKGROUND_THROTTLING_SETTING_KEY, false),
@@ -6258,6 +6259,7 @@ function createWindow(options = {}) {
   // 窗口重建（换透明模式、壁纸进出）时旧的接线跟着窗口一起丢。
   miniModeWindow?.dispose();
   miniModePrompt = null;
+  miniModePreview = false;
   miniModeWindow = useWallpaperGeometry ? null : attachMiniModeWindow({
     win,
     isEligible: () => {
@@ -6272,6 +6274,10 @@ function createWindow(options = {}) {
       if (miniModePrompt === nextPrompt) return;
       miniModePrompt = nextPrompt;
       if (!win.isDestroyed()) win.webContents.send('mini-mode-prompt-changed', nextPrompt);
+    },
+    onPreview: (nextPreview) => {
+      miniModePreview = nextPreview === true;
+      if (!win.isDestroyed()) win.webContents.send('mini-mode-preview-changed', miniModePreview);
     },
   });
   if (miniModeWindow) miniModeWindow.controller.seed(win.getBounds());
@@ -6327,6 +6333,7 @@ function createWindow(options = {}) {
       miniModeWindow?.dispose();
       miniModeWindow = null;
       miniModePrompt = null;
+      miniModePreview = false;
       // #1506: a destroyed window sends no render-process-gone; its page no longer feeds the SMTC.
       nativeSmtc.suspend();
       modSystem?.noteMainWindowChanged();
@@ -7905,6 +7912,13 @@ ipcMain.handle('mini-mode-get-prompt', firstParty('mini-mode-get-prompt', () => 
 ipcMain.handle('mini-mode-answer', firstParty('mini-mode-answer', (_event, accept) => {
   if (!miniModeWindow) return false;
   return miniModeWindow.answer(accept === true);
+}));
+
+ipcMain.handle('mini-mode-get-preview', firstParty('mini-mode-get-preview', () => miniModePreview));
+
+ipcMain.handle('mini-mode-set-preview', firstParty('mini-mode-set-preview', (_event, active) => {
+  if (!miniModeWindow) return false;
+  return miniModeWindow.setPreview(active === true);
 }));
 
 ipcMain.handle('window-is-maximized', () => {  if (!mainWindow || mainWindow.isDestroyed()) {

@@ -1550,7 +1550,9 @@ export default {
     "exitTitle": "Có thể bạn muốn thoát trình phát thu nhỏ",
     "exitDescription": "Cửa sổ trở về giao diện đầy đủ như trước. Thoát chế độ thu nhỏ chứ?",
     "exitConfirm": "Tiếp tục",
-    "stayMini": "Hủy"
+    "stayMini": "Hủy",
+    "playerPreview": "Xem trước trang trình phát",
+    "exitPlayerPreview": "Thoát xem trước trang trình phát"
   },
   "ui": {
     "visualizerRandom": "Ngẫu nhiên",

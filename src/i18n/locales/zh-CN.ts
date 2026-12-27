@@ -1551,7 +1551,9 @@ export default {
     "exitTitle": "你可能想退出迷你模式",
     "exitDescription": "退出后窗口恢复到原本的完整模式状态，确定要退出吗？",
     "exitConfirm": "确定",
-    "stayMini": "取消"
+    "stayMini": "取消",
+    "playerPreview": "播放页预览",
+    "exitPlayerPreview": "退出播放页预览"
   },
   "ui": {
     "visualizerRandom": "随机",
