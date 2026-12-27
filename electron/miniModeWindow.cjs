@@ -280,6 +280,8 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
     let cancelAnimation = null;
     /** 动画还在跑，或者刚跑完（那段尾巴里的 resize 也是我们自己弄出来的）。 */
     let animating = false;
+    /** 手动拖动中：will-resize 到 resized 之间，哪怕中途停顿也不能当成松手。 */
+    let resizing = false;
 
     const clearLeaveTimer = () => {
         clearTimeout(leaveTimer);
@@ -336,10 +338,28 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
         // 又动了：上一次拖过 600 的安静是拖动中间的停顿，不是松手。
         clearLeaveTimer();
         clearTimeout(settleTimer);
+        // 手动拖动中只显示遮罩，等松手（resized）才结算，不按停顿时间缩窗口或弹提示。
+        if (resizing) return;
         settleTimer = setTimeout(settle, MINI_MODE_RESIZE_SETTLE_MS);
     };
 
+    const onWillResize = () => {
+        resizing = true;
+        clearLeaveTimer();
+        clearTimeout(settleTimer);
+    };
+
+    const onResized = () => {
+        resizing = false;
+        if (animating) return;
+        clearLeaveTimer();
+        clearTimeout(settleTimer);
+        settle();
+    };
+
     win.on('resize', onResize);
+    win.on('will-resize', onWillResize);
+    win.on('resized', onResized);
 
     return {
         controller,
@@ -365,7 +385,10 @@ function attachMiniModeWindow({ win, isEligible = () => true, onPrompt = () => {
             cancelAnimation?.();
             cancelAnimation = null;
             animating = false;
+            resizing = false;
             win.removeListener('resize', onResize);
+            win.removeListener('will-resize', onWillResize);
+            win.removeListener('resized', onResized);
         },
     };
 }
