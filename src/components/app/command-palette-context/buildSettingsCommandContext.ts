@@ -203,10 +203,6 @@ export const buildSettingsCommandContext = (
         toggleAlwaysShowMainWindowTitlebar: () => chrome.handleToggleAlwaysShowMainWindowTitlebar(
             !usePlayerChromeSettingsStore.getState().alwaysShowMainWindowTitlebar,
         ),
-        toggleTitlebarSide: () => {
-            const current = usePlayerChromeSettingsStore.getState();
-            current.handleSetTitlebarSide(current.titlebarSide === 'left' ? 'right' : 'left');
-        },
         toggleProgressBarChorusMarker: () => chrome.handleToggleProgressBarChorusMarker(
             !usePlayerChromeSettingsStore.getState().progressBarChorusMarker,
         ),

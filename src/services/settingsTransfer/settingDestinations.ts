@@ -157,7 +157,7 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     'transparent_player_background': bundle('player', 'boolean', { notInConfig: `主窗口透明，OBS 链接另有 transparent 参数${OBS_RULE}` }),
     'use_native_mac_fullscreen_button': bundle('player', 'boolean', { notInConfig: PLAYER_CHROME_NOT_ON_OBS }),
     'use_native_mac_traffic_lights': bundle('player', 'boolean', { notInConfig: TITLEBAR_NOT_ON_OBS }),
-    'window_titlebar_side': bundle('player', 'string', { note: "which side the window controls sit on: 'left' or 'right'", notInConfig: TITLEBAR_NOT_ON_OBS }),
+    'window_titlebar_side': bundle('player', 'string', { note: "legacy: window controls are always on the right; the key is still read for compatibility", notInConfig: TITLEBAR_NOT_ON_OBS }),
     // The stage and the now playing card's switches.
     'enable_now_playing_stage': bundle('player', 'boolean', { notInConfig: INTEGRATION_SWITCH_NOT_OBS_LOOK }),
     'enable_playercap_stage': bundle('player', 'boolean', { notInConfig: INTEGRATION_SWITCH_NOT_OBS_LOOK }),

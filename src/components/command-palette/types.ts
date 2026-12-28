@@ -383,7 +383,6 @@ export type CommandPaletteSettingsContext = {
     toggleAlwaysShowMainWindowTitlebar: () => void;
     togglePlayerHeaderBlur: () => void;
     toggleProgressBarChorusMarker: () => void;
-    toggleTitlebarSide: () => void;
     toggleHideFullscreenButton: () => void;
     toggleNativeMacFullscreenButton: () => void;
     toggleNativeMacTrafficLights: () => void;
