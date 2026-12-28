@@ -1,4 +1,4 @@
-import { Image, LayoutGrid } from 'lucide-react';
+import { AppWindow, Image, LayoutGrid } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HomeViewTab } from '../../types';
 
@@ -32,9 +32,9 @@ type NewFeaturesRelease = {
 
 export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
     i18nKey: 'releaseNotes.v27_1_1',
-    majorUpdate: { codename: 'Neve', servicePack: 1 },
     features: [
         { id: 'homeGridCardSize', icon: LayoutGrid },
         { id: 'immersivePolaroidCover', icon: Image },
+        { id: 'macosTitlebarAdaptation', icon: AppWindow },
     ],
 };

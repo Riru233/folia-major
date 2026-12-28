@@ -5169,7 +5169,7 @@ export default {
   },
   "releaseNotes": {
     "v27_1_1": {
-      "intro": "Chào mừng bạn đến với 27.1.1, Neve Update Ultimate SP1. Thẻ lưới trang chủ giờ tuân theo cài đặt kích thước thẻ tối thiểu và hỗ trợ ảnh bìa Polaroid toàn khung nhập vai.",
+      "intro": "Chào mừng bạn đến với 27.1.1, Neve Update Ultimate SP1. Thẻ lưới trang chủ tuân theo cài đặt kích thước thẻ tối thiểu, hỗ trợ ảnh bìa Polaroid toàn khung nhập vai, cùng điều chỉnh thanh tiêu đề và macOS.",
       "homeGridCardSize": {
         "title": "Kích thước thẻ lưới trang chủ",
         "description": "Thẻ lưới trang chủ giờ tuân theo Cài đặt → Trang chủ & Danh sách phát → Thẻ dạng lưới → Kích thước thẻ tối thiểu, và các thẻ ngoài cùng sẽ đổi kích thước khi bạn kéo thanh trượt."
@@ -5177,6 +5177,10 @@ export default {
       "immersivePolaroidCover": {
         "title": "Ảnh bìa Polaroid nhập vai",
         "description": "Khi bật Ảnh bìa toàn khung, thẻ trang chủ được lấp đầy bằng ảnh bìa: tiêu đề và nghệ sĩ nằm ở dưới cùng trên dải chuyển sắc từ màu nền hệ thống (#fff sáng, #000 tối), giữ viền và điểm sáng kính mà không dùng bộ lọc làm mờ."
+      },
+      "macosTitlebarAdaptation": {
+        "title": "Điều chỉnh thanh tiêu đề và macOS",
+        "description": "Nút điều khiển cửa sổ luôn nằm bên phải và tùy chọn vị trí trái/phải đã được gỡ bỏ; khi ghim nút điều khiển, tiêu đề và nền thanh tiêu đề cũng luôn hiển thị. Trên macOS các nút tự vẽ cũ tạm ẩn, giữ đèn giao thông hệ thống; giao diện ghim, thu nhỏ/phóng to và toàn màn hình sẽ được vẽ lại."
       }
     },
     "v27_1_0": {

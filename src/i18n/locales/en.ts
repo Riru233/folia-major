@@ -5174,7 +5174,7 @@ export default {
   },
   "releaseNotes": {
     "v27_1_1": {
-      "intro": "Welcome to 27.1.1, Neve Update Ultimate SP1. Home grid cards now follow the minimum card size setting and support an immersive full-bleed polaroid cover.",
+      "intro": "Welcome to 27.1.1, Neve Update Ultimate SP1. Home grid cards follow the minimum card size setting, support an immersive full-bleed polaroid cover, and bring updated titlebar and macOS adaptation.",
       "homeGridCardSize": {
         "title": "Home grid card size",
         "description": "Home grid cards now follow Settings → Home & playlists → Grid cards → Minimum card size, and the outer cards resize as you drag the slider."
@@ -5182,6 +5182,10 @@ export default {
       "immersivePolaroidCover": {
         "title": "Immersive polaroid cover",
         "description": "With Full-bleed cover on, home cards fill the card with the artwork: the title and artist sit at the bottom over a scrim rising from the system background color (#fff light, #000 dark), keeping the glass edge and highlights without a blur filter."
+      },
+      "macosTitlebarAdaptation": {
+        "title": "Titlebar and macOS adaptation",
+        "description": "Window controls are pinned to the right and the left/right placement setting is removed; pinning the controls now keeps the title and titlebar backdrop pinned as well. On macOS the previous drawn window buttons are hidden while the system traffic lights remain; the pinned, mini/full and fullscreen styles will be redrawn."
       }
     },
     "v27_1_0": {

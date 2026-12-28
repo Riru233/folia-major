@@ -5173,7 +5173,7 @@ export default {
   },
   "releaseNotes": {
     "v27_1_1": {
-      "intro": "欢迎来到 27.1.1「Neve Update Ultimate SP1」：首页网格卡片现在会跟随「卡片最小尺寸」设置调整，并适配沉浸拍立得全画幅封面。",
+      "intro": "欢迎来到 27.1.1「Neve Update Ultimate SP1」：首页网格卡片跟随「卡片最小尺寸」调整，适配沉浸拍立得全画幅封面，并同步调整标题栏与 macOS 适配。",
       "homeGridCardSize": {
         "title": "首页网格卡片尺寸",
         "description": "首页网格卡片现在会跟随「设置 → 主页与歌单 → 网格卡片 → 卡片最小尺寸」调整，拖动滑块即可实时改变外围卡片的尺寸。"
@@ -5181,6 +5181,10 @@ export default {
       "immersivePolaroidCover": {
         "title": "沉浸拍立得封面适配",
         "description": "打开「全画幅封面」后，首页卡片以封面铺满整张卡片：标题与歌手放在最下方，叠在从系统背景色（浅色 #fff、深色 #000）渐变上去的遮罩上；保留玻璃描边与高光，不叠模糊滤镜。"
+      },
+      "macosTitlebarAdaptation": {
+        "title": "标题栏与 macOS 适配",
+        "description": "窗口控制按钮固定显示在右侧，移除左右位置设置；固定窗口控制按钮时，左上角标题与标题栏背景也同步常驻。macOS 暂不显示原有自绘窗口按钮，保留系统红绿灯，后续将重绘固定、妙控窗／完整模式与全屏样式。"
       }
     },
     "v27_1_0": {

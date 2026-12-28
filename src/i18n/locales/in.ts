@@ -5173,7 +5173,7 @@ export default {
   },
   "releaseNotes": {
     "v27_1_1": {
-      "intro": "Selamat datang di 27.1.1, Neve Update Ultimate SP1. Kartu grid beranda kini mengikuti pengaturan ukuran kartu minimum dan mendukung sampul polaroid penuh yang imersif.",
+      "intro": "Selamat datang di 27.1.1, Neve Update Ultimate SP1. Kartu grid beranda mengikuti pengaturan ukuran kartu minimum, mendukung sampul polaroid penuh yang imersif, serta membawa penyesuaian bilah judul dan macOS.",
       "homeGridCardSize": {
         "title": "Ukuran kartu grid beranda",
         "description": "Kartu grid beranda kini mengikuti Pengaturan → Beranda & playlist → Kartu grid → Ukuran kartu minimum, dan kartu tepi berubah ukuran saat Anda menggeser penggeser."
@@ -5181,6 +5181,10 @@ export default {
       "immersivePolaroidCover": {
         "title": "Sampul polaroid imersif",
         "description": "Saat Sampul penuh aktif, kartu beranda dipenuhi sampul: judul dan penyanyi berada di paling bawah di atas gradasi dari warna latar sistem (#fff terang, #000 gelap), dengan tepi dan sorotan kaca tetap ada tanpa filter kabur."
+      },
+      "macosTitlebarAdaptation": {
+        "title": "Penyesuaian bilah judul dan macOS",
+        "description": "Tombol kontrol jendela kini selalu di kanan dan pengaturan sisi kiri/kanan dihapus; saat tombol disematkan, judul dan latar bilah judul ikut selalu tampil. Di macOS tombol yang digambar sendiri lama disembunyikan sementara lampu lalu lintas sistem tetap ada; gaya sematan, mini/full, dan layar penuh akan digambar ulang."
       }
     },
     "v27_1_0": {
