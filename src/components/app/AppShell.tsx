@@ -119,8 +119,6 @@ const AppShell: React.FC<AppShellProps> = ({
         zoom: uiZoom,
     });
     const titlebarEdge = 'right';
-    // macOS 的自绘窗口按钮暂不显示：后续按固定 / 妙控窗·完整模式 / 全屏重绘。
-    const hidesCustomWindowControls = window.electron?.platform === 'darwin';
     // 置顶键紧挨着锁的左边；原生 Wayland 下置顶无效，不画它，切歌按钮顶上来。
     const showsClickThroughPin = useDesktopSettingsStore(state => state.windowAlwaysOnTopSupported)
         && typeof window.electron?.setMainWindowAlwaysOnTop === 'function';
@@ -234,13 +232,6 @@ const AppShell: React.FC<AppShellProps> = ({
                     ? 'bg-black/[0.18] border-b border-white/10 shadow-[0_8px_28px_rgba(0,0,0,0.20)]'
                     : ''
         }`;
-
-    // mac 系统红绿灯跟标题栏按钮同节奏：平时和点击穿透时藏掉，悬停顶部或常驻设置时放出。
-    // 全屏由系统自动隐藏/唤出，这里照常联动不会打架。不画自绘标题栏时（壁纸模式）一律藏着。
-    useEffect(() => {
-        if (!nativeTrafficLights) return;
-        void window.electron?.setTrafficLightsVisible(usesCustomWindowChrome && areTitlebarControlsVisible && !isMainWindowClickThroughEnabled);
-    }, [nativeTrafficLights, usesCustomWindowChrome, areTitlebarControlsVisible, isMainWindowClickThroughEnabled]);
 
     return (
         <div
@@ -364,17 +355,16 @@ const AppShell: React.FC<AppShellProps> = ({
                                 onAction={onClickThroughTransportAction}
                             />
                         </div>
-                        {!hidesCustomWindowControls && (
-                            <div className="pointer-events-auto absolute top-0 z-10 h-full" style={{ [titlebarEdge]: windowControlsOffset }}>
-                                <WindowControls
-                                    side="right"
-                                    revealed={areTitlebarControlsVisible}
-                                    isDaylight={isDaylight}
-                                    isMainWindowClickThroughEnabled={isMainWindowClickThroughEnabled}
-                                    hideFullscreenButton={hideFullscreenButton}
-                                />
-                            </div>
-                        )}
+                        {/* mac 原生红绿灯下右侧自绘按钮只留固定与妙控窗：最小化、最大化/全屏、关闭都交给系统红绿灯。 */}
+                        <div className="pointer-events-auto absolute top-0 z-10 h-full" style={{ [titlebarEdge]: windowControlsOffset }}>
+                            <WindowControls
+                                side="right"
+                                revealed={areTitlebarControlsVisible}
+                                isDaylight={isDaylight}
+                                isMainWindowClickThroughEnabled={isMainWindowClickThroughEnabled}
+                                hideFullscreenButton={hideFullscreenButton || nativeTrafficLights}
+                            />
+                        </div>
                     </div>
                 </div>
             )}

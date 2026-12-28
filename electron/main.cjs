@@ -6241,15 +6241,6 @@ function createWindow(options = {}) {
   mainWindow = win;
   isolateFirstPartyWindow(win);
   modSystem?.noteMainWindowChanged();
-  if (useMacNativeTrafficLights) {
-    // 先藏起来，等渲染层按标题栏 reveal 再放出，避免启动时红绿灯常驻在沉浸页面上。
-    // 常驻标题栏设置的用户由渲染层随即打开（那个设置只存在渲染层，这里读不到）。
-    try {
-      win.setWindowButtonVisibility(false);
-    } catch {
-      // setWindowButtonVisibility 只在 macOS 且窗口带红绿灯时有意义。
-    }
-  }
   backgroundThrottling.attach(win);
   ensureTray();
   setMainWindowSkipTaskbarEnabled(mainWindowSkipTaskbarEnabled);
