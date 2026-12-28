@@ -58,6 +58,12 @@ const compactDescription = (description?: string, maxLength = 72) => {
     return normalized.length > maxLength ? `${normalized.substring(0, maxLength)}...` : normalized;
 };
 
+/** 首页全画幅封面底部的遮罩：从系统背景色（浅色 #fff / 深色 #000）渐变向上到透明。 */
+const homeFullBleedScrim = (isDaylight: boolean): string => {
+    const shadeRgb = isDaylight ? '255 255 255' : '0 0 0';
+    return `linear-gradient(180deg, rgb(${shadeRgb} / 0%) 26%, rgb(${shadeRgb} / 30%) 50%, rgb(${shadeRgb} / 74%) 74%, rgb(${shadeRgb} / 100%) 100%)`;
+};
+
 type Grid3DSliderTextItem = Pick<Grid3DSliderItem, 'type' | 'description' | 'summary'>
     & Partial<Pick<Grid3DSliderItem, 'name' | 'isVirtual'>>;
 
@@ -318,6 +324,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
     const { t } = useTranslation();
     const grid3dCardStyle = useHomeLayoutSettingsStore(state => state.grid3dCardStyle);
     const minCardScale = useGridViewSettingsStore(state => state.gridViewMinCardScale);
+    const fullBleedCover = useGridViewSettingsStore(state => state.gridViewFullBleedCover);
     const reduceMicroMotion = useReducedMotionFor('uiMicroMotion');
 
     const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -575,7 +582,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         const viewportStart = Math.max(0, Math.floor((container.scrollLeft - edgePadding) / cardPitch));
         advanceWindow(viewportStart);
         // 量出来的高度只在同一套版式下有效：换封面尺寸、换卡片样式、换列表都要重新量。
-        const measureKey = `${itemsSignature}|${coverSize}|${grid3dCardStyle}`;
+        const measureKey = `${itemsSignature}|${coverSize}|${grid3dCardStyle}|${fullBleedCover}`;
         const measured = cardMeasureRef.current;
         if (measured.key !== measureKey) {
             measured.key = measureKey;
@@ -661,7 +668,7 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
         }
 
         return closestIndex;
-    }, [advanceWindow, cardPitch, coverSize, edgePadding, grid3dCardStyle, items.length, itemsSignature, minCardScale]);
+    }, [advanceWindow, cardPitch, coverSize, edgePadding, fullBleedCover, grid3dCardStyle, items.length, itemsSignature, minCardScale]);
 
     const reportFocusedIndex = useCallback((index: number) => {
         const nextIndex = clampFocusedIndex(index, items.length);
@@ -1238,7 +1245,106 @@ export const Grid3DSlider: React.FC<Grid3DSliderProps> = ({
                                         <div className="flex items-center justify-center" style={{ width: coverSize, height: coverSize }}>
                                             <LoadingRing />
                                         </div>
-                                    ) : grid3dCardStyle === 'image' ? (
+                                    ) : fullBleedCover ? (() => {
+                                        // 全画幅封面：封面铺满整张卡片，文字叠在从系统背景色渐变上去的遮罩上。
+                                        // 挂 data-glass 保留玻璃描边与阴影，data-glass-no-filter 去掉 backdrop-filter，
+                                        // 免得把身后的封面自己糊掉；玻璃质感由白色渐变描边与内阴影提供。
+                                        const cardSurfaceClassName = "rounded-[40px] border theme-polaroid-card";
+                                        const surfaceStyle: React.CSSProperties = {
+                                            width: coverSize,
+                                            color: 'var(--text-primary)',
+                                            transitionProperty: 'border-color, outline-color, opacity',
+                                        };
+                                        const contentStyle: React.CSSProperties = {
+                                            width: coverSize,
+                                            padding: 16,
+                                        };
+                                        const scrimStyle: React.CSSProperties = { backgroundImage: homeFullBleedScrim(isDaylight) };
+                                        const renderFullBleedBody = () => (
+                                            <>
+                                                <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
+                                                    {item.coverUrl ? (
+                                                        <img src={getSizedCoverUrl(item.coverUrl, coverSize)} alt={typeof displayName === 'string' ? displayName : ''} loading="lazy" decoding="async" className="w-full h-full object-cover pointer-events-none select-none" />
+                                                    ) : (
+                                                        <Disc size={64} className="opacity-20" />
+                                                    )}
+                                                </div>
+                                                <div className="absolute inset-0 pointer-events-none" style={scrimStyle} />
+                                                {/* 占位与拍立得卡片的方形封面同高，让 updateCardTransforms 量出的自然高度一致，
+                                                    沉浸与非沉浸切换时卡片大小不会跳变；文字仍落在最下面。 */}
+                                                <div aria-hidden="true" className="w-full aspect-square mb-4" />
+                                                <div className="relative z-10 w-full text-left pt-2 min-w-0">
+                                                    <h3 className="text-m truncate max-w-full tracking-tight text-center">
+                                                        {displayName}
+                                                    </h3>
+                                                    {secondaryText && (
+                                                        <p
+                                                            className={`text-xs opacity-50 max-w-full mt-1 text-center font-medium ${folderPath ? 'line-clamp-2 break-words' : 'truncate'}`}
+                                                            title={folderPath || undefined}
+                                                        >
+                                                            {secondaryText}
+                                                        </p>
+                                                    )}
+                                                    {summaryText && (
+                                                        <p className="text-[10px] text-center leading-snug opacity-45 mt-2 line-clamp-2">
+                                                            {summaryText}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </>
+                                        );
+                                        return (
+                                            <div
+                                                {...{ [MORPH_FRAME_ATTR]: '' }}
+                                                data-glass
+                                                data-glass-no-filter
+                                                data-grid3d-scaled-box
+                                                data-grid3d-scaled-radius="40"
+                                                data-grid3d-scaled-shadow="8 16 0 rgba(40,40,40,0.2)"
+                                                className={`${cardSurfaceClassName} absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center shadow-lg hover:shadow-2xl overflow-hidden`}
+                                                style={{ ...surfaceStyle, boxShadow: "0px 8px 16px rgba(40,40,40,0.2)" }}
+                                            >
+                                                <div
+                                                    data-grid3d-scaled-content
+                                                    className="relative shrink-0"
+                                                    style={contentStyle}
+                                                >
+                                                    {renderFullBleedBody()}
+                                                </div>
+                                                <div
+                                                    aria-hidden="true"
+                                                    data-grid3d-scaled-band
+                                                    className="pointer-events-none select-none absolute inset-x-0 top-full overflow-hidden"
+                                                    style={{
+                                                        height: GRID3D_REFLECTION_BAND_PX,
+                                                        WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.55) 60%, transparent 100%)',
+                                                        maskImage: 'linear-gradient(to bottom, rgba(0,0,0,0.55) 60%, transparent 100%)',
+                                                    }}
+                                                >
+                                                    <div
+                                                        data-grid3d-scaled-box
+                                                        data-grid3d-scaled-radius="40"
+                                                        className={`${cardSurfaceClassName} absolute left-0 top-0 flex items-center justify-center overflow-hidden`}
+                                                        style={{
+                                                            ...surfaceStyle,
+                                                            boxShadow: 'none',
+                                                            opacity: isDaylight ? 0.35 : 0.5,
+                                                            transform: 'rotateX(180deg)',
+                                                            transformOrigin: 'center',
+                                                        }}
+                                                    >
+                                                        <div
+                                                            data-grid3d-scaled-content
+                                                            className="relative shrink-0"
+                                                            style={contentStyle}
+                                                        >
+                                                            {renderFullBleedBody()}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })() : grid3dCardStyle === 'image' ? (
                                         // 尺寸由 updateCardTransforms 逐帧改：这层是「外框」，边框、ring、圆角都画在这里，
                                         // 只用 width/height 变大变小（不用 scale），1px 的线不会跟着变粗；
                                         // 里面的图片按自然尺寸铺满，靠 zoom 跟着外框缩放。

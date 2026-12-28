@@ -1839,8 +1839,8 @@ export const GridView: React.FC<GridViewProps> = ({
                             <div
                                 {...(fullBleedCover ? {} : { [MORPH_TARGET_ATTR]: '' })}
                                 className={fullBleedCover
-                                    ? 'absolute inset-0 bg-zinc-200/60 dark:bg-zinc-800/60'
-                                    : 'relative w-full aspect-square rounded-[28.8px] overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 shadow-inner'}
+                                    ? 'rounded-[28.8px] absolute inset-0 bg-zinc-200/60 dark:bg-zinc-800/60'
+                                    : 'rounded-[28.8px] relative w-full aspect-square overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 shadow-inner'}
                             >
                                 {standIn.coverUrl && (
                                     <img src={standIn.coverUrl} alt="" draggable={false} decoding="sync" className="absolute inset-0 h-full w-full object-cover" />
@@ -1853,9 +1853,7 @@ export const GridView: React.FC<GridViewProps> = ({
                             <div className={fullBleedCover ? 'absolute inset-x-0 bottom-0 flex flex-col gap-1 p-3 text-left' : 'pt-3 text-left'}>
                                 <div
                                     {...{ [CARD_TITLE_ATTR]: '' }}
-                                    className={fullBleedCover
-                                        ? 'text-sm tracking-tight leading-snug line-clamp-3 whitespace-normal break-words'
-                                        : 'text-[22px] font-normal tracking-tight opacity-90 max-w-full line-clamp-4 whitespace-normal break-words'}
+                                    className={'text-[22px] font-normal tracking-tight opacity-90 max-w-full line-clamp-4 whitespace-normal break-words'}
                                 >
                                     {standIn.title ?? collectionName ?? title}
                                 </div>

@@ -5177,6 +5177,17 @@ export default {
     "noDescription": "Tidak ada deskripsi tersedia"
   },
   "releaseNotes": {
+    "v27_1_1": {
+      "intro": "Selamat datang di 27.1.1, Neve Update Ultimate SP1. Kartu grid beranda kini mengikuti pengaturan ukuran kartu minimum dan mendukung sampul polaroid penuh yang imersif.",
+      "homeGridCardSize": {
+        "title": "Ukuran kartu grid beranda",
+        "description": "Kartu grid beranda kini mengikuti Pengaturan → Beranda & playlist → Kartu grid → Ukuran kartu minimum, dan kartu tepi berubah ukuran saat Anda menggeser penggeser."
+      },
+      "immersivePolaroidCover": {
+        "title": "Sampul polaroid imersif",
+        "description": "Saat Sampul penuh aktif, kartu beranda dipenuhi sampul: judul dan penyanyi berada di paling bawah di atas gradasi dari warna latar sistem (#fff terang, #000 gelap), dengan tepi dan sorotan kaca tetap ada tanpa filter kabur."
+      }
+    },
     "v27_1_0": {
       "intro": "Selamat datang di 27.1.0, Neve Update Ultimate — Saksikan Miro menulis terjemahan lirik goresan demi goresan di jalan bersalju pada malam hari.",
       "banner": {

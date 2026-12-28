@@ -1,7 +1,6 @@
-import { CloudSnow, Feather, FilePenLine, FolderCog, Frame, Gauge, Image, Images, KeyboardMusic, Languages, LifeBuoy, PackageMinus, Palette, PanelsLeftBottom, PenLine, PenTool, PictureInPicture2, Scan, ShieldCheck, SlidersHorizontal, Smartphone, Snowflake, Sparkles, Terminal, Type, Waves } from 'lucide-react';
+import { Image, LayoutGrid } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HomeViewTab } from '../../types';
-import shinoBanner from '../../../assets/banners/folia-shino-27.1.0.png?url';
 
 // src/components/modal/newFeaturesRelease.ts
 // 当前版本的介绍：卡片 id 和文案 key 对不上会在 test/unit/newFeaturesRelease.test.ts 里报出来。
@@ -32,36 +31,10 @@ type NewFeaturesRelease = {
 
 
 export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
-    i18nKey: 'releaseNotes.v27_1_0',
-    majorUpdate: { codename: 'Neve' },
-    banner: { imageUrl: shinoBanner, i18nKey: 'releaseNotes.v27_1_0.banner' },
+    i18nKey: 'releaseNotes.v27_1_1',
+    majorUpdate: { codename: 'Neve', servicePack: 1 },
     features: [
-        { id: 'animation', icon: Waves },
-        { id: 'glassBorder', icon: Frame },
-        { id: 'textGlass', icon: Type },
-        { id: 'safetyMode', icon: ShieldCheck },
-        { id: 'glassControls', icon: SlidersHorizontal },
-        { id: 'miroSnow', icon: Snowflake },
-        { id: 'miroTranslation', icon: Languages },
-        { id: 'miroColors', icon: Palette },
-        { id: 'nebbiaGlass', icon: PenLine },
-        { id: 'modPreview', icon: Images },
-        { id: 'fiaEditor', icon: FilePenLine },
-        { id: 'miro', icon: PenTool },
-        { id: 'handwriting', icon: Feather },
-        { id: 'snowRide', icon: CloudSnow },
-        { id: 'localCovers', icon: Image },
-        { id: 'remotePlayback', icon: Smartphone },
-        { id: 'windowsMedia', icon: KeyboardMusic },
-        { id: 'lyricFallback', icon: LifeBuoy },
-        { id: 'localLibrary', icon: FolderCog },
-        { id: 'tune', icon: Terminal },
-        { id: 'bravaisHome', icon: PanelsLeftBottom },
-        { id: 'miniMode', icon: PictureInPicture2 },
-        { id: 'navigationZoom', icon: Scan },
-        { id: 'glassPerformance', icon: Gauge },
-        { id: 'sourceTrim', icon: PackageMinus },
-        { id: 'wording', icon: Languages },
-        { id: 'moreDetails', icon: Sparkles },
+        { id: 'homeGridCardSize', icon: LayoutGrid },
+        { id: 'immersivePolaroidCover', icon: Image },
     ],
 };

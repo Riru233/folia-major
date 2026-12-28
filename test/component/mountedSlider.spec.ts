@@ -114,3 +114,37 @@ test('首页网格卡片的“卡片最小尺寸”会改变外围卡片的尺�
 
     await expect.poll(async () => JSON.stringify(await widths())).not.toBe(JSON.stringify(before));
 });
+
+test('打开全画幅封面后首页卡片以封面为背景、挂 data-glass 且无滤镜，底部渐变到系统背景色', async ({ mount, page }) => {
+    await mount('mountedSlider');
+    const box = page.locator(ACTIVE).first().locator('[data-grid3d-scaled-box]').first();
+    const before = await box.evaluate(el => ({
+        width: Math.round(el.getBoundingClientRect().width),
+        height: Math.round(el.getBoundingClientRect().height),
+    }));
+    await page.evaluate(async () => {
+        const mod = await import('/src/stores/useGridViewSettingsStore.ts');
+        mod.useGridViewSettingsStore.getState().handleToggleGridViewFullBleedCover(true);
+    });
+
+    await expect(box).toHaveAttribute('data-glass');
+    await expect(box).toHaveAttribute('data-glass-no-filter');
+    const info = await box.evaluate(el => ({
+        backdropFilter: getComputedStyle(el).backdropFilter,
+        scrim: Array.from(el.querySelectorAll<HTMLElement>('div')).map(node => node.style.backgroundImage).find(value => value.includes('linear-gradient')) ?? '',
+        width: el.getBoundingClientRect().width,
+        height: el.getBoundingClientRect().height,
+        titleBottomGap: (() => {
+            const title = el.querySelector('h3');
+            return title ? Math.round(el.getBoundingClientRect().bottom - title.getBoundingClientRect().bottom) : null;
+        })(),
+    }));
+    expect(info.backdropFilter).toBe('none');
+    // 探针里 isDaylight=false，底部渐变到 #000；浅色时为 #fff。
+    expect(info.scrim).toContain('rgb(0, 0, 0) 100%');
+    expect(Math.round(info.width)).toBe(before.width);
+    expect(Math.round(info.height)).toBe(before.height);
+    // 标题（连同下面的歌手名）贴在卡片最下方。
+    expect(info.titleBottomGap).not.toBeNull();
+    expect(info.titleBottomGap!).toBeLessThan(90);
+});

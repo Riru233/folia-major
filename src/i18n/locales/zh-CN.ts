@@ -5177,6 +5177,17 @@ export default {
     "noDescription": "暂无详细介绍",
   },
   "releaseNotes": {
+    "v27_1_1": {
+      "intro": "欢迎来到 27.1.1「Neve Update Ultimate SP1」：首页网格卡片现在会跟随「卡片最小尺寸」设置调整，并适配沉浸拍立得全画幅封面。",
+      "homeGridCardSize": {
+        "title": "首页网格卡片尺寸",
+        "description": "首页网格卡片现在会跟随「设置 → 主页与歌单 → 网格卡片 → 卡片最小尺寸」调整，拖动滑块即可实时改变外围卡片的尺寸。"
+      },
+      "immersivePolaroidCover": {
+        "title": "沉浸拍立得封面适配",
+        "description": "打开「全画幅封面」后，首页卡片以封面铺满整张卡片：标题与歌手放在最下方，叠在从系统背景色（浅色 #fff、深色 #000）渐变上去的遮罩上；保留玻璃描边与高光，不叠模糊滤镜。"
+      }
+    },
     "v27_1_0": {
       "intro": "欢迎来到 27.1.0「Neve Update Ultimate」：在米偌的雪夜里，看译文跟着歌声一笔一画写出。",
       "banner": {

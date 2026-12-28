@@ -5178,6 +5178,17 @@ export default {
     "noDescription": "No description available",
   },
   "releaseNotes": {
+    "v27_1_1": {
+      "intro": "Welcome to 27.1.1, Neve Update Ultimate SP1. Home grid cards now follow the minimum card size setting and support an immersive full-bleed polaroid cover.",
+      "homeGridCardSize": {
+        "title": "Home grid card size",
+        "description": "Home grid cards now follow Settings → Home & playlists → Grid cards → Minimum card size, and the outer cards resize as you drag the slider."
+      },
+      "immersivePolaroidCover": {
+        "title": "Immersive polaroid cover",
+        "description": "With Full-bleed cover on, home cards fill the card with the artwork: the title and artist sit at the bottom over a scrim rising from the system background color (#fff light, #000 dark), keeping the glass edge and highlights without a blur filter."
+      }
+    },
     "v27_1_0": {
       "intro": "Welcome to 27.1.0, Neve Update Ultimate. Watch Miro write translated lyrics stroke by stroke over a snowy street.",
       "banner": {

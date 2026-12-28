@@ -254,8 +254,9 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
 
             return (
                 <div
+                    data-glass data-glass-light data-glass-bend="0"
                     {...{ [MORPH_FRAME_ATTR]: '' }}
-                    className="group/card relative rounded-xl overflow-hidden border shadow-lg hover:shadow-2xl transition-shadow duration-300 theme-polaroid-card"
+                    className="rounded-[40px] p-3 group/card relative overflow-hidden border shadow-lg hover:shadow-2xl transition-shadow duration-300 theme-polaroid-card"
                     style={{ width: dynamicWidth, height: dynamicHeight }}
                     onClickCapture={handleClickCapture}
                     onClick={handleCardClick}
@@ -282,7 +283,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                         <div className="group/song-title relative max-w-full">
                             <div
                                 {...{ [CARD_TITLE_ATTR]: '' }}
-                                className="text-sm font-bold tracking-tight leading-snug line-clamp-3 whitespace-normal break-words"
+                                className="text-xl font-lighter tracking-tight opacity-90 max-w-full line-clamp-4 whitespace-normal break-words"
                             >
                                 {item.name}
                             </div>
@@ -290,7 +291,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
                         </div>
 
                         {item.description && (
-                            <div className="text-[10px] opacity-70 font-medium line-clamp-2 whitespace-normal break-words">
+                            <div className="text-[10px] opacity-55 max-w-full font-medium line-clamp-3 whitespace-normal break-words">
                                 <PolaroidCardArtists
                                     item={item}
                                     mode={mode}
@@ -350,7 +351,7 @@ export const PolaroidCard = React.memo<PolaroidCardProps>(
         };
         return (
             <div
-                data-glass data-glass-light
+                data-glass data-glass-light data-glass-bend="0"
                 {...{ [MORPH_FRAME_ATTR]: '' }}
                 className="group/card rounded-[40px] p-3 flex flex-col items-center border shadow-lg hover:shadow-2xl theme-polaroid-card"
                 style={glassSurfaceStyle}

@@ -365,6 +365,7 @@ type Glass = {
   rebuild(): void;
   scheduleRebuild(): void;
   update(): void;
+  dispose(): void;
 };
 // 同一元素只允许建一次玻璃：调用点写在组件渲染体里，每次渲染都会再跑一遍，
 // 不去重就会反复换 backdrop-filter 的 id（旧 id 悬空 → 玻璃消失 → 频闪）并泄漏 observer。
@@ -554,6 +555,16 @@ export const makeGlass = (el: HTMLElement) => {
     appliedDaylight = daylight;
     refreshAllGlasses();
   }
+  // 满版封面这类「以封面为背景」的玻璃：保留 [data-glass] 的边框、内阴影与白色渐变描边，
+  // 但不挂 backdrop-filter——身后就是封面本身，再模糊或折射只会把封面糊掉。
+  if (el.hasAttribute("data-glass-no-filter")) {
+    glasses.get(el)?.dispose();
+    glasses.delete(el);
+    el.style.backdropFilter = "none";
+    el.style.setProperty("-webkit-backdrop-filter", "none");
+    syncGlassEdgeLayer(el);
+    return null;
+  }
   const existing = glasses.get(el);
   if (existing) {
     // data-glass-len 每次走到这里都重读一次：放大镜往往跟着交互变（悬停、拖动、缩放），
@@ -599,8 +610,10 @@ export const makeGlass = (el: HTMLElement) => {
     defs.appendChild(filter);
   }
 
+  const observer = new ResizeObserver(() => g.update());
   const g: Glass = {
     el,
+    observer,
     filter,
     feImage,
     feDisp,
@@ -763,8 +776,14 @@ export const makeGlass = (el: HTMLElement) => {
       if (w !== this.builtW || h !== this.builtH) this.scheduleRebuild();
       else this.rebuild();
     },
+    dispose() {
+      if (this.rebuildTimer) clearTimeout(this.rebuildTimer);
+      this.rebuildTimer = 0;
+      this.observer.disconnect();
+      this.filter?.remove();
+    },
   };
-  new ResizeObserver(() => g.update()).observe(el);
+  observer.observe(el);
   // 建完立刻写一次 backdrop-filter：ResizeObserver 的首次回调虽然也在首帧绘制前，但它替不在场
   // 尺寸（display:none 刚转出来、入场动画里刚插入的弹层）会晚一帧，那一帧里元素是「没有玻璃」的。
   // 这次同步写让「挂上即生效」，observer 之后的回调因指纹相同直接返回。
