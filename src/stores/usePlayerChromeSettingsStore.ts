@@ -207,7 +207,10 @@ export const usePlayerChromeSettingsStore = create<PlayerChromeSettingsState>((s
     ...(readLegacyTitlebarSide(), {}),
     hideFullscreenButton: getStoredBoolean('hide_fullscreen_button', false),
     useNativeMacFullscreenButton: getStoredBoolean('use_native_mac_fullscreen_button', false),
-    useNativeMacTrafficLights: getStoredBoolean('use_native_mac_traffic_lights', false),
+    // macOS 强制系统红绿灯（x86/ARM、dev/生产一致，不经过用户选择）；其余平台维持存储值。
+    useNativeMacTrafficLights: typeof window !== 'undefined' && window.electron?.platform === 'darwin'
+        ? true
+        : getStoredBoolean('use_native_mac_traffic_lights', false),
     transparentPlayerBackground: getStoredBoolean('transparent_player_background', false),
     // A stored "on" from a system that cannot draw it (e.g. a profile carried over to Windows 10) reads as off.
     enablePlayerPageNativeBlur: NATIVE_BLUR_SUPPORTED && getStoredBoolean('enable_player_page_native_blur', false),
@@ -393,6 +396,8 @@ export const usePlayerChromeSettingsStore = create<PlayerChromeSettingsState>((s
         set({ useNativeMacFullscreenButton: enable });
     },
     handleToggleNativeMacTrafficLights: (enable) => {
+        // macOS 强制系统红绿灯，不接受用户关闭。
+        if (typeof window !== 'undefined' && window.electron?.platform === 'darwin') return;
         setStoredBoolean('use_native_mac_traffic_lights', enable);
         set({ useNativeMacTrafficLights: enable });
         // The titlebar style is a window-creation option: the switch lands in the main process

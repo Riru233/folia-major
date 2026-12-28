@@ -119,8 +119,6 @@ const AppShell: React.FC<AppShellProps> = ({
         zoom: uiZoom,
     });
     const titlebarEdge = 'right';
-    // macOS 的自绘窗口按钮暂不显示：后续按固定 / 妙控窗·完整模式 / 全屏重绘。
-    const hidesCustomWindowControls = window.electron?.platform === 'darwin';
     // 置顶键紧挨着锁的左边；原生 Wayland 下置顶无效，不画它，切歌按钮顶上来。
     const showsClickThroughPin = useDesktopSettingsStore(state => state.windowAlwaysOnTopSupported)
         && typeof window.electron?.setMainWindowAlwaysOnTop === 'function';
@@ -131,9 +129,10 @@ const AppShell: React.FC<AppShellProps> = ({
     const windowControlsOffset = 0;
     // 标题「Folia Deluxe」从左上角那组东西的右边起排：mac 的系统红绿灯，或自绘窗口按钮靠左时的那一整组。
     // 两边都用同一套几何常量算，和锁、鼠标热区对得上；左侧什么都没有时返回 0，走常规的 pl-3。
+    // 全屏时系统自动隐藏红绿灯，标题栏左侧不再给它留空间。
     const titleInset = resolveTitlebarTitleInset({
         hasFullscreenButton: hasFullscreenTitlebarButton,
-        nativeTrafficLights,
+        nativeTrafficLights: nativeTrafficLights && !isWindowFullscreen,
         side: 'right',
         zoom: uiZoom,
     });
@@ -169,9 +168,10 @@ const AppShell: React.FC<AppShellProps> = ({
   }, [useCustomWindowRadius]);
 
   // 全屏不等于「最大化」，不排除它，透明播放窗口在全屏下仍会保留圆角、露出背后的桌面。
-  // 与 WindowControls 一样，先读一次再订阅 enter/leave-full-screen 事件，覆盖菜单和快捷键触发的全屏。
+  // 与 WindowControls 一样，先读一次再订阅 enter/leave-full-screen 事件，覆盖菜单和快捷键触发的全屏；
+  // 标题栏左侧是否在全屏时让开红绿灯也靠它，所以不只在圆角开关下订阅。
   useEffect(() => {
-    if (!useCustomWindowRadius || !window.electron?.isWindowFullscreen) {
+    if (!usesCustomWindowChrome || !window.electron?.isWindowFullscreen || !window.electron?.onWindowFullscreenChanged) {
       setIsWindowFullscreen(false);
       return;
     }
@@ -207,7 +207,7 @@ const AppShell: React.FC<AppShellProps> = ({
       isCancelled = true;
       unsubscribe();
     };
-  }, [useCustomWindowRadius]);
+  }, [usesCustomWindowChrome]);
 
     const shouldApplyWindowRadius = useCustomWindowRadius && !isWindowMaximized && !isWindowFullscreen;
     const areTitlebarControlsVisible = isTitlebarRevealed || alwaysShowMainWindowTitlebar;
@@ -235,13 +235,6 @@ const AppShell: React.FC<AppShellProps> = ({
                     : ''
         }`;
 
-    // mac 系统红绿灯跟标题栏按钮同节奏：平时和点击穿透时藏掉，悬停顶部或常驻设置时放出。
-    // 全屏由系统自动隐藏/唤出，这里照常联动不会打架。不画自绘标题栏时（壁纸模式）一律藏着。
-    useEffect(() => {
-        if (!nativeTrafficLights) return;
-        void window.electron?.setTrafficLightsVisible(usesCustomWindowChrome && areTitlebarControlsVisible && !isMainWindowClickThroughEnabled);
-    }, [nativeTrafficLights, usesCustomWindowChrome, areTitlebarControlsVisible, isMainWindowClickThroughEnabled]);
-
     return (
         <div
             ref={layoutRootRef}
@@ -250,7 +243,8 @@ const AppShell: React.FC<AppShellProps> = ({
             style={{
                 ...appStyle,
                 // 左上角有窗口按钮时（自绘的靠左，或带系统红绿灯），墙面左上角那一排（返回、刷新、分区）下移 28px 让开，见 WallBackButton.css。
-                ...(usesCustomWindowChrome && nativeTrafficLights ? { '--window-buttons-drop': '28px' } : null),
+                // 全屏时系统隐藏红绿灯，不再下移让位。
+                ...(usesCustomWindowChrome && nativeTrafficLights && !isWindowFullscreen ? { '--window-buttons-drop': '28px' } : null),
                 borderRadius: shouldApplyWindowRadius ? resolveWindowCornerRadius(window.electron?.platform ?? '') : undefined,
                 boxShadow: showTransparentWindowBorder ? 'inset 0 0 0 1px rgba(255,255,255,0.24)' : undefined,
             }}
@@ -274,11 +268,11 @@ const AppShell: React.FC<AppShellProps> = ({
                                 opacity: isTitlebarBackdropVisible || isMiniLayout ? 1 : 0,
                             }}
                             transition={{ duration: 0.18, ease: 'easeOut' }}
-                        className={`pt-1 tracking-tight flex items-center gap-3 min-w-0 max-w-[calc(100%-64px)] truncate ${titleInset > 0 ? '' : 'pl-3'} ${isDaylight?'[text-shadow:_0_0px_2px_#fff] [text-shadow:_0_0px_4px_#fff] [text-shadow:_0_0px_6px_#fff]' : '[text-shadow:_0_0px_2px_#000] [text-shadow:_0_0px_4px_#000] [text-shadow:_0_0px_6px_#000]'}`}
+                        className={`${window.electron?.platform === 'darwin' ?'pt-1.5':'pt-1'} tracking-tight flex items-center gap-3 min-w-0 max-w-[calc(100%-64px)] truncate ${titleInset > 0 ? '' : 'pl-3'} ${isDaylight?'[text-shadow:_0_0px_2px_#fff] [text-shadow:_0_0px_4px_#fff] [text-shadow:_0_0px_6px_#fff]' : '[text-shadow:_0_0px_2px_#000] [text-shadow:_0_0px_4px_#000] [text-shadow:_0_0px_6px_#000]'}`}
                         // mac 窗口用系统红绿灯时左上角被红黄绿三个圆点占住，标题整体让开这段宽度；
                         // 窗口按钮选「靠左」时自绘的那一组也在这一侧，标题同样从它们右边起排，
                         // 不用各写一套距离（见 utils/titlebarTitleInset）。
-                        style={titleInset > 0 ? { paddingLeft: titleInset } : undefined}
+                        style={titleInset > 0 ? { paddingLeft: titleInset + 8 } : undefined}
                         >
                           <AnimatePresence mode="wait" initial={false}>
                             {showsMiniToast ? (
@@ -364,17 +358,16 @@ const AppShell: React.FC<AppShellProps> = ({
                                 onAction={onClickThroughTransportAction}
                             />
                         </div>
-                        {!hidesCustomWindowControls && (
-                            <div className="pointer-events-auto absolute top-0 z-10 h-full" style={{ [titlebarEdge]: windowControlsOffset }}>
-                                <WindowControls
-                                    side="right"
-                                    revealed={areTitlebarControlsVisible}
-                                    isDaylight={isDaylight}
-                                    isMainWindowClickThroughEnabled={isMainWindowClickThroughEnabled}
-                                    hideFullscreenButton={hideFullscreenButton}
-                                />
-                            </div>
-                        )}
+                        {/* mac 原生红绿灯下右侧自绘按钮只留固定与妙控窗：最小化、最大化/全屏、关闭都交给系统红绿灯。 */}
+                        <div className="pointer-events-auto absolute top-0 z-10 h-full" style={{ [titlebarEdge]: windowControlsOffset }}>
+                            <WindowControls
+                                side="right"
+                                revealed={areTitlebarControlsVisible}
+                                isDaylight={isDaylight}
+                                isMainWindowClickThroughEnabled={isMainWindowClickThroughEnabled}
+                                hideFullscreenButton={hideFullscreenButton || nativeTrafficLights}
+                            />
+                        </div>
                     </div>
                 </div>
             )}
