@@ -120,6 +120,7 @@ export const StatusToast: React.FC<{
     return (
         <motion.div
             data-glass
+            data-glass-bg-global="false"
             ref={toastLayoutRef}
             onUpdate={invalidateLayout}
             initial={calm ? { opacity: 0 } : { opacity: 0, x: 16 }}

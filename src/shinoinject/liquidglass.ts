@@ -1,4 +1,5 @@
 import { isApplePlatform, isChromiumRenderer, isWindowsPlatform } from "@/utils/platform";
+import { useThemeSettingsStore } from "@/stores/useThemeSettingsStore";
 import { applyLiquidGlassParams as applyTextGlassParams } from "./liquidglasstext";
 import { resolveDefaultLiquidGlassPreset } from "./liquidGlassPresets";
 /*
@@ -6,6 +7,20 @@ import { resolveDefaultLiquidGlassPreset } from "./liquidGlassPresets";
   */
 let uid = 0;
 const SVGNS = "http://www.w3.org/2000/svg";
+// 夜间模式条件：由主题 store 判定，供玻璃逻辑读取当前是否浅色模式。
+export const isDaylight = useThemeSettingsStore.getState().isDaylight;
+// 玻璃背景色的 RGB 随日夜切换；useGlass 每次 commit 都会扫到 makeGlass，发现变了就重刷在场玻璃。
+let appliedDaylight = isDaylight;
+const glassBackgroundRgb = (daylight: boolean) => daylight ? "255,255,255" : "0,0,0";
+// 背景色浓度：缺省采用全局背景，显式 false 才一个字都不写，保留元素自己的背景。
+const applyGlassBackground = (el: HTMLElement) => {
+  if (el.dataset.glassBgGlobal !== "false") {
+    // 安全模式下不读颜色浓度，强制成固定不透明底色：浅色 210,210,210 / 深色 46,46,46。
+    el.style.backgroundColor = LIQUID_GLASS_DISABLED
+      ? (appliedDaylight ? "rgb(210, 210, 210)" : "rgb(46, 46, 46)")
+      : `rgba(${glassBackgroundRgb(appliedDaylight)}, ${global.bgOpacity})`;
+  }
+};
 // 长度参数的单位：px 就是元素里的像素，% 是「元素短边」的百分比（50% = 短边一半）。
 // 用短边当基准，是因为折射带只在短边方向上有意义：像素值在宽元素上会显得很窄，
 // 百分比则跟着元素一起缩放，同一套设置在大面板和小按钮上观感一致。
@@ -33,6 +48,8 @@ export const LIQUID_GLASS_DISTORTION_SUPPORTED =
 // 单元素也可以用 data-glass-bend="80" / data-glass-bend="12%"、data-glass-thickness="8" 覆盖。
 // gamma = 衰减曲线指数：边缘系数 m 在折射带内随到边框的距离从 1 降到 0，
 //         压扁的分布按 pow(m, gamma) 走，越小压得越均匀，越大越集中贴在边框。
+// textBendDivisor = 文字折射面距离的分母：文字玻璃的折射面距离 = 字号 ÷ 它，
+//         即「文字粗度（按字号 em 近似）的 1/N」。文字玻璃只认字号基准，不受上面的 bend / bendUnit 影响。
 // ★ 配置位置①：出厂的折射面距离与玻璃厚度来自出厂预设，这里不再写具体数字。
 const factoryPreset = resolveDefaultLiquidGlassPreset(LIQUID_GLASS_DISTORTION_SUPPORTED);
 const global: LiquidGlassParams = {
@@ -43,8 +60,12 @@ const global: LiquidGlassParams = {
   bendUnit: "px",
   thickness: factoryPreset.thickness,
   gamma: 2,
+  // 文字折射面距离默认 字号/12.5 ≈ 0.08em，与两处文字玻璃原来写死的 data-glass-bend 观感一致。
+  textBendDivisor: 12.5,
   // 位移图精度：数值越大越精细（1/4 → 1/1），默认 1/1 与原来的观感一致。
   precision: 4,
+  // 背景颜色浓度：浅色模式用白、深色模式用黑，这里只存浓度（0.2~0.8）。
+  bgOpacity: 0.5,
 };
 /** 数值参数（滑杆直接调的那几个）；bend 的单位单独作为 bendUnit，见 LiquidGlassLengthUnit。 */
 export type LiquidGlassNumberParams = {
@@ -56,12 +77,16 @@ export type LiquidGlassNumberParams = {
   /** 玻璃厚度：取样深度 = 折射面距离 × 这个倍数（倍数，不带单位）。 */
   thickness: number;
   gamma: number;
+  /** 文字折射面距离的分母：文字玻璃的折射面距离 = 字号 ÷ 它（文字粗度的 1/N）。 */
+  textBendDivisor: number;
   /**
    * feImage 精度：数值越大渲染越好。精度 N 表示位移图长宽砍到原来的 1/(5−N)，
    * 圆角和折射几何按同一比例缩小；N=4 即 1/1（不砍），N=1 即 1/4。
    * 宽或高不足 100px 的元素不受影响。
    */
   precision: number;
+  /** 玻璃背景色的浓度：RGB 由日夜模式决定（浅色 255,255,255 / 深色 0,0,0），这里只存透明度。 */
+  bgOpacity: number;
 };
 export type LiquidGlassParams = LiquidGlassNumberParams & {
   bendUnit: LiquidGlassLengthUnit;
@@ -72,6 +97,43 @@ export const LIQUID_GLASS_DEFAULTS: LiquidGlassParams = { ...global };
 // 显卡偏好本身启动时生效（改动等下次启动），这里同样只在启动时读一次，两边时机一致。
 export const LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE =
     typeof window !== "undefined" && localStorage.getItem("gpu_preference") === "low-power";
+
+// 节能 GPU 或安全模式下所有模糊/滤镜一律关掉，不限于 data-glass：Tailwind 的 backdrop-blur-*、
+// CSS 里写死的 backdrop-filter / filter: blur()、发光遮罩等都在内。用一份全局 !important 样式
+// 压过组件自己的类，组件不需要各自判断显卡偏好 / 安全模式。
+const NO_FILTER_STYLE_ID = "folia-no-filter";
+export const installNoFilterStyle = () => {
+    if (typeof document === "undefined") return;
+    const existing = document.getElementById(NO_FILTER_STYLE_ID);
+    // 节能预设可以切回别的预设：软禁用解除时把样式摘掉，滤镜随之恢复。
+    if (!isGlassSoftDisabled()) {
+        existing?.remove();
+        return;
+    }
+    if (existing) return;
+    const style = document.createElement("style");
+    style.id = NO_FILTER_STYLE_ID;
+    style.textContent = `*, *::before, *::after { filter: none !important; -webkit-filter: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }`;
+    (document.head ?? document.documentElement).appendChild(style);
+};
+// 完全关闭玻璃（排查性能问题用）：和 GPU 偏好一样只在启动时读一次。
+// 关闭时 useGlass 不扫元素、不挂监听、返回 false，makeGlass 也直接返回 null。
+// 运行期切换要拆掉已挂的滤镜和监听，排查时重启一次应用即可，不做热切换。
+export const LIQUID_GLASS_DISABLED_KEY = "liquidglass_disabled";
+export const readLiquidGlassDisabled = () =>
+    typeof window !== "undefined" && localStorage.getItem(LIQUID_GLASS_DISABLED_KEY) === "1";
+export const LIQUID_GLASS_DISABLED = readLiquidGlassDisabled();
+// 节能预设（eco）：强度、模糊、折射面距离全为 0，和节能 GPU / 安全模式一样软禁用。
+export const isEcoPresetActive = () => global.strength === 0 && global.blur === 0 && global.bend === 0;
+// 软禁用：节能 GPU、安全模式、节能预设都不挂滤镜/光效，但仍保留由颜色浓度控制的背景色，
+// 所以这几种状态下只有「颜色浓度」可调、可即时生效。
+export const isGlassSoftDisabled = () =>
+    LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE || LIQUID_GLASS_DISABLED || isEcoPresetActive();
+// 折射相关参数任一为 0，位移图就是恒等变换：画面上只剩模糊 / 透明 / 饱和度，看不到折射。
+// 此时整条折射链路关掉——不建 SVG 滤镜、不逐像素成图，只留那三种基础观感（省 GPU）。
+// useGlass 把这个判断返回给调用方，摇杆按压缩放之类依附折射的效果也跟着一起收起。
+export const isLiquidGlassEffective = () =>
+    global.strength > 0 && global.bend > 0 && global.thickness > 0;
 // localStorage 键：面板读写同一组键；本模块启动时自行读回，
 // 保证设置面板还没被打开（store 尚未被 import）时玻璃也用的是用户调过的参数。
 export const LIQUID_GLASS_STORAGE_KEYS = {
@@ -82,8 +144,22 @@ export const LIQUID_GLASS_STORAGE_KEYS = {
   bendUnit: "liquidglass_bend_unit",
   thickness: "liquidglass_thickness",
   gamma: "liquidglass_gamma",
+  textBendDivisor: "liquidglass_text_bend_divisor",
   precision: "liquidglass_precision",
+  bgOpacity: "liquidglass_bg_opacity",
 } as const;
+// 边框材质：win7 是整圈极细 outline，os26 完全无边框无伪元素，os27 是左右外描边 + 竖向渐变遮罩。
+export type LiquidGlassBorderStyle = "win7" | "os26" | "os27";
+export const LIQUID_GLASS_BORDER_STYLE_KEY = "liquidglass_border_style";
+export const readLiquidGlassBorderStyle = (): LiquidGlassBorderStyle => {
+  const raw = typeof window !== "undefined" ? localStorage.getItem(LIQUID_GLASS_BORDER_STYLE_KEY) : null;
+  return raw === "win7" || raw === "os26" || raw === "os27" ? raw : "os27";
+};
+export const applyLiquidGlassBorderStyle = (style: LiquidGlassBorderStyle) => {
+  if (typeof document !== "undefined") document.documentElement.dataset.glassBorder = style;
+};
+// 模块加载即落地：首帧之前根元素就带上了边框材质，不必等设置面板被打开。
+applyLiquidGlassBorderStyle(readLiquidGlassBorderStyle());
 // 每个参数的量程：设置面板的滑杆和钳制共用同一份，UI 不会调出存不下的值。
 export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassNumberParams, { min: number; max: number }> = {
   strength: { min: 0, max: 6 },
@@ -96,8 +172,12 @@ export const LIQUID_GLASS_PARAM_BOUNDS: Record<keyof LiquidGlassNumberParams, { 
   // 设置面板滑杆量程；小于 1 让折射带更宽，大于 1 更集中在边缘。
   // 只限制设置面板（以及全局值），data-glass-gamma 单元素覆盖不受上限约束，可传更大的值。
   gamma: { min: 1, max: 3 },
+  // 文字折射面距离分母：字号 ÷ 它。4 → 0.25em（粗笔画也吃满），40 → 0.025em（只剩一圈细边）。
+  textBendDivisor: { min: 4, max: 40 },
   // feImage 精度档位：1 = 1/4，4 = 1/1（最清晰），越大渲染开销越高。
   precision: { min: 1, max: 4 },
+  // 背景颜色浓度：再淡也要看得见玻璃，再浓也要透得出背后内容。
+  bgOpacity: { min: 0.2, max: 0.8 },
 };
 // 折射面距离按单位给的量程与步长：px 直接是像素，% 是元素短边的百分比（50% = 延伸到中心）。
 export const LIQUID_GLASS_LENGTH_BOUNDS: Record<LiquidGlassLengthUnit, { min: number; max: number; step: number }> = {
@@ -127,6 +207,7 @@ export const clampLiquidGlassParam = <K extends keyof LiquidGlassNumberParams>(
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "bend") return LIQUID_GLASS_DEFAULTS.bend;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "thickness") return LIQUID_GLASS_DEFAULTS.thickness;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "gamma") return LIQUID_GLASS_DEFAULTS.gamma;
+  if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "textBendDivisor") return LIQUID_GLASS_DEFAULTS.textBendDivisor;
   if (!LIQUID_GLASS_DISTORTION_SUPPORTED && key === "precision") return LIQUID_GLASS_DEFAULTS.precision;
   if (key === "bend") {
     const { min, max } = LIQUID_GLASS_LENGTH_BOUNDS[unit];
@@ -157,7 +238,9 @@ export const readStoredLiquidGlassParams = (): LiquidGlassParams => {
     bendUnit,
     thickness: readStoredParam("thickness"),
     gamma: readStoredParam("gamma"),
+    textBendDivisor: readStoredParam("textBendDivisor"),
     precision: readStoredParam("precision"),
+    bgOpacity: readStoredParam("bgOpacity"),
   };
 };
 // 光效（data-glass-light）与果冻效果（data-glass-jelly）是两个开关（不是数值参数），单独一组键。
@@ -257,8 +340,6 @@ type Glass = {
   filter: SVGFilterElement | null;
   feImage: SVGFEImageElement | null;
   feDisp: SVGFEDisplacementMapElement | null;
-  // 渐变边框那张图：和位移图一样按元素尺寸重建，挂在折射结果之上。
-  feEdge: SVGFEImageElement | null;
   id: string;
   strength: number;
   zoom: number;
@@ -284,6 +365,7 @@ type Glass = {
   rebuild(): void;
   scheduleRebuild(): void;
   update(): void;
+  dispose(): void;
 };
 // 同一元素只允许建一次玻璃：调用点写在组件渲染体里，每次渲染都会再跑一遍，
 // 不去重就会反复换 backdrop-filter 的 id（旧 id 悬空 → 玻璃消失 → 频闪）并泄漏 observer。
@@ -368,8 +450,8 @@ const buildDisplacementMap = (
   return { url: canvas.toDataURL(), scale };
 };
 
-// 渐变边框：画在滤镜里，跟着折射一起由同一条 backdrop-filter 带出来，不占元素自己的 border。
-// 横向渐变 —— 左 / 右边是 #fff2，顶部和底部的中间是 #fff6；圆角跟着元素走，
+// 白色渐变边框：画成元素内的最顶层叠层，不占元素自己的 border，也不再被元素背景和内容盖住。
+// 横向渐变 —— 左 / 右边是 #fff6，顶部和底部的中间是 #fff；圆角跟着元素走，
 // 描边往里缩半像素，免得外半圈被滤镜区域（元素矩形）裁掉。
 const buildGlassEdgeUrl = (w: number, h: number, radius: number) => {
   const r = Math.max(0, radius - 0.5);
@@ -377,13 +459,44 @@ const buildGlassEdgeUrl = (w: number, h: number, radius: number) => {
     `<svg xmlns="${SVGNS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
     '<defs><linearGradient id="e" x1="0" y1="0" x2="1" y2="0">' +
     '<stop offset="0" stop-color="#fff2"/>' +
-    '<stop offset="0.1" stop-color="#fffc"/>' +
-    '<stop offset="0.9" stop-color="#fffc"/>' +
+    '<stop offset="0.1" stop-color="#fffa"/>' +
+    '<stop offset="0.9" stop-color="#fffa"/>' +
     '<stop offset="1" stop-color="#fff2"/>' +
     '</linearGradient></defs>' +
     `<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="${r}" ry="${r}" ` +
     'fill="none" stroke="url(#e)" stroke-width="1"/></svg>';
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+};
+
+// 白色渐变边框挂在元素最顶层（z-index 顶到内容、光晕和 ::after 之上），只随尺寸 / 圆角重建。
+// 尺寸取 padding box（clientWidth/clientHeight）：绝对定位子层 inset:0 铺的就是 padding box，
+// 带 border 或 overflow:hidden 的容器用 offsetWidth 会把边框缩进去一圈，撑不满容器。
+const edgeLayerUrls = new WeakMap<HTMLElement, string>();
+const syncGlassEdgeLayer = (el: HTMLElement) => {
+  let layer = el.querySelector<HTMLElement>(':scope > [data-glass-edge]');
+  if (!layer) {
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    layer = document.createElement("span");
+    layer.setAttribute("data-glass-edge", "");
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.cssText = "position:absolute;inset:0;pointer-events:none;border-radius:inherit;background-repeat:no-repeat;background-size:100% 100%;z-index:2147483647;";
+    el.appendChild(layer);
+  }
+  const cs = getComputedStyle(el);
+  const border = Math.max(
+    parseFloat(cs.borderTopWidth) || 0,
+    parseFloat(cs.borderRightWidth) || 0,
+    parseFloat(cs.borderBottomWidth) || 0,
+    parseFloat(cs.borderLeftWidth) || 0,
+  );
+  const w = el.clientWidth || Math.round(el.offsetWidth);
+  const h = el.clientHeight || Math.round(el.offsetHeight);
+  let radius = parseFloat(cs.borderRadius) || 0;
+  radius = Math.max(0, Math.min(radius, w / 2, h / 2) - border);
+  const url = buildGlassEdgeUrl(w, h, radius);
+  if (edgeLayerUrls.get(el) === url) return;
+  edgeLayerUrls.set(el, url);
+  layer.style.backgroundImage = `url("${url}")`;
 };
 
 // 解析每元素参数覆盖：属性缺失或非有限数时返回 null（回落全局），否则钳到该参数量程。
@@ -437,6 +550,21 @@ const parseGlassThickness = (raw: string | undefined) => {
 // 保证 backdrop-filter 写下的 url(#lg-N) 立即可解析，不存在悬空引用窗口。
 // 画不了位移图的平台只登记玻璃记录、不建滤镜，backdrop 只剩 blur。
 export const makeGlass = (el: HTMLElement) => {
+  const daylight = useThemeSettingsStore.getState().isDaylight;
+  if (daylight !== appliedDaylight) {
+    appliedDaylight = daylight;
+    refreshAllGlasses();
+  }
+  // 满版封面这类「以封面为背景」的玻璃：保留 [data-glass] 的边框、内阴影与白色渐变描边，
+  // 但不挂 backdrop-filter——身后就是封面本身，再模糊或折射只会把封面糊掉。
+  if (el.hasAttribute("data-glass-no-filter")) {
+    glasses.get(el)?.dispose();
+    glasses.delete(el);
+    el.style.backdropFilter = "none";
+    el.style.setProperty("-webkit-backdrop-filter", "none");
+    syncGlassEdgeLayer(el);
+    return null;
+  }
   const existing = glasses.get(el);
   if (existing) {
     // data-glass-len 每次走到这里都重读一次：放大镜往往跟着交互变（悬停、拖动、缩放），
@@ -447,16 +575,21 @@ export const makeGlass = (el: HTMLElement) => {
       existing.lenOverride = nextLens;
       existing.update();
     }
+    // 背景是否采用全局是元素自己的属性，同样每次 commit 重读，属性后加 / HMR 也能生效。
+    applyGlassBackground(el);
     return existing;
   }
-  // 省电 GPU 上不用流体玻璃：不登记、不挂滤镜也不写 backdrop-filter，元素保持原样。
-  if (LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE) return null;
+  // 软禁用（节能 GPU / 安全模式）：不登记、不挂滤镜也不写 backdrop-filter，但保留由颜色浓度
+  // 控制的背景色——这样两种模式下「颜色浓度」仍可调、可见，其余参数一律不生效。
+  if (isGlassSoftDisabled()) {
+    applyGlassBackground(el);
+    return null;
+  }
   const id = "lg-" + uid++;
   // 只有画得了位移图的平台才建位移滤镜；其它平台连 <filter> 都不落文档，url(#lg-N) 自然无从解析。
   let filter: SVGFilterElement | null = null;
   let feImage: SVGFEImageElement | null = null;
   let feDisp: SVGFEDisplacementMapElement | null = null;
-  let feEdge: SVGFEImageElement | null = null;
   if (LIQUID_GLASS_DISTORTION_SUPPORTED) {
     const defs = getDefs();
     filter = document.createElementNS(SVGNS, "filter");
@@ -471,25 +604,19 @@ export const makeGlass = (el: HTMLElement) => {
     feDisp.setAttribute("in2", "map");
     feDisp.setAttribute("xChannelSelector", "R");
     feDisp.setAttribute("yChannelSelector", "G");
-    // 折射结果留个名字，边框图要盖在它上面；不命名的话 feComposite 只能拿到 SourceGraphic。
+    // 折射结果留个名字，便于滤镜链继续扩展。
     feDisp.setAttribute("result", "refracted");
-    feEdge = document.createElementNS(SVGNS, "feImage");
-    feEdge.setAttribute("result", "edge");
-    feEdge.setAttribute("preserveAspectRatio", "none");
-    const edgeOver = document.createElementNS(SVGNS, "feComposite");
-    edgeOver.setAttribute("in", "edge");
-    edgeOver.setAttribute("in2", "refracted");
-    edgeOver.setAttribute("operator", "over");
-    filter.append(feImage, feDisp, feEdge, edgeOver);
+    filter.append(feImage, feDisp);
     defs.appendChild(filter);
   }
 
+  const observer = new ResizeObserver(() => g.update());
   const g: Glass = {
     el,
+    observer,
     filter,
     feImage,
     feDisp,
-    feEdge,
     id,
     strength: parseFloat(el.dataset.strength || "0.5"),
     zoom: parseFloat(el.dataset.zoom || "0"),
@@ -508,10 +635,12 @@ export const makeGlass = (el: HTMLElement) => {
     rebuildTimer: 0,
     // 在元素当前尺寸上逐像素重建成图（贵的那步，O(w·h) + PNG 编码），成功后刷新指纹与时刻。
     rebuild() {
+      // 折射链路被关掉时不再成图：可能还有参数归零前排下的定时器，到点也要直接跳过。
+      if (!isLiquidGlassEffective()) return;
       const w = Math.round(el.offsetWidth),
         h = Math.round(el.offsetHeight);
       if (!w || !h) return;
-      const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp, feEdge: curEdge } = this;
+      const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp } = this;
       // 每元素覆盖 data-glass-strength 优先于全局；折射强度 = 两者相乘（1 = 边框处取到完整深度），故进指纹。
       const effGlobalStrength = this.strengthOverride ?? global.strength;
       // 折射面距离（折射带宽度）：每元素覆盖 data-glass-bend 优先于全局，两者都进指纹（改设置要重建成图）。
@@ -527,7 +656,7 @@ export const makeGlass = (el: HTMLElement) => {
       // 放大镜系数（data-glass-len）：未设置就是 1，位移图里那一项恒为 0，等于没有。
       const effLens = this.lenOverride ?? 1;
       const lensOn = effLens !== 1;
-      if (curFilter && curFeImage && curFeDisp && curEdge) {
+      if (curFilter && curFeImage && curFeDisp) {
         const cs = getComputedStyle(el);
         let radius = parseFloat(cs.borderRadius) || 0;
         radius = Math.min(radius, w / 2, h / 2);
@@ -537,12 +666,6 @@ export const makeGlass = (el: HTMLElement) => {
         curFeImage.setAttribute("height", String(h));
         curFilter.setAttribute("x", "0");
         curFilter.setAttribute("y", "0");
-        curEdge.setAttribute("width", String(w));
-        curEdge.setAttribute("height", String(h));
-        curEdge.setAttribute("x", "0");
-        curEdge.setAttribute("y", "0");
-        // 边框和位移图共用这一次重建：尺寸 / 圆角变了就换一张，不额外挂 observer。
-        curEdge.setAttribute("href", buildGlassEdgeUrl(w, h, radius));
         // 折射关着（强度或折射面距离为 0）就不成图：位移图恒为零，省掉 O(w·h) 那一步。
         // 放大镜开着时例外——它自己就要一张位移图，哪怕边缘折射是关的。
         if (lensOn || (this.strength > 0 && effGlobalStrength > 0 && bendPx > 0)) {
@@ -607,20 +730,16 @@ export const makeGlass = (el: HTMLElement) => {
       const w = Math.round(el.offsetWidth),
         h = Math.round(el.offsetHeight);
       if (!w || !h) return;
-      const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp, feEdge: curEdge } = this;
+      const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp } = this;
       // 滤镜区域与 backdrop 每次同步写（都是 O(1) 属性写）：区域落后于元素尺寸会让边缘
       // 露出没有滤镜的带状区；位移图本体（逐像素重建，贵）交给 scheduleRebuild 节流换新。
-      if (curFilter && curFeImage && curFeDisp && curEdge) {
+      if (curFilter && curFeImage && curFeDisp) {
         curFilter.setAttribute("width", String(w));
         curFilter.setAttribute("height", String(h));
         curFeImage.setAttribute("width", String(w));
         curFeImage.setAttribute("height", String(h));
-        curEdge.setAttribute("width", String(w));
-        curEdge.setAttribute("height", String(h));
         curFilter.setAttribute("x", "0");
         curFilter.setAttribute("y", "0");
-        curEdge.setAttribute("x", "0");
-        curEdge.setAttribute("y", "0");
       }
       // 画不了位移图的平台没有扭曲滤镜：只剩纯 blur 的 backdrop（顺带保证 blur/sat 拖滑杆即时生效）。
       // 每元素覆盖（data-glass-blur / -sat / -strength / -bend / -thickness / -gamma）优先于全局，未设置时回落 global。
@@ -635,26 +754,36 @@ export const makeGlass = (el: HTMLElement) => {
       // 放大镜（data-glass-len）自己也走这张位移图，所以它开着时同样要挂 url(#id)。
       const effLens = this.lenOverride ?? 1;
       const parts: string[] = [];
-      // 滤镜里放着渐变边框，所以只要位移滤镜存在就要挂 url（折射关着时它是零位移的恒等变换）；
-      // 挂了 saturate 才不会在关闭折射时把饱和度也一起丢掉。
-      if (curFilter) parts.push(`saturate(${sat}%)`);
+      // 折射强度 / 折射面距离 / 玻璃厚度任一为 0 就把整条折射链路关掉：不挂位移滤镜、不逐像素成图，
+      // 画面上只留模糊 / 饱和 / 元素自己的透明底色。参数调回非 0 时同一条 update 路径自动把 url 挂回来。
+      // saturate 在关闭折射时也要留着。
+      const effective = isLiquidGlassEffective();
+      if (curFilter || !effective) parts.push(`saturate(${sat}%)`);
       if (blur > 0) parts.push(`blur(${blur}px)`);
-      if (curFilter) parts.push(`url(#${id})`);
+      if (curFilter && effective) parts.push(`url(#${id})`);
       const backdrop = parts.length ? parts.join(" ") : "none";
       el.style.backdropFilter = backdrop;
       // lib.dom 没有 webkitBackdropFilter，用 setProperty 写 -webkit 别名，保持原来的双写行为。
       el.style.setProperty("-webkit-backdrop-filter", backdrop);
-      if (!curFilter || !curFeImage || !curFeDisp || !curEdge) return;
+      applyGlassBackground(el);
+      // 白色渐变边框独立挂在最顶层，不受折射开关影响。
+      syncGlassEdgeLayer(el);
+      if (!effective || !curFilter || !curFeImage || !curFeDisp) return;
       const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}|${global.precision}`;
       if (key === this.builtKey) return; // 尺寸与建图参数都没变，无事可做
-      // 折射关着也要走一次 rebuild：边框图在里面生成。贵的那步（逐像素成图 + PNG 编码）
-      // 由 rebuild 自己按折射开关跳过，这里不再拦。
+      // 贵的那步（逐像素成图 + PNG 编码）由 rebuild 自己按折射开关跳过，这里不再拦。
       // 尺寸变了 → 节流重建（modal 动画 resize 不再每帧逐像素画）；同尺寸只是参数变 → 即时重建。
       if (w !== this.builtW || h !== this.builtH) this.scheduleRebuild();
       else this.rebuild();
     },
+    dispose() {
+      if (this.rebuildTimer) clearTimeout(this.rebuildTimer);
+      this.rebuildTimer = 0;
+      this.observer.disconnect();
+      this.filter?.remove();
+    },
   };
-  new ResizeObserver(() => g.update()).observe(el);
+  observer.observe(el);
   // 建完立刻写一次 backdrop-filter：ResizeObserver 的首次回调虽然也在首帧绘制前，但它替不在场
   // 尺寸（display:none 刚转出来、入场动画里刚插入的弹层）会晚一帧，那一帧里元素是「没有玻璃」的。
   // 这次同步写让「挂上即生效」，observer 之后的回调因指纹相同直接返回。
@@ -674,7 +803,12 @@ const refreshAllGlasses = () => {
     refreshQueued = false;
     document
       .querySelectorAll<HTMLElement>("[data-glass]")
-      .forEach((el) => glasses.get(el)?.update());
+      .forEach((el) => {
+        const glass = glasses.get(el);
+        if (glass) glass.update();
+        // 软禁用下 makeGlass 没登记玻璃记录：背景色仍要跟着颜色浓度滑杆即时重刷。
+        else if (isGlassSoftDisabled()) applyGlassBackground(el);
+      });
   });
 };
 
@@ -690,10 +824,12 @@ export const applyLiquidGlassParams = (next: Partial<LiquidGlassParams>) => {
   if (next.bend !== undefined) global.bend = clampLiquidGlassParam("bend", next.bend, global.bendUnit);
   if (next.thickness !== undefined) global.thickness = clampLiquidGlassParam("thickness", next.thickness);
   if (next.gamma !== undefined) global.gamma = clampLiquidGlassParam("gamma", next.gamma);
+  if (next.textBendDivisor !== undefined) global.textBendDivisor = clampLiquidGlassParam("textBendDivisor", next.textBendDivisor);
   if (next.precision !== undefined) global.precision = clampLiquidGlassParam("precision", next.precision);
+  if (next.bgOpacity !== undefined) global.bgOpacity = clampLiquidGlassParam("bgOpacity", next.bgOpacity);
   refreshAllGlasses();
-  // 文字玻璃（[data-text-glass]）只认像素 / em：折射面距离切到 % 时，这里把数字原样按像素传过去
-  // （它的基准是笔画宽度，不是元素短边），厚度对笔画没有意义，不传。
+  // 文字玻璃（[data-text-glass]）折射面距离走自己的 textBendDivisor（字号 ÷ N），不认 bend / bendUnit；
+  // 厚度对笔画没有意义，不传。整组 next 转过去，文字玻璃只挑它认的那几个键。
   applyTextGlassParams(next);
 };
 
@@ -711,9 +847,9 @@ export const applyLiquidGlassParams = (next: Partial<LiquidGlassParams>) => {
 // 想让跟手范围更大就调大这个数（同时也是饱和曲线的临界值）。
 const JELLY_TRANS_DELTA_MAX = 60;
 // 位移比（1px:Npx）：每拖 Npx，元素平移 1px（饱和曲线的起始斜率 = 1/N）。
-const JELLY_TRANS_RATIO = 10;
+const JELLY_TRANS_RATIO = 80;
 // 形变比（1px:Npx）：每拖 Npx，元素的目标尺寸（宽 / 高）变 1px。
-const JELLY_DEFORM_RATIO = 20;
+const JELLY_DEFORM_RATIO = 60;
 // 拉伸增量边界（px）：单轴目标尺寸相对基准尺寸的增量绝对值上限。
 // 拖到边界后不再继续增加（回缩方向不受它限制），想更夸张就调大这个数。
 const JELLY_SIZE_DELTA_MAX = 20;
@@ -727,13 +863,14 @@ const JELLY_POS_C = 24;
 // 拖拽跟手用的尺寸弹簧（输入是 px 宽 / 高）：略硬，形变跟手。
 const JELLY_STR_K = 120;
 const JELLY_STR_C = 27;
-// 回弹（松手后）位移用弹簧：调回弹速度改这组 k（临界阻尼附近 c ≈ 2√k，k = ω²，ω 越大回位越快）。
-// 验证：松手后 0.1s 内回到原状、无过冲甩尾；回不完加大 k，甩尾加大 c。
-const JELLY_POS_K_BACK = 6000; // 回弹平移弹簧（最远 18px）
-const JELLY_POS_C_BACK = 100;
-// 回弹尺寸弹簧：目标回到基准宽 / 高，同样按临界阻尼取 c ≈ 2√k，不许过冲。
-const JELLY_STR_K_BACK = 6000;
-const JELLY_STR_C_BACK = 160;
+// 回弹（松手后）位移用欠阻尼弹簧：ζ≈0.57（临界阻尼 c ≈ 85），越过原位再回摆一两下收住，
+// 拉扯松手才有 Q 弹的甩尾感；想更弹就降 c，想更快收住就加 k。
+const JELLY_POS_K_BACK = 1800;
+const JELLY_POS_C_BACK = 48;
+// 回弹尺寸弹簧：ζ≈0.42，过冲比位移更明显（拉长后先压扁一点再回原尺寸），
+// 与位移一起构成「先越界再回底」的果冻复原；静止判定见 JELLY_REST_*，会等摆停才收摊。
+const JELLY_STR_K_BACK = 1800;
+const JELLY_STR_C_BACK = 36;
 const JELLY_STEP = 1 / 120; // 定步长积分（s）
 const JELLY_MAX_SUBSTEPS = 8;
 const JELLY_REST_OFF = 0.05; // 贴住目标的静止判定（px，平移）
@@ -1262,6 +1399,9 @@ const lightEndAll = () => {
 
 // 由 useGlass 在 commit 后调一次（幂等）：挂 window 级指针监听，带 data-glass-light 的元素才参与。
 export const installGlassLight = () => {
+  // 节能 GPU / 安全模式下 data-glass-light 一律不激活：连 window 级指针监听都不装，
+  // 光效开关即使被外观导入打开也只有 false，没有旁路能把光晕挂起来。
+  if (isGlassSoftDisabled()) return;
   if (lightInstalled || typeof window === "undefined") return;
   lightInstalled = true;
   window.addEventListener("pointerover", lightOnPointerOver, { capture: true });
@@ -1377,4 +1517,195 @@ export const installGlassPress = () => {
     window.addEventListener('pointercancel', pressRelease, { capture: true });
     window.addEventListener('blur', pressRelease);
     document.addEventListener('visibilitychange', pressRelease);
+};
+
+
+/* —— 通用扩散让步（data-glass）——
+   按下任意一块玻璃，以它为圆心，半径内的其它玻璃沿径向往外轻轻让开，松手带过冲回位。
+   写 CSS 独立属性 translate（保留各元素原有 translate 基线），不碰 transform / scale：
+   果冻、按压缩放、framer-motion 的动画都在那两个属性上，两边互不覆盖。 */
+const YIELD_RADIUS_PX = 340;
+const YIELD_MAX_PX = 12;
+// 手感与导航栏让步动画同一组弹簧（Grid3DNav 的 stiffness 260 / damping 11 / mass 0.8，折算成
+// 这里按质量归一的 k = 260/0.8、c = 11/0.8）：起手柔和、松手先越界再回底，不是一冲就到。
+const YIELD_K = 325;
+const YIELD_C = 13.75;
+const YIELD_STEP = 1 / 120;
+const YIELD_REST_OFF = 0.05;
+const YIELD_REST_V = 0.6;
+
+type YieldItem = {
+  el: HTMLElement;
+  baseTranslate: string | null; // 原来的 inline translate；null 表示收摊时删掉属性
+  baseComputed: string;         // 开始时 getComputedStyle 的 translate，用来拼 calc
+  dx: number;
+  dy: number;
+};
+
+let yieldInstalled = false;
+let yieldItems: YieldItem[] = [];
+let yieldPressEl: HTMLElement | null = null;
+let yieldPointerId = -1;
+let yieldProgress = 0;
+let yieldVel = 0;
+let yieldTarget = 0;
+let yieldRaf = 0;
+let yieldLastFrame = 0;
+let yieldAcc = 0;
+
+// 在原 translate 上叠加让步位移（兼容 Tailwind 的 -translate-y-1/2 这类百分比基线）。
+const yieldCompose = (base: string, x: number, y: number) => {
+  const parts = base === "none" ? [] : base.trim().split(/\s+/);
+  const bx = parts[0] ?? "0px";
+  const by = parts[1] ?? "0px";
+  const bz = parts[2];
+  const out = `calc(${bx} + ${x.toFixed(2)}px) calc(${by} + ${y.toFixed(2)}px)`;
+  return bz ? `${out} ${bz}` : out;
+};
+
+const yieldStopLoop = () => {
+  if (yieldRaf) cancelAnimationFrame(yieldRaf);
+  yieldRaf = 0;
+  yieldLastFrame = 0;
+  yieldAcc = 0;
+};
+
+const yieldFinish = () => {
+  yieldStopLoop();
+  for (const item of yieldItems) {
+    if (!item.el.isConnected) continue;
+    if (item.baseTranslate === null) item.el.style.removeProperty("translate");
+    else item.el.style.translate = item.baseTranslate;
+  }
+  yieldItems = [];
+  yieldPressEl = null;
+  yieldPointerId = -1;
+  yieldProgress = 0;
+  yieldVel = 0;
+  yieldTarget = 0;
+};
+
+const yieldFrame = (t: number) => {
+  yieldRaf = 0;
+  // 动画途中切到节能 / 安全模式：立刻收摊，不再推着周围元素动。
+  if (isGlassSoftDisabled()) {
+    yieldFinish();
+    return;
+  }
+  const dtMs = yieldLastFrame ? Math.min(t - yieldLastFrame, 64) : YIELD_STEP * 1000;
+  yieldLastFrame = t;
+  yieldAcc += dtMs / 1000;
+  let steps = 0;
+  while (yieldAcc >= YIELD_STEP && steps < 8) {
+    const a = YIELD_K * (yieldTarget - yieldProgress) - YIELD_C * yieldVel;
+    yieldVel += a * YIELD_STEP;
+    yieldProgress += yieldVel * YIELD_STEP;
+    yieldAcc -= YIELD_STEP;
+    steps++;
+  }
+  if (steps >= 8) yieldAcc = 0;
+  const settled = Math.abs(yieldProgress - yieldTarget) < YIELD_REST_OFF && Math.abs(yieldVel) < YIELD_REST_V;
+  if (settled && yieldTarget === 0) {
+    yieldFinish();
+    return;
+  }
+  for (const item of yieldItems) {
+    if (!item.el.isConnected) continue;
+    item.el.style.translate = yieldCompose(item.baseComputed, item.dx * yieldProgress, item.dy * yieldProgress);
+  }
+  if (settled) {
+    yieldStopLoop(); // 按住不动且让步已落定：停帧，松手时再拉起
+    return;
+  }
+  yieldRaf = requestAnimationFrame(yieldFrame);
+};
+
+const yieldEnsureLoop = () => {
+  if (!yieldRaf) {
+    yieldLastFrame = 0;
+    yieldRaf = requestAnimationFrame(yieldFrame);
+  }
+};
+
+// 侧栏 / 顶部胶囊 / 摇杆里的 [data-glass] 是铺满父容器的底色层，页签和文字是它的兄弟。
+// 只移底色层会让内容留在原地，所以这类全铺背景改为带整个父容器一起让步。
+const yieldHost = (el: HTMLElement): HTMLElement => {
+  const parent = el.parentElement;
+  if (!parent || parent === document.body || getComputedStyle(el).position !== "absolute") return el;
+  const pPos = getComputedStyle(parent).position;
+  if (pPos === "static") return el;
+  const er = el.getBoundingClientRect();
+  const pr = parent.getBoundingClientRect();
+  if (pr.width > 0 && pr.height > 0 && er.width >= pr.width * 0.8 && er.height >= pr.height * 0.8) {
+    return parent;
+  }
+  return el;
+};
+
+const yieldBegin = (el: HTMLElement) => {
+  if (yieldPressEl === el) return;
+  if (yieldPressEl) yieldFinish();
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const items: YieldItem[] = [];
+  const seen = new Set<HTMLElement>([el]);
+  for (const glass of document.querySelectorAll<HTMLElement>("[data-glass]")) {
+    if (!glass.isConnected) continue;
+    const host = yieldHost(glass);
+    if (seen.has(host) || host === el || el.contains(host) || host.contains(el)) continue;
+    seen.add(host);
+    const r = host.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0 || getComputedStyle(host).visibility === "hidden") continue;
+    // 嵌套玻璃只让最外层那一块动，避免父子两层位移叠加。
+    if (items.some(item => item.el.contains(host) || host.contains(item.el))) continue;
+    const vx = r.left + r.width / 2 - cx;
+    const vy = r.top + r.height / 2 - cy;
+    const d = Math.hypot(vx, vy);
+    if (d < 1 || d > YIELD_RADIUS_PX) continue;
+    const amp = YIELD_MAX_PX * (1 - d / YIELD_RADIUS_PX);
+    items.push({
+      el: host,
+      baseTranslate: host.style.translate || null,
+      baseComputed: getComputedStyle(host).translate,
+      dx: (vx / d) * amp,
+      dy: (vy / d) * amp,
+    });
+  }
+  if (items.length === 0) return;
+  yieldItems = items;
+  yieldPressEl = el;
+  yieldProgress = 0;
+  yieldVel = 0;
+  yieldTarget = 1;
+  yieldEnsureLoop();
+};
+
+const yieldOnPointerDown = (event: PointerEvent) => {
+  if (event.button !== 0) return;
+  if (isGlassSoftDisabled() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const target = event.target instanceof Element ? event.target : null;
+  const el = target?.closest<HTMLElement>("[data-glass]") ?? null;
+  if (!el) return;
+  yieldBegin(yieldHost(el));
+  yieldPointerId = event.pointerId;
+};
+
+const yieldOnPointerUp = (event: PointerEvent | Event) => {
+  if (event instanceof PointerEvent && yieldPointerId !== -1 && event.pointerId !== yieldPointerId) return;
+  if (!yieldPressEl) return;
+  yieldTarget = 0;
+  yieldPointerId = -1;
+  yieldEnsureLoop();
+};
+
+// 由 useGlass 在 commit 后调一次（幂等）：挂 window 级指针监听。
+export const installGlassRadialYield = () => {
+  if (yieldInstalled || typeof window === "undefined") return;
+  yieldInstalled = true;
+  window.addEventListener("pointerdown", yieldOnPointerDown, { capture: true });
+  window.addEventListener("pointerup", yieldOnPointerUp, { capture: true });
+  window.addEventListener("pointercancel", yieldOnPointerUp, { capture: true });
+  window.addEventListener("blur", yieldOnPointerUp);
+  document.addEventListener("visibilitychange", yieldOnPointerUp);
 };

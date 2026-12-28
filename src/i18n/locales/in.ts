@@ -516,6 +516,7 @@ export default {
     "enterLattice": "Buka Lattice",
     "playAll": "Putar semua",
     "enqueueAll": "Tambah ke antrean",
+    "enqueueFiltered": "Tambah {{count}} lagu ke antrean",
     "seamBack": "Kembali",
     "seamCollapseStrip": "Ciutkan strip info",
     "seamFoldStrip": "Lipat strip info",
@@ -801,6 +802,8 @@ export default {
     "autoPlayOnLaunchOff": "Sesi terakhir akan dipulihkan dalam keadaan dijeda",
     "openHomeOnLaunch": "Buka halaman beranda secara default saat dibuka",
     "gpuPreferenceChanged": "GPU render diubah; mulai ulang Folia untuk menerapkannya",
+    "nativeSmtcChanged": "Kontrol media sistem diubah; mulai ulang Folia untuk menerapkannya",
+    "nativeSmtcFailed": "Kontrol media sistem tidak dapat didaftarkan, jadi tidak ada untuk sesi ini. Matikan \"Folia mendaftarkan kontrol media sistem sendiri\" di Pengaturan → Desktop lalu mulai ulang Folia untuk memulihkannya",
     "backgroundThrottlingOn": "Pembatasan latar belakang aktif",
     "backgroundThrottlingOff": "Pembatasan latar belakang nonaktif",
     "uiZoomChanged": "Zoom antarmuka: {{percent}}%",
@@ -1182,6 +1185,7 @@ export default {
       "playback-recommendation-preferences": { "title": "Preferensi", "description": "Atur preferensi di akun Anda yang memengaruhi rekomendasi" },
       "settings-help": { "title": "Buka Bantuan", "description": "Buka panduan dan pintasan" },
       "ponder-current-page": { "title": "Ponder halaman ini", "description": "Buka panduan interaktif untuk halaman saat ini" },
+      "clear-handwriting-stroke-cache": { "title": "Hapus cache goresan tulisan tangan", "description": "Hapus hasil urutan goresan font yang tersimpan; akan dihitung ulang di latar belakang saat diperlukan" },
       "provider-playback-setup": { "title": "Pengaturan pemutaran platform", "description": "Buka daftar pengaturan pemutaran platform saat ini" },
       "settings-options": { "title": "Buka Opsi", "description": "Buka pusat opsi" },
       "settings-now-playing-card-position": { "title": "Atur posisi kartu lagu", "description": "Seret kartu yang sedang diputar ke posisi baru" },
@@ -1258,6 +1262,12 @@ export default {
       "gpu-preference-auto": { "title": "GPU render: Otomatis", "description": "Biarkan Windows memilih kartu grafis; berlaku setelah dimulai ulang" },
       "gpu-preference-high-performance": { "title": "GPU render: Performa tinggi", "description": "Render dengan GPU diskrit; berlaku setelah dimulai ulang" },
       "gpu-preference-low-power": { "title": "GPU render: Hemat daya", "description": "Render dengan GPU terintegrasi; berlaku setelah dimulai ulang" },
+      "settings-native-smtc": { "title": "Pengaturan kontrol media sistem", "description": "Lompat ke kontrol media sistem milik Folia dan ukuran sampulnya" },
+      "desktop-toggle-native-smtc": { "title": "Kontrol media sistem milik Folia", "description": "Alihkan Folia mendaftarkan kontrol media sistem Windows menggantikan Chromium; berlaku setelah dimulai ulang" },
+      "native-smtc-cover-size-original": { "title": "Sampul kontrol media sistem: Asli", "description": "Berikan sampul asli ke kontrol media sistem" },
+      "native-smtc-cover-size-1024": { "title": "Sampul kontrol media sistem: 1024 px", "description": "Berikan sampul paling besar 1024 piksel ke kontrol media sistem" },
+      "native-smtc-cover-size-512": { "title": "Sampul kontrol media sistem: 512 px", "description": "Berikan sampul paling besar 512 piksel ke kontrol media sistem" },
+      "native-smtc-cover-size-300": { "title": "Sampul kontrol media sistem: 300 px", "description": "Berikan sampul paling besar 300 piksel ke kontrol media sistem" },
       "settings-mods": { "title": "Pengaturan mod", "description": "Buka sakelar sistem mod dan mod yang terpasang" },
       "settings-lab": { "title": "Antarmuka halaman pemutar", "description": "Lompat ke sakelar yang menyembunyikan atau menetapkan bagian halaman pemutar" },
       "settings-shino-lab": { "title": "Fitur Eksperimental", "description": "Buka pemutaran video dan latar video bilibili eksperimental" },
@@ -1363,6 +1373,7 @@ export default {
       "library-wall-windows-picker": { "title": "Pilih jendela per blok", "description": "Pilih berapa ubin di setiap blok dinding yang menjadi jendela" },
       "settings-bravais": { "title": "Pengaturan Dinding Bravais", "description": "Langsung ke pengaturan yang hanya berlaku untuk Dinding Bravais" },
       "library-wall-home-finite-toggle": { "title": "Dinding beranda terbatas", "description": "Tata dinding beranda sekali tanpa pengulangan, sehingga seretan berhenti di tepinya" },
+      "library-wall-home-wide-seam-toggle": { "title": "Strip info beranda lebar", "description": "Di layar lebar, buka strip info beranda sebagai punggung buku dan halaman daftar isi, atau tetap pakai strip sempit" },
       "library-wall-stack-edges-toggle": { "title": "Tepi tumpukan koleksi", "description": "Tampilkan atau sembunyikan tepi halaman pada ubin album, playlist, dan folder" },
       "library-wall-collection-tilt-toggle": { "title": "Kemiringan koleksi", "description": "Miringkan atau tegakkan dinding pada halaman playlist, album, dan artis" },
       "library-wall-seam-clear-toggle": { "title": "Strip info tembus pandang", "description": "Biarkan strip info menampilkan visualizer di balik dinding" },
@@ -1464,6 +1475,8 @@ export default {
       "smart-beat-on": { "title": "Mode ketukan pintar: Aktif", "description": "Aktifkan efek ketukan (Sonnet dan Diorama mengikuti ketukan, Pendolo mengikuti drum), lagu yang belum dianalisis dianalisis saat itu" },
       "visualizer-tempera": { "title": "Visualizer: Tempera", "description": "Alihkan ke PV lirik blok warna Tempera" },
       "visualizer-lumiere": { "title": "Visualizer: Lumiere", "description": "Alihkan ke PV lirik cahaya panggung Lumiere" },
+      "visualizer-miro": { "title": "Miro", "description": "Beralih ke Miro untuk lirik tulisan tangan di atas garis mengalir" },
+      "visualizer-nebbia-direct-write": { "title": "Nebbia · Tulisan langsung", "description": "Tulis lirik dengan jelas di atas kaca buram tanpa bekas usapan atau tetesan air. Matikan untuk memulihkan kaca dan transisi." },
       "visualizer-nebbia": { "title": "Visualizer: Nebbia", "description": "Alihkan ke Nebbia, lirik ditulis di jendela bus yang berembun" },
       "visualizer-metaphor": { "title": "Visualizer: Metaphor", "description": "Alihkan ke Metaphor, lirik dari tinta yang melebur, halftone, dan butiran, dengan potongan kamera yang tajam" },
       "visualizer-hanabi": { "title": "Visualizer: Hanabi", "description": "Alihkan ke PV lirik kembang api Hanabi" },
@@ -1504,7 +1517,6 @@ export default {
       "settings-toggle-follow-system-reduced-motion": { "title": "Ikuti pengurangan gerakan sistem", "description": "Alihkan apakah pengaturan animasi sistem boleh mengurangi gerakan di aplikasi" },
       "settings-toggle-track-switch-buttons": { "title": "Selalu tampilkan panah pengganti trek", "description": "Alihkan apakah panah pengganti trek tetap terlihat di samping judul" },
       "settings-toggle-main-window-titlebar": { "title": "Selalu tampilkan tombol kontrol jendela", "description": "Alihkan apakah tombol kontrol jendela tetap terlihat" },
-      "settings-toggle-titlebar-side": {"title": "Ganti sisi tombol jendela", "description": "Pindahkan tombol jendela antara kiri dan kanan"},
       "settings-toggle-progress-chorus-marker": { "title": "Penanda reff di bilah progres", "description": "Alihkan garis tipis di bilah progres yang menandai awal reff, tampil bila sumber lirik memberi posisi reff" },
       "settings-toggle-player-header-blur": { "title": "Header pemutar buram", "description": "Alihkan bilah buram di belakang bilah judul jendela di halaman pemutar agar tombolnya tetap terbaca" },
       "settings-toggle-fullscreen-titlebar-button": { "title": "Alihkan visibilitas tombol layar penuh", "description": "Tampilkan atau sembunyikan tombol layar penuh di kontrol jendela desktop" },
@@ -1517,6 +1529,7 @@ export default {
       "settings-toggle-playback-fade": { "title": "Fade saat jeda dan lanjut", "description": "Alihkan fade singkat saat menjeda dan melanjutkan pemutaran" },
       "settings-toggle-auto-skip-unplayable": { "title": "Lewati lagu yang tidak dapat diputar", "description": "Alihkan hitung mundur untuk melewati lagu yang dibatasi atau gagal diputar tanpa alasan yang jelas" },
       "settings-toggle-shuffle-round-no-repeat": { "title": "Acak per putaran", "description": "Nyalakan atau matikan: lagu yang sudah didengar di putaran ini ditaruh di belakang saat mengacak, dan putaran yang selesai diacak lagi saat putar ulang daftar" },
+      "settings-toggle-track-click-filtered-queue": { "title": "Lagu yang diklik hanya memutar hasil filter", "description": "Nyalakan atau matikan: saat playlist difilter, mengklik lagu hanya memasukkan lagu hasil filter ke antrean, bukan seluruh playlist" },
       "settings-toggle-bottom-subtitle-overlay": { "title": "Alihkan overlay subtitle bawah", "description": "Tampilkan atau sembunyikan seluruh overlay subtitle bawah" },
       "settings-cycle-subtitle-content-mode": { "title": "Putar mode konten subtitle", "description": "Putar konten subtitle antara terjemahan, romanisasi, dan romanisasi plus terjemahan" },
       "settings-subtitles": { "title": "Subtitel", "description": "Jumlah baris subtitel bawah dan isi tiap baris, latarnya, serta subtitel sekunder" },
@@ -1537,7 +1550,11 @@ export default {
     "exitTitle": "Mungkin Anda ingin keluar dari pemutar mini",
     "exitDescription": "Jendela kembali ke tampilan penuh seperti sebelumnya. Keluar dari mode mini?",
     "exitConfirm": "Lanjutkan",
-    "stayMini": "Batal"
+    "stayMini": "Batal",
+    "playerPreview": "Pratinjau halaman pemutar",
+    "exitPlayerPreview": "Keluar dari pratinjau halaman pemutar",
+    "releaseToEnter": "Lepaskan untuk masuk mode mini",
+    "releaseToFull": "Lepaskan untuk kembali ke mode penuh"
   },
   "ui": {
     "visualizerRandom": "Acak",
@@ -1611,6 +1628,7 @@ export default {
     "visualizerSonnet": "Sonnet",
     "visualizerTempera": "Tempera",
     "visualizerLumiere": "Lumiere",
+    "visualizerMiro": "Miro",
     "visualizerNebbia": "Nebbia",
     "visualizerMetaphor": "Metaphor",
     "visualizerHanabi": "Hanabi",
@@ -1749,6 +1767,7 @@ export default {
     "pinWindowControls": "Sematkan kontrol jendela",
     "unpinWindowControls": "Lepas sematan kontrol jendela",
     "remoteControl": "Jendela Remote",
+    "exitMiniMode": "Kembali ke mode penuh",
     "seek": "Cari",
     "clearActiveCommand": "Bersihkan perintah aktif",
     "playPreview": "Putar pratinjau",
@@ -1802,6 +1821,49 @@ export default {
     "extraTranslation": "Terjemahan",
     "extraRomanization": "Romanisasi",
     "nothingSelected": "Pilih minimal satu sumber dan satu format"
+  },
+  "fia": {
+    "external": "Edit berkas FIA eksternal",
+    "fileHint": "Letakkan atau pilih berkas .fia dan simpan salinan tanpa mengubah lagu saat ini.",
+    "pick": "Pilih berkas .fia",
+    "temporary": "Terapkan hanya untuk pemutaran ini",
+    "edit": "Edit seluruh baris",
+    "wordText": "Teks kata",
+    "addTranslation": "Tambahkan terjemahan",
+    "loop": "Ulangi baris ini",
+    "zoom": "Zoom linimasa",
+    "guide": "Seret angka untuk mencari, garis skala untuk menggeser, tepi untuk mengatur waktu",
+    "follow": "Ikuti pemutaran",
+    "head": "Posisi putar",
+    "timeline": "Linimasa",
+    "from": "Mulai",
+    "to": "Akhir",
+    "done": "Selesai",
+    "audio": "Muat audio pratinjau",
+    "title": "Editor lirik FIA",
+    "hint": "Pratinjau, atur waktu tiap kata dan edit lirik",
+    "failed": "Tidak dapat membuka editor lirik",
+    "drag": "Seret tepi untuk mengatur waktu, bagian tengah untuk memindah, klik skala untuk mendengar",
+    "out": "Perkecil",
+    "in": "Perbesar",
+    "keep": "Lanjut mengedit",
+    "discard": "Buang perubahan",
+    "download": "Unduh .fia",
+    "apply": "Terapkan",
+    "applyFailed": "Lirik tidak dapat diterapkan. Draf Anda masih ada. Coba lagi atau unduh berkas .fia.",
+    "applyHint": "Mengganti lirik yang diimpor untuk lagu ini.",
+    "switched": "Lagu berubah. Draf masih bisa diunduh.",
+    "pause": "Jeda",
+    "play": "Putar",
+    "listen": "Dengarkan dari sebelum pilihan",
+    "locate": "Cari baris saat ini",
+    "undo": "Urungkan",
+    "redo": "Ulangi",
+    "line": "Seluruh baris",
+    "start": "Mulai (md)",
+    "end": "Akhir (md)",
+    "text": "Lirik (mengedit akan menghitung ulang waktu kata di baris ini)",
+    "translation": "Terjemahan"
   },
   "lyricFile": {
     "button": "Impor / ekspor lirik",
@@ -1935,6 +1997,7 @@ export default {
       "needsFoliaNote": "Mod ini butuh Folia {{range}}. Perbarui Folia dulu.",
       "rangeOverriddenDetail": "Mod ini menyatakan hanya mendukung Folia {{range}}; Anda tetap mengizinkannya dimuat. Bisa dihentikan di Tindakan lain.",
       "tabReadme": "Keterangan",
+    "tabPreview": "Pratinjau",
       "tabSettings": "Pengaturan",
       "tabPermissions": "Izin",
       "tabRuntime": "Status",
@@ -1980,6 +2043,7 @@ export default {
         "visualizer_beatEffects": "Menyalakan dan mengatur efek ketukan",
         "visualizer_background": "Mengganti latar pemutar",
         "visualizer_animationIntensity": "Mengubah intensitas animasi",
+        "visualizer_scene": "Mengganti adegan pemutar",
         "theme_write": "Memasang temanya sendiri di atas tema lagu",
         "render_export": "Mengekspor video",
         "net_fetch": "Memakai jaringan",
@@ -2005,6 +2069,7 @@ export default {
     "visualizerBeatEffectsHint": "Menyalakan atau mematikan efek ketukan mode ketukan pintar dan mengubah kekuatannya; mode ketukan pintar itu sendiri tetap Anda yang memilih, tetapi saat Aktif efek yang dinyalakan membuat GPU menganalisis lagu baru.",
     "visualizerBackgroundHint": "Mengganti jenis latar belakang pemutar (kecuali gambar dan opsi setiap latar belakang).",
     "visualizerAnimationIntensityHint": "Mengubah intensitas animasi lirik dan latar belakang.",
+    "visualizerSceneHint": "Mengganti adegan pemutar (kecuali kualitas, pengaturan, dan peta kursi setiap adegan).",
     "signatureBuiltin": "Bawaan",
     "signatureBuiltinDetail": "Mod bawaan yang terpasang bersama aplikasi: tidak membawa berkas tanda tangan dan tidak diperiksa; instalasinya yang menjaminnya.",
     "kindSource": "Sumber",
@@ -2537,7 +2602,7 @@ export default {
     "qrSelfCheckItemClock": "Jam sistem",
     "closeLogin": "Tutup login",
     "logout": "Logout",
-    "backToPlayer": "Kembali ke poster lirik",
+    "backToPlayer": "Kembali ke halaman pemutar",
     "backToHome": "Kembali ke Beranda",
     "playAll": "Putar Semua",
     "loadMore": "Muat Lebih Banyak",
@@ -2758,6 +2823,18 @@ export default {
     "openCommandPaletteQueue": "Buka antrean di palette perintah",
     "browserFullscreen": "Layar penuh",
     "madeBy": "Proyek:",
+    "contributors": "Kontributor",
+    "contributorFind": "Temukan kontributor ini",
+    "contributorDone": "Semuanya menyala! Terima kasih kepada setiap kontributor.",
+    "contributorReplay": "Main lagi",
+    "contributorProfile": "Buka profil {{name}}",
+    "contributorList": "Daftar kontributor",
+    "contributorSearch": "Cari nama atau akun GitHub",
+    "contributorLocate": "Temukan avatar {{name}} di dinding",
+    "contributorLocateHint": "Ketuk dua kali untuk petunjuk",
+    "contributorHint": "Geser untuk mencari. Ketuk dua kali pada ubin untuk melihat profil.",
+    "contributorMiss": "Coba cari lagi",
+    "contributorProgress": "{{found}} / {{total}} menyala",
     "joinCommunity": "Gabung komunitas",
     "communityDiscord": "Server Discord",
     "communityDiscordHint": "Buka tautan undangan",
@@ -3148,6 +3225,8 @@ export default {
     "bravaisSettingsDesc": "Pengaturan yang hanya berlaku saat pustaka memakai Dinding Bravais.",
     "bravaisHomeFinite": "Dinding beranda terbatas",
     "bravaisHomeFiniteDesc": "Dinding beranda menampilkan setiap kartu sekali, berurutan di sekitar strip info, dan berhenti saat diseret ke tepinya, alih-alih berulang tanpa akhir. Halaman Jelajahi tetap memakai tata letaknya sendiri. Jika dimatikan, dinding beranda berulang seperti biasa; pemfilteran dan mode batch selalu memakai dinding terbatas.",
+    "bravaisHomeWideSeam": "Strip info beranda lebar",
+    "bravaisHomeWideSeamDesc": "Saat jendela cukup lebar (1100px atau lebih), strip info beranda terbuka menjadi dua kolom, punggung buku dan halaman daftar isi, dengan tab, bagian, dan pintasan satu per baris. Jika dimatikan, beranda tetap memakai strip sempit di semua lebar. Strip info horizontal selalu berupa baris dan tidak terpengaruh.",
     "bravaisStackEdges": "Tepi tumpukan koleksi",
     "bravaisStackEdgesDesc": "Album, playlist, dan folder menampilkan dua tepi halaman bertumpuk di kanan bawah, seperti setumpuk piringan hitam. Jika dimatikan, tampil seperti poster biasa; jumlah lagu tetap di label.",
     "bravaisCollectionTilt": "Kemiringan koleksi",
@@ -3471,10 +3550,6 @@ export default {
     "alwaysShowMainWindowTitlebarDesc": "Tombol minimalkan, maksimalkan, dan tutup selalu terlihat.",
     "playerHeaderBlur": "Header Pemutar Buram",
     "playerHeaderBlurDesc": "Memasang bilah buram seperti di beranda di belakang tombol jendela pada halaman pemutar, agar tetap terbaca di atas gambar gelap saat tema terang.",
-    "titlebarSide": "Posisi tombol jendela",
-    "titlebarSideDesc": "Pilih sisi tombol jendela. Tombol kembali di pojok kiri atas turun saat tombol jendela di kiri.",
-    "titlebarSideLeft": "Kiri",
-    "titlebarSideRight": "Kanan",
     "hideFullscreenButton": "Sembunyikan tombol layar penuh",
     "hideFullscreenButtonDesc": "Menyembunyikan tombol layar penuh pada kontrol jendela",
     "useNativeMacFullscreenButton": "Gunakan tombol layar penuh asli macOS",
@@ -3619,9 +3694,6 @@ export default {
     "gridViewMinCardScale": "Ukuran kartu minimum",
     "gridViewMinCardScaleHint": "Seberapa kecil kartu yang jauh dari pusat boleh menyusut",
     "gridViewMinCardScaleDesc": "Seberapa kecil kartu yang jauh dari pusat boleh menyusut. Lebih tinggi membuat tepi grid tetap terbaca, lebih rendah memperdalam kesan ruang.",
-    "gridViewMinCardOpacity": "Opasitas kartu minimum",
-    "gridViewMinCardOpacityHint": "Seberapa pudar kartu yang jauh dari pusat boleh menjadi",
-    "gridViewMinCardOpacityDesc": "Seberapa pudar kartu yang jauh dari pusat boleh menjadi. Lebih tinggi membuat tepi grid tetap terlihat, lebih rendah memusatkan perhatian ke tengah.",
     "gridViewCardFalloffReset": "Pulihkan peredupan bawaan",
     "disableVisualizerGeometricBackground": "Sembunyikan latar belakang geometris umum",
     "disableVisualizerGeometricBackgroundDesc": "Sembunyikan bentuk latar belakang geometris bersama di halaman pemutar.",
@@ -3665,10 +3737,10 @@ export default {
     "openPlayerOnLaunch": "Buka tampilan pemutaran saat diluncurkan",
     "openPlayerOnLaunchDesc": "Membuka tampilan pemutaran saat aplikasi dimulai. Mengikuti \"Tampilan yang dibuka Putar\": jika Lattice dipilih, peluncuran membuka kolase antrean.",
     "wallpaperMode": "Mode wallpaper",
-    "wallpaperModeDesc": "Jendela diturunkan ke dasar desktop sebagai wallpaper lirik. Keyboard tidak tersedia",
+    "wallpaperModeDesc": "Jendela diturunkan ke dasar desktop sebagai wallpaper lirik. Tombol kontrol tidak tersedia; kolom teks membuka jendela ketik kecil untuk keyboard dan IME",
     "wallpaperModeMacPermissionHint": "Mode wallpaper Mac memerlukan Input Monitoring: aktifkan Folia di Pengaturan Sistem → Privasi & Keamanan → Input Monitoring, lalu mulai ulang aplikasi.",
     "wallpaperEnterConfirmTitle": "Masuk ke mode wallpaper?",
-    "wallpaperEnterConfirmDesc": "Jendela akan turun ke dasar desktop dan tetap di sana sebagai wallpaper lirik. Jendela tidak dapat lagi ditutup, diminimalkan, atau dipindahkan, dan keyboard tidak dapat menjangkau aplikasi.\n\nUntuk keluar, buka menu Folia di system tray (bilah menu di macOS) lalu klik \"Mode Wallpaper\" lagi.",
+    "wallpaperEnterConfirmDesc": "Jendela akan turun ke dasar desktop dan tetap di sana sebagai wallpaper lirik. Jendela tidak dapat lagi ditutup, diminimalkan, atau dipindahkan, dan tombol kontrol tidak dapat menjangkau aplikasi; kolom teks akan membuka jendela ketik kecil tempat keyboard dan IME bekerja.\n\nUntuk keluar, buka menu Folia di system tray (bilah menu di macOS) lalu klik \"Mode Wallpaper\" lagi.",
     "wallpaperEnterConfirmAction": "Masuk ke mode wallpaper",
     "wallpaperDisplay": "Layar wallpaper",
     "wallpaperDisplayDesc": "Layar yang dipakai mode wallpaper",
@@ -3849,6 +3921,8 @@ export default {
     "partitaStaggerMax": "Stagger Max",
     "avoidOverlap": "Cegah Tumpang Tindih",
     "avoidOverlapHint": "Beri jarak kata sesuai ukurannya saat diperbesar dan diputar",
+    "handwriting": "Goresan Tulisan Tangan",
+    "handwritingHint": "Menulis aksara CJK yang sedang dinyanyikan sesuai urutan goresan dengan model urutan goresan",
     "fumeSettings": "Penyetelan Fume",
     "fumeHidePrintSymbols": "Sembunyikan Cap Cetak",
     "fumeGeometricBackground": "Bentuk Geometris",
@@ -3860,6 +3934,8 @@ export default {
     "fumeCameraTrackingSmooth": "Halus",
     "fumeGlowIntensity": "Kilau Aktif",
     "fumeHeroScale": "Skala Hero",
+    "fumeHandwriting": "Goresan Tulisan Tangan",
+    "fumeHandwritingHint": "Menulis aksara CJK yang sedang dinyanyikan sesuai urutan goresan dengan model urutan goresan",
     "cappellaSettings": "Penyetelan Paduan Suara",
     "cappellaAvatarSource": "Sumber avatar",
     "cappellaAvatarSourceCover": "Sampul",
@@ -3900,6 +3976,7 @@ export default {
     "liuliBaseOpacity": "Opasitas Default",
     "liuliHitOpacity": "Opasitas Sorotan",
     "liuliGlowStrength": "Cahaya Sorotan",
+    "liuliGlassBlur": "Blur Latar Teks",
     "claddaghSettings": "Pengaturan Claddagh",
     "claddaghFocusScaleRatio": "Rasio Skala Lirik Aktif",
     "claddaghRadiusScale": "Skala Radius Orbit",
@@ -4083,6 +4160,9 @@ export default {
     "nebbiaLayoutsHint": "Setiap baris memakai komposisi aktif yang paling pas; baris yang terlalu panjang tetap ditata tiga baris.",
     "nebbiaJitter": "Kemiringan tulisan",
     "nebbiaWarp": "Distorsi tulisan",
+    "nebbiaDirectWrite": "Tulisan langsung",
+    "nebbiaDirectWriteHint": "Tulis lirik dengan jelas di atas kaca buram tanpa bekas usapan atau tetesan air. Matikan untuk memulihkan kaca dan transisi.",
+    "nebbiaDirectFade": "Memudar",
     "nebbiaCredits": "Tulis judul di akhir",
     "nebbiaCreditsHint": "Setelah baris terakhir, judul lagu ditulis di tengah kaca dengan nama artis di bawahnya, dan tetap ada sampai lagu selesai.",
     "nebbiaLayout_ribbon": "Pita",
@@ -4230,6 +4310,15 @@ export default {
     "lumiereHideTrailsHint": "Menyembunyikan semua garis lintasan lirik, termasuk tata letak silang dan perubahan orientasi. Lirik tetap terbang mengikuti lintasan yang sama dan transisi mulus tetap berjalan.",
     "lumiereSeamlessTransitions": "Transisi mulus",
     "lumiereSeamlessTransitionsHint": "Transisi mulus menyerahkan pergantian paragraf di dalam cahaya yang sama, seperti pergantian bidikan dalam satu paragraf: sorotan beralih sudut, seni garis digambar ulang, dan lirik berpindah ke tempat baru, tanpa layar gelap, kilatan, atau pudar silang. Lacak setiap gerakan membuat lirik bergerak pada setiap pergantian baris; Sembunyikan garis lintasan mengatur visibilitas jejaknya.",
+    "miroSnowNight": "Nebbia · Jalan bersalju",
+    "miroSnowNightHint": "Ganti kertas dengan pemandangan salju ringan. Latar transparan akan dimatikan. Pemutar transparan tetap menampilkan desktop.",
+    "miroSwapTranslation": "Tukar lirik dan terjemahan",
+    "miroSwapTranslationHint": "Tulis terjemahan goresan demi goresan dengan lirik asli di bawahnya. Baris tanpa terjemahan tetap memakai lirik asli.",
+    "miroTransparent": "Latar transparan",
+    "miroTransparentHint": "Sembunyikan kertas dan gelombang untuk menampilkan latar pilihan atau desktop saat pemutar transparan.",
+    "miroKeywordColors": "Warna kata kunci",
+    "miroThemeColorMix": "Porsi warna tema",
+    "miroThemeColorMixHint": "0% memakai warna asli Miro. Pada 100%, kertas, gelombang, lirik dan subtitel mengikuti tema.",
     "lumiereThemeColorMix": "Porsi warna tema",
     "lumiereThemeColorMixHint": "Nilai 0 mempertahankan cahaya emas sampanye Lumiere; nilai lebih tinggi memberi warna aksen tema pada sorotan, asap, dan seni garis, warna utama pada lirik yang menyala, serta warna sekunder pada lirik yang belum dinyanyikan.",
     "lumiereKeywordColors": "Warna kata kunci",
@@ -4530,9 +4619,29 @@ export default {
     "gpuPreferenceRestartNotice": "Berlaku setelah Folia dimulai ulang",
     "gpuPreferenceCommandLineNotice": "Peluncuran ini memakai parameter GPU di baris perintah, yang lebih diutamakan",
     "gpuPreferenceActive": "Sedang dipakai",
+    "systemMediaControls": "Kontrol media sistem",
+    "nativeSmtc": "Folia mendaftarkan kontrol media sistem sendiri",
+    "nativeSmtcDesc": "Menggantikan kontrol media sistem (SMTC) bawaan Chromium: program yang membaca apa yang sedang diputar, seperti Wallpaper Engine, mendapat sampul yang lebih tajam. Mesin Web dan HiFi sama-sama memakainya, dan tombol media serta panel sistem tetap berfungsi saat output HiFi eksklusif. Berlaku setelah dimulai ulang",
+    "nativeSmtcNote": "Kontrol bawaan Chromium mengecilkan sampul menjadi paling besar 150 piksel; sampul yang lebih besar memerlukan sakelar ini. Selama aktif, kontrol Chromium dimatikan sehingga sistem hanya menampilkan satu sesi Folia",
+    "nativeSmtcRegistered": "Terdaftar",
+    "nativeSmtcFailed": "Gagal mendaftar",
+    "nativeSmtcRestartNotice": "Berlaku setelah Folia dimulai ulang",
+    "nativeSmtcUnavailable": "Tidak tersedia di PC ini",
+    "nativeSmtcUnavailableNotice": "Komponen kontrol media sistem Windows tidak tersedia di PC ini; untuk sesi ini kontrol tetap disediakan oleh Chromium",
+    "nativeSmtcFailedNotice": "Tidak ada kontrol media sistem untuk sesi ini: matikan sakelar ini lalu mulai ulang Folia untuk memulihkannya",
+    "nativeSmtcCoverSize": "Ukuran sampul",
+    "nativeSmtcCoverSizeDesc": "Sisi terpanjang sampul yang diberikan ke kontrol media sistem; Asli tidak diubah ukurannya dan paling besar",
+    "nativeSmtcCoverSizeOriginal": "Asli",
     "visualizerFrameRateValue": "Batas",
-    "liquidGlassSection": "Kaca cair",
+    "liquidGlassSection": "Material Antarmuka",
     "liquidGlassSectionDesc": "Sesuaikan material komponen antarmuka Folia.",
+    "liquidGlassDisabled": "Mode Aman",
+    "liquidGlassDisabledDesc": "Untuk mengatasi masalah. Tekan Ctrl+R untuk memuat ulang setelah mengaktifkan.",
+    "liquidGlassBorderStyle": "Material Batas",
+    "liquidGlassBorderStyleDesc": "Pilih tampilan batas luar elemen kaca.",
+    "liquidGlassBorderWin7": "Gaya Win7",
+    "liquidGlassBorderOs26": "Gaya OS26",
+    "liquidGlassBorderOs27": "Gaya OS27",
     "liquidGlassPreset": "Preset",
     "liquidGlassPresetDesc": "Tampilan siap pakai yang menyetel kekuatan, blur, dan jarak lengkung tepi sekaligus.",
     "liquidGlassPresetFrosted": "Kaca buram",
@@ -4549,12 +4658,16 @@ export default {
     "liquidGlassThicknessDesc": "Seberapa dalam pita bias mengambil isinya, sebagai kelipatan jarak bidang bias: 1× hanya mengambil yang ada tepat di bidang bias (tanpa pemipihan), makin besar makin dalam dan tepinya makin pipih. Kedalamannya tetap dibatasi setengah sisi pendek dan kelengkungan sudut.",
     "liquidGlassGamma": "Kurva Redaman Tepi",
     "liquidGlassGammaDesc": "Seberapa cepat kekuatan bias meredup dari tepi ke pusat. Nilai lebih kecil membuat pita bias lebih lebar dan transisi lebih halus; nilai lebih besar memusatkannya di tepi.",
+    "liquidGlassTextBendDivisor": "Jarak Bias Teks",
+    "liquidGlassTextBendDivisorDesc": "Jarak bias untuk teks kaca cair (seperti lirik) = ukuran huruf dibagi pembagi ini, yaitu 1/N dari ketebalan teks. Nilai lebih kecil membuat pita bias lebih lebar; nilai lebih besar memusatkannya di tepi goresan. Hanya memengaruhi teks kaca, bukan kaca biasa.",
     "liquidGlassPrecision": "Presisi Peta Perpindahan",
     "liquidGlassPrecisionDesc": "Lebar, tinggi, dan jari-jari sudut peta vektor dipotong menjadi 1/(5−nilai) lalu diregangkan kembali. Nilai lebih besar lebih tajam dan lebih berat. Elemen di bawah 100px tidak terpengaruh.",
     "liquidGlassBlur": "Blur",
     "liquidGlassBlurDesc": "Nilai blur elemen transparan.",
     "liquidGlassSat": "Saturasi",
     "liquidGlassSatDesc": "Saturasi latar yang terlihat lewat kaca.",
+    "liquidGlassBgOpacity": "Opasitas Warna Latar",
+    "liquidGlassBgOpacityDesc": "Opasitas latar kaca: putih saat mode terang, hitam saat mode gelap. Nilai lebih besar membuat warna latar lebih kuat.",
     "liquidGlassLight": "Efek Cahaya",
     "liquidGlassLightDesc": "Cahaya yang mengikuti kursor di atas kaca, makin terang saat ditekan.",
     "liquidGlassJelly": "Efek Jeli",
@@ -4638,6 +4751,8 @@ export default {
     "autoSkipUnplayableDesc": "Bila lagu memerlukan langganan atau pembelian, hanya tersedia pratinjau, diblokir di wilayah Anda, atau gagal diputar tanpa alasan yang jelas, hitung mundur lalu lewati ke lagu berikutnya, seperti lagu yang telah dihapus. Lagu yang memerlukan login dan masalah jaringan tidak pernah dilewati.",
     "shuffleRoundNoRepeat": "Acak per putaran",
     "shuffleRoundNoRepeatDesc": "Saat mengacak antrean atau memutar acak, lagu yang sudah didengar di putaran ini ditaruh setelah lagu yang belum. Dengan putar ulang daftar, putaran yang selesai diacak lagi otomatis. Hanya antrean yang diacak yang dilacak; jika mati, pengacakan seperti biasa.",
+    "trackClickFilteredQueue": "Lagu yang diklik hanya memutar hasil filter",
+    "trackClickFilteredQueueDesc": "Saat playlist, album, folder, atau daftar lagu lain sedang difilter, mengklik lagu hanya memasukkan lagu hasil filter ke antrean. Jika mati, seluruh daftar dimasukkan ke antrean, mulai dari lagu yang diklik; filter hanya mempersempit tampilan. Putar semua, putar acak, dan tambah ke antrean tidak terpengaruh: saat filter aktif, semuanya selalu memakai lagu hasil filter.",
     "audioOutputDevice": "Perangkat Output Saat Ini",
     "audioOutputRefresh": "Segarkan",
     "audioOutputUnsupported": "Lingkungan ini tidak mendukung penggantian perangkat output audio.",
@@ -4678,6 +4793,13 @@ export default {
     "cacheClearing": "Menghapus...",
     "aiServiceProviders": "Penyedia dan kunci",
     "aiServiceDesc": "Berlaku untuk semua fitur AI: pembuatan tema AI dan apa pun yang memakai AI nanti.",
+    "settingsHeadingAiThemeDecorations": "Dekorasi lirik",
+    "aiThemeDecorations": "Warna kata kunci dan ikon lirik",
+    "aiThemeDecorationsDesc": "Mengaktifkan atau menonaktifkan pewarnaan kata kunci dan ikon tema. Isi tema yang tersimpan tidak berubah.",
+    "aiThemeWordColors": "Warna kata kunci",
+    "aiThemeWordColorsDesc": "Warnai lirik berdasarkan kata kunci.",
+    "aiThemeLyricsIcons": "Ikon lirik",
+    "aiThemeLyricsIconsDesc": "Tampilkan ikon tema di samping lirik.",
     "aiProvider": "Penyedia AI",
     "useSystemProxyAI": "Gunakan Proxy Sistem untuk AI",
     "useSystemProxyAIDesc": "Rutekan permintaan AI secara ketat melalui proxy sistem.",
@@ -5050,10 +5172,89 @@ export default {
     "noDescription": "Tidak ada deskripsi tersedia"
   },
   "releaseNotes": {
-    "v27_0_2": {
-      "intro": "Selamat datang di 27.0.2, Fresco Update — sebuah pembaruan besar. NetEase kini disediakan oleh mod sumber komunitas, dan lirik tetap bisa diambil secara anonim dari platform yang belum dipasang; pustaka lokal mengikuti tag file dan hanya melengkapi yang kosong secara online; ada gaya lirik baru, Tune; dan strip info beranda Bravais terbuka menjadi dua kolom di jendela lebar. Versi ini juga memperbaiki aplikasi yang tertutup sekitar sepuluh detik setelah dibuka di beberapa jaringan (saat GitHub tidak bisa dijangkau dan pemeriksaan pembaruan beralih ke mirror).",
+    "v27_1_1": {
+      "intro": "Selamat datang di 27.1.1, Neve Update Ultimate SP1. Kartu grid beranda kini mengikuti pengaturan ukuran kartu minimum dan mendukung sampul polaroid penuh yang imersif.",
+      "homeGridCardSize": {
+        "title": "Ukuran kartu grid beranda",
+        "description": "Kartu grid beranda kini mengikuti Pengaturan → Beranda & playlist → Kartu grid → Ukuran kartu minimum, dan kartu tepi berubah ukuran saat Anda menggeser penggeser."
+      },
+      "immersivePolaroidCover": {
+        "title": "Sampul polaroid imersif",
+        "description": "Saat Sampul penuh aktif, kartu beranda dipenuhi sampul: judul dan penyanyi berada di paling bawah di atas gradasi dari warna latar sistem (#fff terang, #000 gelap), dengan tepi dan sorotan kaca tetap ada tanpa filter kabur."
+      }
+    },
+    "v27_1_0": {
+      "intro": "Selamat datang di 27.1.0, Neve Update Ultimate — Saksikan Miro menulis terjemahan lirik goresan demi goresan di jalan bersalju pada malam hari.",
       "banner": {
-        "alt": "Folia Deluxe 27.0.2 · Fresco Update Ultimate"
+        "alt": "Folia Deluxe 27.1.0 · Neve Update Ultimate"
+      },
+      "animation": {
+        "title": "Pemolesan animasi",
+        "description": "Menekan permukaan kaca membuat kaca di sekitarnya menyingkir radial dan memantul kembali saat dilepas; pemulihan jelly kini mereda dengan pantulan underdamped, dan animasi menyingkir menjangkau lebih banyak tempat, termasuk navigasi beranda."
+      },
+      "glassBorder": {
+        "title": "Material tepi kaca",
+        "description": "Pengaturan → Kaca cair kini punya pilihan Material Tepi dengan tiga gaya — garis tepi tipis penuh ala Win7, tampilan tanpa tepi ala OS26, dan garis gradasi kiri/kanan ala OS27 — langsung berlaku. Wadah kaca mendapat bayangan dalam, dan tombol jendela memakai tepi gaya Win7."
+      },
+      "textGlass": {
+        "title": "Kaca cair untuk teks",
+        "description": "Gaya lirik Glaze mendapat kontrol Kabur Latar Teks. Refraksi teks kini mengambil sampel ke dalam dari goresan huruf, dengan jarak refraksi dihitung dari ukuran huruf dan bisa diatur di Pengaturan; presisi peta pergeseran juga bisa diatur."
+      },
+      "safetyMode": {
+        "title": "Mode Aman",
+        "description": "Dalam Mode Aman kaca cair berubah menjadi isian buram agar masalah render dan performa mudah ditelusuri. GPU hemat daya dan preset Hemat daya memakai penonaktifan lunak yang sama: filter dan blur latar berhenti, hanya Opasitas Warna Latar yang tetap bisa diatur, dan tata letak kotak pencarian pengaturan diperbaiki."
+      },
+      "glassControls": {
+        "title": "Kontrol berkaca",
+        "description": "Sakelar dan pilihan bersegmen memperlihatkan joystick kaca cair serta membesar saat ditekan; saat kaca cair tidak berlaku, keduanya kembali ke tampilan biasa."
+      },
+      "miroSnow": {
+        "title": "Miro · Jalan bersalju",
+        "description": "Tampilkan lampu jalan dan salju dari Nebbia di Miro, atau aktifkan latar transparan untuk memakai latar pilihanmu."
+      },
+      "miroTranslation": {
+        "title": "Miro · Terjemahan tulisan tangan",
+        "description": "Tukar lirik dan terjemahan agar terjemahan ditulis di baris utama dan lirik asli tampil di bawahnya. Baris tanpa terjemahan tetap menampilkan lirik asli."
+      },
+      "miroColors": {
+        "title": "Miro · Warna kertas",
+        "description": "Warnai kata kunci dan atur porsi warna tema pada kertas, riak, dan teks. Riak kini bergerak lebih lembut mengikuti musik."
+      },
+      "nebbiaGlass": {
+        "title": "Nebbia · Kaca buram",
+        "description": "Tulisan tangan langsung mempertahankan latar buram tanpa bekas usapan dan tetesan air. Sesuaikan ketebalan kabut untuk mengatur keburaman."
+      },
+      "modPreview": {
+        "title": "Pasar mod · Pratinjau",
+        "description": "Deskripsi mod kini mendukung gambar dan tabel. Buka tab pratinjau untuk memperbesar gambar jika tersedia."
+      },
+      "fiaEditor": {
+        "title": "Editor lirik FIA",
+        "description": "Seret kata di linimasa untuk mengatur waktunya, ulangi satu baris, lalu edit lirik atau terjemahan. Terapkan perubahan pada lagu yang diputar atau buka berkas .fia dan simpan salinan hasil suntingan."
+      },
+      "miro": {
+        "title": "Miro · Lirik tulisan tangan",
+        "description": "Garis tipis mengalir di atas kertas bernuansa hangat pada siang hari dan latar biru pada malam hari. Lirik ditulis goresan demi goresan mengikuti vokal. Terjemahan dan romanisasi juga bisa ditampilkan."
+      },
+      "handwriting": {
+        "title": "Lirik tulisan tangan",
+        "description": "Aktifkan Goresan Tulisan Tangan di Luminous, Partita, Fume atau Mindscape agar aksara Han dan kana ditulis mengikuti vokal. Nebbia juga bisa mengikuti bentuk font pilihan Anda. Pembuatan goresan baru memerlukan WebGPU."
+      },
+      "snowRide": {
+        "title": "Nebbia · Tulisan langsung dan salju",
+        "description": "Ketuk ikon pena di kanan untuk mengaktifkan Tulisan langsung tanpa embun atau tetesan air. Matikan untuk memulihkan pengaturan semula. Aktifkan Perjalanan Salju di Jalanan bersalju. Setelah lagu dianalisis, lebatnya salju mengikuti vokal dan bus berguncang mengikuti bas drum."
+      },
+      "localCovers": {
+        "title": "Sampul musik lokal",
+        "description": "Lagu tanpa sampul bisa memakai sampul albumnya. Saat mencocokkan folder, Anda bisa mengganti sampul lokal dengan sampul daring. Folia memeriksa nama album yang tersedia secara default. Sampul asli bisa dipulihkan."
+      },
+      "remotePlayback": {
+        "title": "Spotify Connect",
+        "description": "Aktifkan Connect di mode pemutaran standar Spotify untuk melihat dan mengendalikan pemutaran Folia dari ponsel atau perangkat lain. Fitur ini nonaktif secara default dan tidak tersedia di mode Soloist."
+      },
+      "windowsMedia": {
+        "title": "Kontrol media Windows",
+        "description": "Izinkan Folia mendaftarkan kontrol media sendiri di Pengaturan → Desktop, lalu mulai ulang Folia. Anda bisa memilih ukuran sampul dan memakai tombol media bahkan saat menggunakan keluaran HiFi eksklusif."
       },
       "lyricFallback": {
         "title": "Cadangan lirik anonim",
@@ -5073,7 +5274,15 @@ export default {
       },
       "miniMode": {
         "title": "Mode mini",
-        "description": "Saat mengubah ukuran, seret jendela turun ke tinggi yang pas dan akan muncul pemberitahuan."
+        "description": "Saat mengubah ukuran, seret jendela turun ke tinggi yang pas dan akan muncul pemberitahuan. Seretan yang naik melewati 600 px lalu turun kini menanyakan pertanyaan yang benar, dan membatalkannya tidak lagi meninggalkan jendela berukuran aneh."
+      },
+      "navigationZoom": {
+        "title": "Perbesaran navigasi dan keterbacaan",
+        "description": "Seret untuk memperbesar kini berpusat di tengah, bukan di pojok kiri atas; lapisan yang diperbesar dinaikkan ke paling atas, dan persegi trek disinkronkan setiap frame agar joystick tetap sejajar dengan penunjuk. Pada kaca non-cair joystick langsung disembunyikan sementara bilah navigasi tetap membesar 1,1x; dalam Mode Aman bilah navigasi tidak membesar."
+      },
+      "glassPerformance": {
+        "title": "Penjaga kinerja kaca",
+        "description": "Mode Aman, GPU hemat daya, dan preset Hemat daya kini memakai penonaktifan lunak yang sama: filter dan blur latar tidak diterapkan, hanya Opasitas Warna Latar yang bisa diatur di Pengaturan, dan efeknya pulih saat beralih ke preset lain. Rantai refraksi dimatikan saat kekuatan refraksi, jarak tekukan, atau ketebalan bernilai nol, menghemat GPU."
       },
       "sourceTrim": {
         "title": "Sumber bawaan lebih sedikit",
@@ -6170,6 +6379,9 @@ export default {
       "nothingToFill": "Tidak perlu diisi: file sudah lengkap",
       "nothingNew": "Ditemukan, tetapi tidak ada yang bisa diisi",
       "notFound": "Tidak ditemukan",
+      "near": "Artis berbeda, tidak diambil",
+      "nearHint": "Lagu dengan judul, durasi, dan album yang sama tetapi artis yang berbeda dari yang tertulis di file tidak diambil ({{count}}). Jika sudah benar, ambil sekaligus: hanya yang tidak ada di tag file yang diisi. Hapus centang yang tidak diinginkan terlebih dahulu.",
+      "applyNear": "Ambil kecocokan dekat ({{count}})",
       "failed": "Gagal",
       "coverFailed": "unduhan sampul gagal",
       "skipped": "Dilewati, kali ini tidak ada yang dilengkapi",
@@ -6177,7 +6389,11 @@ export default {
       "notReady": "Tag file belum terbaca; coba lagi nanti",
       "switchesOff": "Sakelar pengisian online untuk judul, artis, album, dan sampul semuanya mati, jadi tidak ada yang dicocokkan.",
       "noSource": "Saat ini tidak ada sumber yang bisa mencocokkan lagu lokal, jadi tidak ada yang dicocokkan.",
-      "openSettings": "Buka pengaturan pustaka lokal"
+      "openSettings": "Buka pengaturan pustaka lokal",
+      "replaceCover": "Ganti sampul bawaan file dengan sampul online",
+      "replaceCoverHint": "Jika album lokal memiliki nama, secara default nama album harus sama. Pilih “Gunakan info lokal” untuk memulihkan sampul.",
+      "allowDifferentAlbum": "Izinkan nama album berbeda atau kosong kali ini (sampul mungkin dari edisi lain)",
+      "replaceCoverSwitchOff": "Sakelar sampul online mati, jadi tidak ada yang bisa diganti"
     }
   },
   "librarySuiteOnboarding": {
@@ -6804,7 +7020,6 @@ export default {
         "fullBleed": "Sampul penuh",
         "square": "Kartu persegi",
         "minScale": "Ukuran kartu minimum",
-        "minOpacity": "Opasitas kartu minimum",
         "reset": "Pulihkan peredupan bawaan"
       },
       "latticeStyle": {
@@ -6881,14 +7096,14 @@ export default {
         "palette": "Command palette"
       },
       "grid": {
-        "help": "Folia dan Bantuan",
-        "tabs": "Tab sumber konten",
+        "help": "Bantuan dan bilah kiri",
+        "tabs": "Kategori sumber online",
         "search": "Pencarian lagu",
         "map": "Peta semua koleksi",
         "sourceActions": "Tindakan khusus sumber",
         "shelf": "Rel poster 3D",
         "focusedCard": "Poster terfokus",
-        "focusedCopy": "Detail koleksi terfokus"
+        "focusedCopy": "Judul koleksi terfokus"
       },
       "lattice": {
         "back": "Kembali",
@@ -7320,14 +7535,14 @@ export default {
         "grid": "Ini adalah kisi penelusuran: pencarian dan navigasi koleksi berada di atas kartu, sedangkan memilih kartu membuka daftar lagunya.",
         "gridNavigation": "Bergerak antar kartu dengan menggulir, menggeser, atau tombol panah, lalu pilih kartu yang difokuskan untuk membukanya.",
         "gridSearch": "Mulai mengetik saat kisi aktif untuk memfilter isi halaman ini. Escape menutup filter.",
-        "gridHelp": "Roda gigi membuka Bantuan. Saat ada pembaruan, lencananya juga tampil di sini. Bantuan tetap berisi catatan rilis dan Ponder halaman Bantuan.",
-        "gridTabs": "Baris tengah berisi tab tingkat pertama: Folia, sumber online saat ini, musik lokal, Navidrome, dan Stage; daftar putar, radio, jelajah, dan album sumber online ada di kapsul kecil di bawahnya. Tab online memakai nama sumber saat ini; ganti sumber lewat akun. Lattice hanya muncul jika ada antrean.",
-        "gridSearchBox": "Kolom kanan mencari lagu di sumber aktif. Enter membuka ruang kerja pencarian; ini tidak memfilter poster koleksi di bawah.",
+        "gridHelp": "Roda gigi di puncak bilah kiri membuka Bantuan. Saat ada pembaruan, lencananya juga tampil di sini. Bantuan tetap berisi catatan rilis dan Ponder halaman Bantuan.",
+        "gridTabs": "Kapsul di kiri atas berisi kategori sumber online saat ini: daftar putar, radio, jelajah, dan album. Ikon vertikal di sisi kiri adalah tab tingkat pertama: Folia, sumber online saat ini, musik lokal, Navidrome, dan Stage. Tab online memakai nama sumber saat ini; ganti sumber lewat akun di samping kolom pencarian. Lattice hanya muncul jika ada antrean.",
+        "gridSearchBox": "Kolom di kanan atas mencari lagu di sumber aktif; avatar di sampingnya membuka akun. Enter membuka ruang kerja pencarian; ini tidak memfilter poster koleksi di bawah.",
         "gridTabResult": "Mengganti tab mengganti rel 3D dengan koleksi sumber itu dan mengingat posisi fokus terakhir setiap sumber.",
-        "gridSourceActions": "Kontrol ini hanya muncul bila diperlukan sumber, seperti impor dan segarkan lokal, impor berkas daftar putar, atau muat ulang server.",
+        "gridSourceActions": "Kontrol di sisi kanan ini hanya muncul bila diperlukan sumber, seperti impor dan segarkan lokal, impor berkas daftar putar, atau muat ulang server.",
         "gridCardMove": "Seret, gulir, atau gunakan Kiri dan Kanan. Mengeklik poster di luar tengah hanya memusatkannya dan belum membukanya.",
-        "gridCardOpen": "Klik poster tengah lagi atau tekan Enter untuk membuka GridView. Teks bawah selalu menjelaskan poster di tengah.",
-        "gridMap": "Tombol Semua membuka GridMap untuk ringkasan padat. Klik untuk memilih dan aktifkan untuk masuk; {{mod}} + F atau mengetik di GridMap memfilter koleksi.",
+        "gridCardOpen": "Klik poster tengah lagi atau tekan Enter untuk membuka GridView. Judul dan subjudul di kiri atas selalu menjelaskan poster di tengah.",
+        "gridMap": "Tombol Semua di bawah judul kiri atas membuka GridMap untuk ringkasan padat. Klik untuk memilih dan aktifkan untuk masuk; {{mod}} + F atau mengetik di GridMap memfilter koleksi.",
         "gridSearchResult": "Mengirim pencarian header membuka ruang kerja lagu terpisah. Hasil dapat diputar, dibuka lewat artis atau album, atau ditambahkan ke antrean.",
         "gridCardKeys": "Kiri dan Kanan mengganti poster tengah; Enter membukanya. Gulir dan seret horizontal melakukan perpindahan fokus yang sama.",
         "gridPageKeys": "Tab / Shift + Tab berpindah tab, {{mod}} + K membuka jendela perintah, {{mod}} + B masuk Lattice saat ada antrean, dan {{mod}} + G membuka Ponder halaman ini.",
@@ -7514,7 +7729,7 @@ export default {
       },
       "desktop": {
         "windowNormal": "Perbedaan terbesar antara versi desktop dan peramban ada pada tiga hal ini, dan tak satu pun berada di dalam aplikasi: satu mengubah posisi jendela di desktop, satu tinggal di system tray, satu lagi jendela kedua. Mulai dari jendela utama biasa ini.",
-        "wallpaper": "Mode wallpaper menenggelamkannya ke dasar desktop: bingkai dan bilah judul hilang, lirik terhampar langsung di desktop, dengan ikon dan jendela lain menumpuk di atasnya seperti biasa. Harganya tertulis di pengaturan \u2014 keyboard tidak lagi menjangkaunya dalam mode ini.",
+        "wallpaper": "Mode wallpaper menenggelamkannya ke dasar desktop: bingkai dan bilah judul hilang, lirik terhampar langsung di desktop, dengan ikon dan jendela lain menumpuk di atasnya seperti biasa. Harganya tertulis di pengaturan \u2014 tombol kontrol tidak lagi menjangkaunya dalam mode ini; kolom teks membuka jendela ketik kecil untuk keyboard dan IME.",
         "wallpaperExit": "Artinya kamu tidak bisa keluar dari mode wallpaper dengan mengklik jendelanya. Gunakan \u201cMode Wallpaper\u201d di menu tray, atau cari perintah yang sama di jendela perintah.",
         "trayIcon": "Yang di sudut bilah tugas ini adalah ikon tray Folia. Pengaturan \u00b7 Desktop bisa membuat minimize langsung masuk ke tray \u2014 jendela utamanya meninggalkan bilah tugas, tetapi pemutaran tidak berhenti dan tombol media sistem tetap bekerja.",
         "trayMenu": "Mengklik ikon tray membuka kolom ini: semua yang bisa dilakukan tanpa membuka jendela utama \u2014 tampilkan/sembunyikan jendela, buka jendela remote, latar transparan, klik tembus, selalu di atas, sembunyikan ikon bilah tugas, lirik desktop, mode wallpaper, reset jendela, keluar. Dalam mode wallpaper, inilah satu-satunya jalan keluar.",
@@ -7581,8 +7796,7 @@ export default {
         "fullBleed": "“Sampul penuh” mengatur kisi sarang lebah di dalam sebuah koleksi: nyalakan dan sampulnya memenuhi seluruh kartu, dengan judul dan artis pindah ke gradien yang menutupinya, sama seperti kolase antrean.",
         "squareCard": "“Kartu persegi” baru muncul setelah “Sampul penuh” menyala — saat mati, barisnya sama sekali tidak ada di layar. Menyalakannya membuat kartu setinggi lebarnya, sehingga sampul persegi tidak lagi terpotong atas-bawah. Luas kartunya tetap, jadi yang hilang di tinggi didapat di lebar, dan jarak kisinya mengikuti.",
         "minScale": "Penggeser ini bukan mengatur ukuran kartu. Ia mengatur batas bawah peluruhan: kartu yang lebih jauh dari pusat viewport mengecil, dan ini sekecil apa mereka boleh jadi. Lebih tinggi membuat tepinya lebih mudah dibaca, lebih rendah membuat kedalamannya lebih kuat.",
-        "minOpacity": "Begitu pula, yang ini adalah sepudar apa mereka boleh jadi. Bersama-sama keduanya menentukan apakah kisi ini terbaca datar atau berkedalaman.",
-        "falloffReset": "Tekan ini untuk mengembalikan peluruhan ke bawaan. Ia hanya mereset kedua penggeser itu \u2014 dua sakelar bentuk sampul tidak tersentuh.",
+        "falloffReset": "Tekan ini untuk mengembalikan peluruhan ke bawaan. Ia hanya mereset penggeser ukuran \u2014 dua sakelar bentuk sampul tidak tersentuh.",
         "latticeVignette": "Vignette tepi memberi gelap tipis di sekeliling halaman kolase antrean, menarik mata ke poster di tengah. Ini hanya efek tampilan dan tidak menyentuh antrean.",
         "latticeTint": "Warna fokus poster membuat poster yang diputar, difokuskan, dan disorot lebih menonjol. Matikan, dan baris intensitas serta warna kustomnya ikut tersembunyi.",
         "latticeIntensity": "“Intensitas lapisan” baru ada setelah lapisannya menyala. Ia persentase: di 0 tidak ada lapisan; makin tinggi, poster biasa makin gelap dan yang sedang diputar makin menonjol.",

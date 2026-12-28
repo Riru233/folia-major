@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMotionValueEvent } from 'framer-motion';
-import { ChevronRight, Disc, Pause, Play, Settings2, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronRight, Disc, Maximize2, Minimize2, Pause, Play, Settings2, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import ProgressBar from '../ProgressBar';
 import LyricsTimelineModal from '../modal/LyricsTimelineModal';
 import PlayerControlSlotButton from '../floating-player/PlayerControlSlotButton';
 import PlayerControlSlotPicker from '../floating-player/PlayerControlSlotPicker';
 import { usePlayerControlSlotCustomization } from '../floating-player/usePlayerControlSlotCustomization';
-import type { PlayerControlSlotActionId } from '../floating-player/playerControlSlotActions';
+import { isPlayerControlSlotAvailableInMini, type PlayerControlSlotActionId } from '../floating-player/playerControlSlotActions';
 import type { SlotContextFromApp, TrackNavigation } from '../FloatingPlayerControls';
 import { PlayerState } from '../../types';
 import type { Artist } from '../../types';
@@ -18,7 +18,8 @@ import { useAppChromeStore } from '../../stores/useAppChromeStore';
 import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
 import { getProviderSongMetadata, getSongArtistLabel } from '../../services/onlineMusic/songMetadata';
 import { openSettings } from '../../stores/useSettingsModalStore';
-import { useIsBottomLayoutCompact } from '../../stores/useBottomDockStore';
+import { useIsBottomLayoutCompact, useIsMiniLayout, useIsMiniModePreview } from '../../stores/useBottomDockStore';
+import { setMiniModePreview } from '../app/mini-mode/useMiniModePreview';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import type { MotionValue } from 'framer-motion';
 import { useGlass } from '@/shinoinject/useGlass';
@@ -183,6 +184,8 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
     // 紧凑档里还要再分宽度：中宽度紧凑档（691–943px）照样显示音量条，只有特紧凑（≤690px）
     // 右侧按钮真的挤不下了才折叠。桌面档和非折叠的紧凑档，下面的 JSX 与原来逐字一致，行为完全不动。
     const isCompact = useIsBottomLayoutCompact();
+    const isMini = useIsMiniLayout();
+    const miniPreview = useIsMiniModePreview();
     const isExtraCompact = useMediaQuery('(max-width: 690px)');
     const collapseVolume = isCompact && isExtraCompact;
     const [volumeAnchor, setVolumeAnchor] = useState<DOMRect | null>(null);
@@ -278,6 +281,9 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
     const isPlaying = playerState === PlayerState.PLAYING;
     // 封面和右侧那颗箭头同一个去处：不在播放页时点封面也能回歌词画报。
     const canReturnToPlayer = showReturnToPlayer && Boolean(onReturnToPlayer);
+    // 迷你档只保留循环、上一首、下一首、随机队列和喜爱；其余自定义按钮在迷你档隐藏。
+    const showSlotPrimary = !isMini || isPlayerControlSlotAvailableInMini(slotPrimary);
+    const showSlotSecondary = !isMini || isPlayerControlSlotAvailableInMini(slotSecondary);
     // 槽位动作的上下文：App 给的那份，加上停靠栏自己掌握的循环模式、歌词时间轴和相邻曲目。
     const resolvedSlotContext = useMemo(() => ({
         ...slotContext,
@@ -326,7 +332,7 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
     return (
         <>
             <div
-                className={`fixed inset-x-0 bottom-0 z-[60] select-none transition-[translate,opacity] duration-300 ease-out ${
+                className={`fixed inset-x-0 bottom-0 ${isMini ? 'z-[10010]' : 'z-[60]'} select-none transition-[translate,opacity] duration-300 ease-out ${
                     isPlayerView && isPlayerChromeHidden ? 'pointer-events-none translate-y-full opacity-0' : 'translate-y-0 opacity-100'
                 }`}
                 data-ponder="player-bar"
@@ -433,7 +439,7 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
 
                         {/* 中：播放 / 暂停——单独占一列，永远踩在中线上 */}
                         <button
-                            data-glass data-glass-jelly
+                            data-glass data-glass-jelly data-glass-bg-global="false"
                             data-glass-blur="1"
                             data-glass-bend="5"
                             type="button"
@@ -516,30 +522,51 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
 
                             {/* 右：悬浮样式右侧那两个可自定义槽位（没有「固定」按钮） */}
                             <div className="ml-auto flex items-center gap-1 pl-2" data-ponder-slots>
-                                <PlayerControlSlotButton
-                                    actionId={slotPrimary}
-                                    context={resolvedSlotContext}
-                                    primaryColor={colors.textPrimary}
-                                    isDaylight={isDaylight}
-                                    controlsDisabled={controlsDisabled}
-                                    onCustomize={slotCustomization.openPrimaryPicker}
-                                />
-                                <PlayerControlSlotButton
-                                    actionId={slotSecondary}
-                                    context={resolvedSlotContext}
-                                    primaryColor={colors.textPrimary}
-                                    isDaylight={isDaylight}
-                                    controlsDisabled={controlsDisabled}
-                                    onCustomize={slotCustomization.openSecondaryPicker}
-                                />
-                            {/* 分隔符：两个可自定义槽位与右侧那组「固定 / 返回播放页」之间的竖线。
-                                窄屏是网格布局、按钮各自落位，插一条线会打乱落点，所以从 sm 起才画。 */}
-                            <div
-                                aria-hidden="true"
-                                className={`mx-1 h-5 w-px shrink-0 ${isCompact ? '' : 'hidden sm:block'} ${isDaylight ? 'bg-black/10' : 'bg-white/20'}`}
-                            />
+                                {showSlotPrimary && (
+                                    <PlayerControlSlotButton
+                                        actionId={slotPrimary}
+                                        context={resolvedSlotContext}
+                                        primaryColor={colors.textPrimary}
+                                        isDaylight={isDaylight}
+                                        controlsDisabled={controlsDisabled}
+                                        onCustomize={slotCustomization.openPrimaryPicker}
+                                    />
+                                )}
+                                {showSlotSecondary && (
+                                    <PlayerControlSlotButton
+                                        actionId={slotSecondary}
+                                        context={resolvedSlotContext}
+                                        primaryColor={colors.textPrimary}
+                                        isDaylight={isDaylight}
+                                        controlsDisabled={controlsDisabled}
+                                        onCustomize={slotCustomization.openSecondaryPicker}
+                                    />
+                                )}
+                                {isMini && typeof window !== 'undefined' && window.electron?.setMiniModePreview && (
+                                    <button
+                                        type="button"
+                                        data-testid="mini-mode-preview-toggle"
+                                        onClick={() => setMiniModePreview(!miniPreview)}
+                                        disabled={controlsDisabled}
+                                        aria-pressed={miniPreview}
+                                        aria-label={t(miniPreview ? 'miniMode.exitPlayerPreview' : 'miniMode.playerPreview')}
+                                        title={t(miniPreview ? 'miniMode.exitPlayerPreview' : 'miniMode.playerPreview')}
+                                        className={iconButtonClass}
+                                    >
+                                        {miniPreview ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+                                    </button>
+                                )}
+                                {/* 分隔符：两个可自定义槽位与右侧那组「固定 / 返回播放页」之间的竖线。
+                                    窄屏是网格布局、按钮各自落位，插一条线会打乱落点，所以从 sm 起才画。 */}
+                                {!isMini && (showSlotPrimary || showSlotSecondary) && (
+                                    <div
+                                        aria-hidden="true"
+                                        className={`mx-1 h-5 w-px shrink-0 ${isCompact ? '' : 'hidden sm:block'} ${isDaylight ? 'bg-black/10' : 'bg-white/20'}`}
+                                    />
+                                )}
                                 {/* 回歌词画报：和浮动胶囊右侧那颗箭头同一个去处，播放页上不画。 */}
-                                {showReturnToPlayer && onReturnToPlayer && (
+                                {/* 迷你档只留底部栏本身，回歌词画报和侧边面板开关都不在这一档出现。 */}
+                                {!isMini && showReturnToPlayer && onReturnToPlayer && (
                                     <button
                                         type="button"
                                         onClick={onReturnToPlayer}
@@ -553,7 +580,7 @@ const DockedPlayerBar: React.FC<DockedPlayerBarProps> = ({
                                 )}
                                 {/* 侧边面板：停靠样式下播放页的那颗浮动齿轮收起来了，开关落在栏的最右端。
                                     和齿轮同一套语义——合上时是齿轮，展开时是叉。 */}
-                                {isPlayerView && !hidePanelButton && (!isPanelOpen || showOpenPanelCloseButton) && (
+                                {!isMini && isPlayerView && !hidePanelButton && (!isPanelOpen || showOpenPanelCloseButton) && (
                                     <button
                                         type="button"
                                         onClick={() => setIsPanelOpen(!isPanelOpen)}

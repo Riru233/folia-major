@@ -125,6 +125,7 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             toggleLibraryWallStackEdges: vi.fn(),
             toggleLibraryWallCollectionTilt: vi.fn(),
             toggleLibraryWallHomeFinite: vi.fn(),
+            toggleLibraryWallHomeWideSeam: vi.fn(),
             libraryWallSeamClear: vi.fn(() => false),
             toggleLibraryWallSeamClear: vi.fn(),
             libraryWallSeamStyle: vi.fn(() => 'paper' as const),
@@ -164,10 +165,10 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             togglePlaybackFade: vi.fn(),
             toggleAutoSkipUnplayable: vi.fn(),
             toggleShuffleRoundNoRepeat: vi.fn(),
+            toggleTrackClickFilteredQueue: vi.fn(),
             toggleAlwaysShowMainWindowTitlebar: vi.fn(),
             togglePlayerHeaderBlur: vi.fn(),
             toggleProgressBarChorusMarker: vi.fn(),
-            toggleTitlebarSide: vi.fn(),
             toggleHideFullscreenButton: vi.fn(),
             toggleNativeMacFullscreenButton: vi.fn(),
             toggleNativeMacTrafficLights: vi.fn(),
@@ -205,6 +206,10 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             toggleWallpaperMacAutohideDock: vi.fn(),
             gpuPreference: () => 'auto',
             setGpuPreference: vi.fn(),
+            toggleNativeSmtc: vi.fn(),
+            nativeSmtcEnabled: () => true,
+            nativeSmtcCoverSize: () => 1024,
+            setNativeSmtcCoverSize: vi.fn(),
             sleepTimerEnabled: false,
             setSleepTimerEnabled: vi.fn(),
             sleepTimerHours: 0,
@@ -254,6 +259,7 @@ const createContext = (overrides: CommandPaletteContextOverrides = {}): CommandP
             setLatentBackgroundTuning: vi.fn(),
             setNomandBackgroundTuning: vi.fn(),
             cycleNebbiaBehind: vi.fn(() => 'aquarium' as const),
+            toggleNebbiaDirectWrite: vi.fn(),
             toggleVideoLayer: vi.fn(),
             setSmartBeatMode: vi.fn(),
             toggleSmartBeat: vi.fn(),
@@ -1041,12 +1047,35 @@ describe('command palette registry', () => {
     });
 
     it('toggles the stepped glow radius', () => {
-        const context = createContext();
-        const [match] = getCommandPaletteMatches('发光半径分档');
+        vi.stubGlobal('window', { electron: { platform: 'linux' } });
+        try {
+            const context = createContext();
+            const [match] = getCommandPaletteMatches('发光半径分档');
 
-        expect(match.command.id).toBe('visualizer-toggle-glow-blur-quantize');
-        match.command.execute('', context);
-        expect(context.visualizer.toggleGlowBlurQuantize).toHaveBeenCalled();
+            expect(match.command.id).toBe('visualizer-toggle-glow-blur-quantize');
+            match.command.execute('', context);
+            expect(context.visualizer.toggleGlowBlurQuantize).toHaveBeenCalled();
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    it('offers the stepped glow radius switch only on Linux and Android', () => {
+        const available = () => getAvailableCommandPaletteCommands().some(command => command.id === 'visualizer-toggle-glow-blur-quantize');
+
+        vi.stubGlobal('window', { electron: { platform: 'win32' } });
+        try {
+            expect(available()).toBe(false);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+
+        vi.stubGlobal('window', { electron: { platform: 'android' } });
+        try {
+            expect(available()).toBe(true);
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 });
 

@@ -13,29 +13,27 @@
 // and GPU process, and the renderer's soft limit of 1024 runs out after ~35 minutes of playback. The
 // full story is in docs/linux-glyph-cache-fd-leak.md.
 //
-// On by default on Linux only: the drop-shadow glow looks nearly, but not exactly, the same, and
-// elsewhere the leak costs a few MB a day - too little to be worth any visual difference.
+// On by default on Linux (every distribution) and Android only: the drop-shadow glow looks nearly,
+// but not exactly, the same, and elsewhere the leak costs a few MB a day - too little to be worth any
+// visual difference.
+
+import { isLinuxOrAndroidPlatform } from './platform';
 
 export const GLOW_BLUR_QUANTIZE_STORAGE_KEY = 'visualizer_glow_blur_quantize';
 
-/** Linux, desktop or browser - the one platform where the leak ends in a frozen compositor. */
-const isLinuxRuntime = () => {
-    if (typeof window === 'undefined') return false;
-    const electronPlatform = (window as Window & { electron?: { platform?: string } }).electron?.platform;
-    if (electronPlatform) return electronPlatform === 'linux';
-    const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-    return /Linux/.test(userAgent) && !/Android/.test(userAgent);
-};
+/** Linux (every distribution) and Android: the platforms whose fd limits make the leak freeze. */
+export const isGlowBlurQuantizeSupported = (): boolean => isLinuxOrAndroidPlatform();
 
 /** The stored choice, or the platform default when the user never touched the switch. */
 export const readStoredGlowBlurQuantize = (): boolean => {
+    if (!isGlowBlurQuantizeSupported()) return false;
     try {
         const stored = localStorage.getItem(GLOW_BLUR_QUANTIZE_STORAGE_KEY);
         if (stored === 'true' || stored === 'false') return stored === 'true';
     } catch {
         // Storage blocked: fall through to the default.
     }
-    return isLinuxRuntime();
+    return true;
 };
 
 // Module-level on purpose, like the frame-rate limiter: the canvas renderers read it every frame and
@@ -45,7 +43,7 @@ let glowBlurQuantized = readStoredGlowBlurQuantize();
 export const isGlowBlurQuantized = () => glowBlurQuantized;
 
 export const setGlowBlurQuantized = (enabled: boolean) => {
-    glowBlurQuantized = enabled;
+    glowBlurQuantized = enabled && isGlowBlurQuantizeSupported();
 };
 
 /**

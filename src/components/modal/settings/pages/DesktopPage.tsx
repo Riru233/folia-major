@@ -4,13 +4,15 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesktopSettingsStore } from '../../../../stores/useDesktopSettingsStore';
 import { usePlayerChromeSettingsStore } from '../../../../stores/usePlayerChromeSettingsStore';
 import { UI_ZOOM_STEPS, readUiZoomStep } from '../../../../utils/uiZoom';
-import { Group, Reveal, Row, Select, Toggle, Segmented, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
+import { Group, Reveal, Row, Select, Toggle, option, type SettingsGroupDef, type SettingsOptionDef } from '../kit';
+import { SYSTEM_MEDIA_CONTROLS_OPTIONS, SystemMediaControlsGroup } from './desktop/SystemMediaControlsGroup';
 import { WallpaperDisplayRow } from './desktop/WallpaperDisplayRow';
 import { hasWallpaperDisplayChoice } from './desktop/wallpaperDisplays';
 
 // src/components/modal/settings/pages/DesktopPage.tsx
 // The 桌面 page (desktop app only): the main window's page zoom (界面缩放, #1264), what it does with
-// the tray, the taskbar and its fullscreen button, and the wallpaper mode. The Remote Control window has a page of its own (RemotePage).
+// the tray, the taskbar and its fullscreen button, and the wallpaper mode; on Windows, the system media controls (SMTC)
+// group (desktop/SystemMediaControlsGroup.tsx). The Remote Control window has a page of its own (RemotePage).
 
 const WINDOW: SettingsGroupDef = { id: 'desktopTrayBehavior', titleKey: 'options.desktopTrayBehavior', electronOnly: true };
 
@@ -20,7 +22,6 @@ const O = {
     minimizeToTray: option(WINDOW, 'minimizeToTray', 'options.minimizeToTray'),
     closeToTray: option(WINDOW, 'closeToTray', 'options.closeToTray'),
     hideTaskbarIcon: option(WINDOW, 'hideTaskbarIcon', 'options.hideTaskbarIcon'),
-    titlebarSide: option(WINDOW, 'titlebarSide', 'options.titlebarSide'),
     hideFullscreenButton: option(WINDOW, 'hideFullscreenButton', 'options.hideFullscreenButton'),
     nativeMacFullscreen: option(WINDOW, 'useNativeMacFullscreenButton', 'options.useNativeMacFullscreenButton'),
     nativeMacTrafficLights: option(WINDOW, 'useNativeMacTrafficLights', 'options.useNativeMacTrafficLights'),
@@ -37,7 +38,10 @@ const UI_ZOOM_CHOICES = UI_ZOOM_STEPS.map(step => ({ value: String(step), label:
 const MAC_ONLY: SettingsOptionDef[] = [O.nativeMacFullscreen, O.nativeMacTrafficLights, O.wallpaperDock];
 
 // The search lists the two macOS rows only on macOS.
-export const OPTIONS: SettingsOptionDef[] = Object.values(O).filter(row => IS_MAC || !MAC_ONLY.includes(row));
+export const OPTIONS: SettingsOptionDef[] = [
+    ...Object.values(O).filter(row => IS_MAC || !MAC_ONLY.includes(row)),
+    ...Object.values(SYSTEM_MEDIA_CONTROLS_OPTIONS),
+];
 
 const DesktopPage: React.FC = () => {
     const { t } = useTranslation();
@@ -58,8 +62,6 @@ const DesktopPage: React.FC = () => {
         setWallpaperDock: state.handleToggleWallpaperMacAutohideDock,
     })));
     const chrome = usePlayerChromeSettingsStore(useShallow(state => ({
-        titlebarSide: state.titlebarSide,
-        setTitlebarSide: state.handleSetTitlebarSide,
         hideFullscreenButton: state.hideFullscreenButton,
         nativeMacFullscreen: state.useNativeMacFullscreenButton,
         trafficLights: state.useNativeMacTrafficLights,
@@ -98,10 +100,6 @@ const DesktopPage: React.FC = () => {
                 <Reveal when={desktop.hideTaskbarIcon}>
                     <Row sub notice={t('options.hideTaskbarIconNotice')} />
                 </Reveal>
-                <Row option={O.titlebarSide} hint={t('options.titlebarSideDesc')}>
-                    <Segmented value={chrome.titlebarSide} onChange={chrome.setTitlebarSide}
-                        options={[{ value: 'left', label: t('options.titlebarSideLeft') }, { value: 'right', label: t('options.titlebarSideRight') }]} />
-                </Row>
                 <Row option={O.hideFullscreenButton} hint={t('options.hideFullscreenButtonDesc')}>
                     <Toggle checked={chrome.hideFullscreenButton} onChange={chrome.setHideFullscreenButton} />
                 </Row>
@@ -138,6 +136,7 @@ const DesktopPage: React.FC = () => {
                     </Row>
                 )}
             </Group>
+            <SystemMediaControlsGroup />
         </>
     );
 };

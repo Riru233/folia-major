@@ -184,7 +184,7 @@ const VisualizerHanabi: React.FC<VisualizerSharedProps & { hanabiTuning: HanabiT
             audioBands={audioBands}
             sharedProps={props}
         >
-            <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div ref={hostRef} className="absolute inset-0 z-10" aria-hidden="true" />
                 {runtimeFailed && (
                     <div

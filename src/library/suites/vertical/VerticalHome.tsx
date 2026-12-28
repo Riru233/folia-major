@@ -284,9 +284,6 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
 
     // 顶部这几块与网格首页的按钮、搜索框是同一层玻璃：同一组底色 / 上下亮边 / 外描边 / 投影。
     // 数值逐字照抄 grid/home/Grid3D.tsx，改那边时这里要一起改，否则两套界面的质感会对不上。
-    const glassChromeStyle: React.CSSProperties = {
-        backgroundColor: isDaylight ? 'rgba(215,215,215,0.42)' : 'rgba(40, 40, 40, 0.42)',
-    };
 
     // ---------- 中间那一项展开的内容 ----------
     const onlineBlocked = activeAccountView === 'accountless' || activeAccountView === 'resolving' || activeAccountView === 'guest';
@@ -391,7 +388,6 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                         data-glass-jelly
                         data-glass-light
                         className="vertical-icon-button"
-                        style={glassChromeStyle}
                         onClick={() => onOpenSettings?.('help')}
                         title={t('ui.options')}
                         aria-label={t('ui.options')}
@@ -405,7 +401,6 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             data-glass-jelly
                             data-glass-light
                             className="vertical-icon-button"
-                            style={glassChromeStyle}
                             onClick={() => onOpenLattice('queue')}
                             title={t('home.lattice')}
                             aria-label={t('home.lattice')}
@@ -421,7 +416,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     data-glass-jelly
                     data-glass-light
                     className="vertical-search"
-                    style={{ ...glassChromeStyle, color: 'var(--text-primary)' }}
+                    style={{  color: 'var(--text-primary)' }}
                 >
                     {isSearching
                         ? <Loader2 className="absolute left-3 top-1/2 -mt-2 h-4 w-4 animate-spin opacity-40" />

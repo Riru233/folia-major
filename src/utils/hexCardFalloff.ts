@@ -1,12 +1,10 @@
 // src/utils/hexCardFalloff.ts
-// 六边形卡片距离衰减的两个下限（缩放、不透明度）的出厂值与可调范围。网格的 hexCardTransform 拿它们
-// 当默认值，网格外观设置的 store 与设置页拿它们做夹取和「恢复默认」——后两者不能 import 网格 suite，
+// 六边形卡片距离衰减的缩放下限的出厂值与可调范围。网格的 hexCardTransform 拿它当默认值，
+// 网格外观设置的 store 与设置页拿它做夹取和「恢复默认」——后两者不能 import 网格 suite，
 // 所以这几个常量单独放在这里。
 
 export const HEX_CARD_MIN_SCALE_DEFAULT = 0.45;
-export const HEX_CARD_MIN_OPACITY_DEFAULT = 0.4;
 export const HEX_CARD_MIN_SCALE_BOUNDS = { min: 0.2, max: 1.1 } as const;
-export const HEX_CARD_MIN_OPACITY_BOUNDS = { min: 0, max: 1 } as const;
 
 /** Where a card sits on the grid; the frame math reads only its base position. */
 export interface HexCardCoord {
@@ -28,8 +26,6 @@ export interface HexCardFrameOptions {
     visibilityBuffer?: number;
     /** Scale the furthest still-visible card shrinks to. Defaults to the historical falloff. */
     minScale?: number;
-    /** Opacity the furthest still-visible card fades to. Defaults to the historical falloff. */
-    minOpacity?: number;
 }
 
 export interface HexCardFrame {
@@ -72,8 +68,8 @@ const formatNumber = (value: number, precision = 4): string => {
 const formatOpacity = (value: number): string => formatNumber(Math.max(0, Math.min(1, value)), 3);
 
 // Scale of the card sitting under the viewport centre; the falloff interpolates from here down to
-// `minScale`. Both thresholds are user-tunable, so the defaults (in `utils/hexCardFalloff`) are the shipped falloff and
-// `useGridViewSettingsStore` clamps whatever the user picks back into a sane band.
+// `minScale`. The threshold is user-tunable, so the default (in `utils/hexCardFalloff`) is the
+// shipped falloff and `useGridViewSettingsStore` clamps whatever the user picks back into a sane band.
 export const HEX_CARD_CENTER_SCALE = 1.1;
 
 const buildTransform = (coord: HexCardCoord, scale: number): string => (
@@ -96,7 +92,6 @@ export const computeHexCardFrame = (
         cardHeight = 0,
         visibilityBuffer = 0,
         minScale = HEX_CARD_MIN_SCALE_DEFAULT,
-        minOpacity = HEX_CARD_MIN_OPACITY_DEFAULT,
     }: HexCardFrameOptions
 ): HexCardFrame => {
     const centerX = coord.baseX + dx;
@@ -111,7 +106,7 @@ export const computeHexCardFrame = (
     const visible = visibleInRadius && visibleInViewport;
     const progress = Math.min(distance / Math.max(maxDistance, 1), 1);
     const scale = HEX_CARD_CENTER_SCALE - (HEX_CARD_CENTER_SCALE - minScale) * progress;
-    const opacity = visible ? 1.0 - (1.0 - minOpacity) * progress : 0;
+    const opacity = visible ? 1 : 0;
     const zIndex = Math.round(50 - 49 * progress);
 
     let queueOpacity = '0';

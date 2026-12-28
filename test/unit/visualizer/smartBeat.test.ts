@@ -276,6 +276,9 @@ describe('when the beat clock runs', () => {
         expect(liveBeatEffectStrength(settings({ visualizerMode: 'nebbia', ...aquarium }), 'beats')).toBe(1);
         // 水族箱的玻璃绑定为凝露：没有雨打窗、车也不颠，不为疏雨轻车分离音轨（旧配置里存着雨窗也一样）
         expect(visualizerWantsStems(settings({ visualizerMode: 'nebbia', ...aquarium }))).toBe(false);
+        const direct = { ...aquarium.nebbiaTuning, directWrite: true };
+        expect(visualizerWantsBeats(settings({ visualizerMode: 'nebbia', pageTransparent: true, nebbiaTuning: direct }))).toBe(false);
+        expect(visualizerWantsStems(settings({ visualizerMode: 'nebbia', nebbiaTuning: { ...direct, behind: 'backdrop' } }))).toBe(false);
         const storedRainGlass = { nebbiaTuning: { ...aquarium.nebbiaTuning, glass: 'rain' as const } };
         expect(visualizerWantsStems(settings({ visualizerMode: 'nebbia', ...storedRainGlass }))).toBe(false);
         // 透明时透出后面，但水珠里折射的还是水族箱，照样算；共用背景按细雨都市的动感，疏雨轻车照算

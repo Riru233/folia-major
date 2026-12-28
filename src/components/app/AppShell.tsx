@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Lock, LockOpen } from 'lucide-react';
 import type { Theme } from '../../types';
 import { SettingsKitThemeContext } from '../modal/settings/kit/kitTheme';
@@ -12,6 +12,8 @@ import ClickThroughPinButton from './ClickThroughPinButton';
 import type { TransportButtonAction } from './playback/bridges/useTransportCommandRefs';
 import { usePlayerOverlayRoot, usePlayerOverlayReservation } from '../../hooks/usePlayerOverlayLayout';
 import { usePlayerChromeSettingsStore } from '../../stores/usePlayerChromeSettingsStore';
+import { useIsMiniLayout } from '../../stores/useBottomDockStore';
+import { useStatusMessageStore } from '../../stores/useStatusMessageStore';
 import { useNativeTrafficLights } from '../../hooks/useNativeTrafficLights';
 import { useDesktopSettingsStore } from '../../stores/useDesktopSettingsStore';
 import { resolveUiZoomFactor } from '../../utils/uiZoom';
@@ -19,7 +21,6 @@ import {
     CLICK_THROUGH_MEDIA_CONTROLS_GAP,
     CLICK_THROUGH_PIN_BUTTON_WIDTH,
     CLICK_THROUGH_UNLOCK_BUTTON_WIDTH,
-    nativeTrafficLightsReservedWidth,
     resolveUnlockButtonInset,
 } from '../../utils/clickThroughUnlockHotspot';
 import { resolveTitlebarTitleInset } from '../../utils/titlebarTitleInset';
@@ -78,7 +79,10 @@ const AppShell: React.FC<AppShellProps> = ({
     audioElement,
     children,
 }) => {
-  const { t } = useTranslation();
+    const { t } = useTranslation();
+    const isMiniLayout = useIsMiniLayout();
+    const miniToastText = useStatusMessageStore(state => state.message?.text ?? null);
+    const showsMiniToast = isMiniLayout && Boolean(miniToastText);
   const layoutRootRef = useRef<HTMLDivElement>(null);
   usePlayerOverlayRoot(layoutRootRef, isPlayerView, {
     top: usesCustomWindowChrome ? TITLEBAR_REVEAL_HEIGHT : 0,
@@ -102,8 +106,6 @@ const AppShell: React.FC<AppShellProps> = ({
     (state) => state.playerHeaderBlur,
   );
     // 窗口按钮靠左时，锁和切歌按钮照镜像排在它们右边，离窗口左缘的距离与靠右时离右缘的一样。
-    const titlebarSide = usePlayerChromeSettingsStore(state => state.titlebarSide);
-    const leftControls = titlebarSide === 'left';
     // 窗口带 mac 系统红绿灯时自绘按钮只剩遥控/全屏，锁和切歌按钮跟着靠过去；靠左时整组让开红绿灯。
     const nativeTrafficLights = useNativeTrafficLights();
     // 锁和切歌按钮的偏移：窗口按钮序列 + 固定的 4px 间隙 + 再往里让的 30px。
@@ -113,10 +115,12 @@ const AppShell: React.FC<AppShellProps> = ({
     const clickThroughLockOffset = resolveUnlockButtonInset({
         hasFullscreenButton: hasFullscreenTitlebarButton,
         nativeTrafficLights,
-        side: titlebarSide,
+        side: 'right',
         zoom: uiZoom,
     });
-    const titlebarEdge = leftControls ? 'left' : 'right';
+    const titlebarEdge = 'right';
+    // macOS 的自绘窗口按钮暂不显示：后续按固定 / 妙控窗·完整模式 / 全屏重绘。
+    const hidesCustomWindowControls = window.electron?.platform === 'darwin';
     // 置顶键紧挨着锁的左边；原生 Wayland 下置顶无效，不画它，切歌按钮顶上来。
     const showsClickThroughPin = useDesktopSettingsStore(state => state.windowAlwaysOnTopSupported)
         && typeof window.electron?.setMainWindowAlwaysOnTop === 'function';
@@ -124,13 +128,13 @@ const AppShell: React.FC<AppShellProps> = ({
     const clickThroughMediaOffset = showsClickThroughPin
         ? clickThroughPinOffset + CLICK_THROUGH_PIN_BUTTON_WIDTH + CLICK_THROUGH_MEDIA_CONTROLS_GAP
         : clickThroughPinOffset;
-    const windowControlsOffset = nativeTrafficLights && leftControls ? nativeTrafficLightsReservedWidth(uiZoom) : 0;
+    const windowControlsOffset = 0;
     // 标题「Folia Deluxe」从左上角那组东西的右边起排：mac 的系统红绿灯，或自绘窗口按钮靠左时的那一整组。
     // 两边都用同一套几何常量算，和锁、鼠标热区对得上；左侧什么都没有时返回 0，走常规的 pl-3。
     const titleInset = resolveTitlebarTitleInset({
         hasFullscreenButton: hasFullscreenTitlebarButton,
         nativeTrafficLights,
-        side: titlebarSide,
+        side: 'right',
         zoom: uiZoom,
     });
 
@@ -210,8 +214,9 @@ const AppShell: React.FC<AppShellProps> = ({
     // 播放页顶栏模糊背景：浅色主题压在深色画面上时，标题栏按钮看不清，开了就给播放页也垫上主页那层磨砂底。
     // 跟着按钮一起出现（悬停顶部或「始终显示标题栏控制按钮」），点击穿透时按钮都藏了，底也不画。
     const showsPlayerHeaderBlur = isPlayerView && playerHeaderBlur && !isMainWindowClickThroughEnabled;
-    const shouldRenderTitlebarBackdrop = !isPlayerView || showsPlayerHeaderBlur || (useCustomWindowRadius && !isMainWindowClickThroughEnabled);
-    const isTitlebarBackdropVisible = isTitlebarRevealed || (showsPlayerHeaderBlur && alwaysShowMainWindowTitlebar);
+    // WindowControls 固定时，标题与 TitlebarBackdrop 一起固定显示，不随标题栏是否叫出而淡出。
+    const shouldRenderTitlebarBackdrop = !isPlayerView || showsPlayerHeaderBlur || alwaysShowMainWindowTitlebar || (useCustomWindowRadius && !isMainWindowClickThroughEnabled);
+    const isTitlebarBackdropVisible = areTitlebarControlsVisible;
     // 开了顶栏模糊时用更实的一层：0.18 的白在深色画面上只会混成深灰，浅色主题的深色按钮照样看不清，
     // 得把底色抬到接近浅色主题的底；深色主题同理压暗。透明窗口原有的 0.18 样式不变。
     const titlebarBackdropClassName = showsPlayerHeaderBlur
@@ -245,13 +250,13 @@ const AppShell: React.FC<AppShellProps> = ({
             style={{
                 ...appStyle,
                 // 左上角有窗口按钮时（自绘的靠左，或带系统红绿灯），墙面左上角那一排（返回、刷新、分区）下移 28px 让开，见 WallBackButton.css。
-                ...(usesCustomWindowChrome && (leftControls || nativeTrafficLights) ? { '--window-buttons-drop': '28px' } : null),
+                ...(usesCustomWindowChrome && nativeTrafficLights ? { '--window-buttons-drop': '28px' } : null),
                 borderRadius: shouldApplyWindowRadius ? resolveWindowCornerRadius(window.electron?.platform ?? '') : undefined,
                 boxShadow: showTransparentWindowBorder ? 'inset 0 0 0 1px rgba(255,255,255,0.24)' : undefined,
             }}
         >
             {usesCustomWindowChrome && (
-                <div className="absolute top-0 left-0 right-0 z-[9999] h-8 pointer-events-none">
+                <div className={`absolute top-0 left-0 right-0 ${isMiniLayout ? 'z-[10020]' : 'z-[9999]'} h-8 pointer-events-none`}>
                     {shouldRenderTitlebarBackdrop && (
                         <motion.div
                             initial={false}
@@ -266,16 +271,37 @@ const AppShell: React.FC<AppShellProps> = ({
                         <motion.div
                             initial={false}
                             animate={{
-                                opacity: isTitlebarBackdropVisible ? 1 : 0,
+                                opacity: isTitlebarBackdropVisible || isMiniLayout ? 1 : 0,
                             }}
                             transition={{ duration: 0.18, ease: 'easeOut' }}
-                        className={`pt-1 tracking-tight flex items-center gap-3 ${titleInset > 0 ? '' : 'pl-3'} ${isDaylight?'[text-shadow:_0_0px_2px_#fff] [text-shadow:_0_0px_4px_#fff] [text-shadow:_0_0px_6px_#fff]' : '[text-shadow:_0_0px_2px_#000] [text-shadow:_0_0px_4px_#000] [text-shadow:_0_0px_6px_#000]'}`}
+                        className={`pt-1 tracking-tight flex items-center gap-3 min-w-0 max-w-[calc(100%-64px)] truncate ${titleInset > 0 ? '' : 'pl-3'} ${isDaylight?'[text-shadow:_0_0px_2px_#fff] [text-shadow:_0_0px_4px_#fff] [text-shadow:_0_0px_6px_#fff]' : '[text-shadow:_0_0px_2px_#000] [text-shadow:_0_0px_4px_#000] [text-shadow:_0_0px_6px_#000]'}`}
                         // mac 窗口用系统红绿灯时左上角被红黄绿三个圆点占住，标题整体让开这段宽度；
                         // 窗口按钮选「靠左」时自绘的那一组也在这一侧，标题同样从它们右边起排，
                         // 不用各写一套距离（见 utils/titlebarTitleInset）。
                         style={titleInset > 0 ? { paddingLeft: titleInset } : undefined}
                         >
-                          Folia Deluxe
+                          <AnimatePresence mode="wait" initial={false}>
+                            {showsMiniToast ? (
+                              <motion.span
+                                key={`mini-toast-${miniToastText}`}
+                                initial={{ opacity: 0, y: -8 }}
+                                animate={{ opacity: 1, y: 0, transition: { duration: 0.28, ease: [0.2, 0.8, 0.2, 1] } }}
+                                exit={{ opacity: 0, y: 8, transition: { duration: 0.2, ease: [0.4, 0, 1, 1] } }}
+                                className="truncate"
+                              >
+                                {miniToastText}
+                              </motion.span>
+                            ) : (
+                              <motion.span
+                                key="mini-title"
+                                initial={{ opacity: 0, y: -4 }}
+                                animate={{ opacity: 1, y: 0, transition: { duration: 0.18, ease: [0.2, 0.8, 0.2, 1] } }}
+                                className="truncate"
+                              >
+                                Folia Deluxe
+                              </motion.span>
+                            )}
+                          </AnimatePresence>
                         </motion.div>
                         <TitlebarDragZone active={usesCustomWindowChrome} />
                         {/* 锁离窗口边缘的距离由 resolveUnlockButtonInset 算：右侧时是 right，
@@ -338,15 +364,17 @@ const AppShell: React.FC<AppShellProps> = ({
                                 onAction={onClickThroughTransportAction}
                             />
                         </div>
-                        <div className="pointer-events-auto absolute top-0 z-10 h-full" style={{ [titlebarEdge]: windowControlsOffset }}>
-                            <WindowControls
-                                side={titlebarSide}
-                                revealed={areTitlebarControlsVisible}
-                                isDaylight={isDaylight}
-                                isMainWindowClickThroughEnabled={isMainWindowClickThroughEnabled}
-                                hideFullscreenButton={hideFullscreenButton}
-                            />
-                        </div>
+                        {!hidesCustomWindowControls && (
+                            <div className="pointer-events-auto absolute top-0 z-10 h-full" style={{ [titlebarEdge]: windowControlsOffset }}>
+                                <WindowControls
+                                    side="right"
+                                    revealed={areTitlebarControlsVisible}
+                                    isDaylight={isDaylight}
+                                    isMainWindowClickThroughEnabled={isMainWindowClickThroughEnabled}
+                                    hideFullscreenButton={hideFullscreenButton}
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

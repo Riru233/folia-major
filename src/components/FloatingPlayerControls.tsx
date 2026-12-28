@@ -990,9 +990,6 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                                 : `rounded-full ${showExpanded ? `p-3 ${glassBgExpanded} w-full` : `px-4 py-2 ${glassBgCollapsed} ${COLLAPSED_WIDTH_CLASS}`}`}`}
                         style={{
                             touchAction: isPositioning ? "none" : undefined,
-                            backgroundColor: isDaylight
-                            ? "rgba(255,255,255,0.4)"
-                            : "rgba(0,0,0,0.4)",
                         }}
                     >
                         {/* 播放时从胶囊底边发出的水光：在胶囊内部，z-index: -1 压在内容下面、

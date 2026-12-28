@@ -12,7 +12,7 @@ exports[`the stand-ins as recorded before the size table was split > every kind 
   "grid-action-button": "5493 0c0464229c519233",
   "grid-hotkey-settings": "2747 0751c047117d7984",
   "grid-page": "19279 6da5f601279c086b",
-  "grid-view-card-settings": "5949 b683331e9a9f50bc",
+  "grid-view-card-settings": "4950 0928af0d434574c3",
   "grid-view-cards": "6142 696d4a7f0d78dd20",
   "grid-view-page": "16825 2e3f5a665f8880d3",
   "grid3d-card-style": "6471 63476826931a904d",
@@ -4491,12 +4491,6 @@ exports[`the stand-ins as recorded before the size table was split > every size 
       "left": 0.04,
       "top": 0.015,
       "width": 0.14,
-    },
-    "minOpacity": {
-      "height": 0.13,
-      "left": 0.06,
-      "right": 0.06,
-      "top": 0.83,
     },
     "minScale": {
       "height": 0.13,

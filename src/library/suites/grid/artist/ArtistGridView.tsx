@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, useMotionValue, animate, AnimatePresence, useDragControls, useIsPresent } from 'framer-motion';
 import { ChevronLeft, ListMusic, ListPlus, RefreshCw } from 'lucide-react';
 import GridPanelToggleButton from '../shared/GridPanelToggleButton';
-import { gridGlassCircleStyle } from '../shared/gridGlassChrome';
 import { useTranslation } from 'react-i18next';
 import { SongResult, Theme } from '../../../../types';
 import { getSizedCoverUrl } from '../../../../utils/coverUrl';
@@ -350,7 +349,6 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
     const fullBleedCover = useGridViewSettingsStore(state => state.gridViewFullBleedCover);
     const squareCards = useGridViewSettingsStore(state => state.gridViewSquareCards) && fullBleedCover;
     const minCardScale = useGridViewSettingsStore(state => state.gridViewMinCardScale);
-    const minCardOpacity = useGridViewSettingsStore(state => state.gridViewMinCardOpacity);
     const cardBg = isDaylight ? 'bg-white/60 border border-white/30' : 'bg-zinc-900/60 border border-white/10';
 
     // Viewport Size Observer
@@ -843,11 +841,10 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
                     el.style.display = '';
                     const tVal = Math.min(dist / layoutConfig.maxDistance, 1);
                     const scale = HEX_CARD_CENTER_SCALE - (HEX_CARD_CENTER_SCALE - minCardScale) * tVal;
-                    const opac = 1.0 - (1.0 - minCardOpacity) * tVal;
                     const z = Math.round(50 - 49 * tVal);
 
                     el.style.transform = `translate(${coord.baseX}px, ${coord.baseY}px) scale(${scale})`;
-                    el.style.opacity = String(opac);
+                    el.style.opacity = '1';
                     el.style.zIndex = String(z);
 
                     if (dist > layoutConfig.lodEnd) {
@@ -890,7 +887,7 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
             unsubY();
             if (rafId !== null) cancelAnimationFrame(rafId);
         };
-    }, [dragX, dragY, baseCoords, layoutConfig, clipRadius, minCardOpacity, minCardScale, updateRenderedIndexesForViewport]);
+    }, [dragX, dragY, baseCoords, layoutConfig, clipRadius, minCardScale, updateRenderedIndexesForViewport]);
 
     // Setup arrow keyboard navigation
     useEffect(() => {
@@ -1036,7 +1033,7 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
             const initialDist = Math.sqrt(initialCenterX * initialCenterX + initialCenterY * initialCenterY);
             const initialT = Math.min(initialDist / layoutConfig.maxDistance, 1);
             const initialScale = HEX_CARD_CENTER_SCALE - (HEX_CARD_CENTER_SCALE - minCardScale) * initialT;
-            const initialOpacity = 1.0 - (1.0 - minCardOpacity) * initialT;
+            const initialOpacity = initialDist > clipRadius ? 0 : 1;
             const initialZ = Math.round(50 - 49 * initialT);
 
             // Index 0: Circular Avatar Card (No label details, pure image visual)
@@ -1052,7 +1049,7 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
                             willChange: 'transform, opacity',
                             display: initialDist > clipRadius ? 'none' : undefined,
                             transform: `translate(${coord.baseX}px, ${coord.baseY}px) scale(${initialScale})`,
-                            opacity: initialDist > clipRadius ? 0 : initialOpacity,
+                            opacity: initialOpacity,
                             zIndex: initialZ,
                         }}
                     >
@@ -1096,7 +1093,7 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
                             willChange: 'transform, opacity',
                             display: initialDist > clipRadius ? 'none' : undefined,
                             transform: `translate(${coord.baseX}px, ${coord.baseY}px) scale(${initialScale})`,
-                            opacity: initialDist > clipRadius ? 0 : initialOpacity,
+                            opacity: initialOpacity,
                             zIndex: initialZ + 5,
                         }}
                     >
@@ -1189,7 +1186,7 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
                         willChange: 'transform, opacity',
                         display: initialDist > clipRadius ? 'none' : undefined,
                         transform: `translate(${coord.baseX}px, ${coord.baseY}px) scale(${initialScale})`,
-                        opacity: initialDist > clipRadius ? 0 : initialOpacity,
+                        opacity: initialOpacity,
                         zIndex: initialZ,
                     }}
                 >
@@ -1262,7 +1259,6 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
         layoutConfig.maxDistance,
         clipRadius,
         fullBleedCover,
-        minCardOpacity,
         minCardScale,
         focusedIndex,
         artistInfo,
@@ -1329,7 +1325,7 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
                     data-glass-bend="5"
                     className="w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-lg hover:scale-105 active:scale-95"
                     data-glass data-glass-jelly data-glass-light
-                    style={{ ...gridGlassCircleStyle(isDaylight), color: 'var(--text-primary)' }}
+                    style={{ color: 'var(--text-primary)' }}
                 >
                     <ChevronLeft size={20} />
                 </button>

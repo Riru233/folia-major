@@ -101,6 +101,13 @@ describe('hexCardTransform', () => {
         expect(frame.playPointerEvents).toBe('none');
     });
 
+    it('keeps visible cards fully opaque as they move away from the centre', () => {
+        const frame = computeHexCardFrame(makeCoord(250), 0, 0, options);
+
+        expect(frame.visible).toBe(true);
+        expect(frame.opacity).toBe('1');
+    });
+
     it('skips repeated DOM writes when the cached frame style is unchanged', () => {
         const frame = computeHexCardFrame(makeCoord(0), 0, 0, options);
         const cache: HexCardFrameStyleCache = {};

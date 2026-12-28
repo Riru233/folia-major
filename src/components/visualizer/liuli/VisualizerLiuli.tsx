@@ -38,9 +38,9 @@ import { useGlass } from '../../../shinoinject/useGlass';
 
 const REM_PX = 16;
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-// 玻璃参数：bend 用 em，跟着字号走（0.2em ≈ 粗体笔画宽度），小字大字折射带比例一致。
+// 玻璃参数：折射面距离走全局「字号 ÷ textBendDivisor」，设置面板可调；这里只定强度与饱和度。
 // 强度 1.1（再乘全局 strength）在「看得出是玻璃」和「不把字糊掉」之间比较稳。
-const GLASS_BEND = '0.08em';
+// 文字背景模糊度单独走设置面板的「文字背景模糊度」（tiltTuning.glassBlur），默认 3px。
 const GLASS_STRENGTH = '1.1';
 const GLASS_SAT = '240';
 
@@ -69,6 +69,10 @@ const DEFAULT_GLASS_BASE_OPACITY = 0.75;
 const DEFAULT_GLASS_HIT_OPACITY = 0.25;
 const clampOpacity = (value: number | undefined, fallback: number) => (
     typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback
+);
+/** 文字背景模糊度（px）：越界与非数字都退回兜底值，量程与全局 blur 一致（0..40）。 */
+const clampBlur = (value: number | undefined, fallback: number) => (
+    typeof value === 'number' && Number.isFinite(value) ? Math.min(40, Math.max(0, value)) : fallback
 );
 // 透明度 → 颜色 alpha（%）。保留一位小数，color-mix 里不需要更细。
 const alphaPercent = (opacity: number) => Math.round((1 - opacity) * 1000) / 10;
@@ -109,6 +113,8 @@ const LiuliLine: React.FC<{
     glassBaseOpacity?: number;
     /** 高亮透明度（0..1），正在唱的那个字用这一档。 */
     glassHitOpacity?: number;
+    /** 文字背景模糊度（px），写到 data-glass-blur，来自设置面板的「文字背景模糊度」。 */
+    glassBlur?: number;
     /** 行在这一句里的序号：入场按它错开（越靠后的行起步更低、稍晚到位）。 */
     lineIndex?: number;
     /** 这一句被折成了多行：入场从下方浮起；单行则从右侧滑入（见下方 initial）。 */
@@ -127,6 +133,7 @@ const LiuliLine: React.FC<{
     activeLine = null,
     glassBaseOpacity,
     glassHitOpacity,
+    glassBlur = 3,
     lineIndex = 0,
     wrapped = false,
 }) => {
@@ -218,9 +225,8 @@ const LiuliLine: React.FC<{
     return (
         <motion.div
             data-text-glass=""
-            data-glass-bend={GLASS_BEND}
             data-glass-strength={GLASS_STRENGTH}
-            data-glass-blur={3}
+            data-glass-blur={glassBlur}
             data-glass-sat={GLASS_SAT}
             // 入场方向看这一句有没有折行：
             //   - 单行（放得下）：从右侧滑入，横向推过来，像一条整块玻璃被送到中间；
@@ -333,6 +339,7 @@ const VisualizerLiuli: React.FC<VisualizerSharedProps & { staticMode?: boolean }
     // 设置里的「琉璃透明度」：默认那档与正在唱那一字的高亮那档（0 = 最浓，1 = 全透明）。
     const glassBaseOpacity = clampOpacity(tiltTuning.glassBaseOpacity, DEFAULT_GLASS_BASE_OPACITY);
     const glassHitOpacity = clampOpacity(tiltTuning.glassHitOpacity, DEFAULT_GLASS_HIT_OPACITY);
+    const glassBlur = clampBlur(tiltTuning.glassBlur, 3);
     // 琉璃不要「斜体强调」：玻璃字形是按每个元素的布局盒画的静态掩码，斜行那几行
     // 错开的上下位移与倾斜的排版会让玻璃带贴着字跑的观感变差，也不符合玻璃块本身的质感。
     // 断行也不再照抄倾诉的概率拆行：一句能放得下就一行，只有超出屏幕宽度才折行，
@@ -448,6 +455,7 @@ const VisualizerLiuli: React.FC<VisualizerSharedProps & { staticMode?: boolean }
                                 activeLine={outgoing.line}
                                 glassBaseOpacity={glassBaseOpacity}
                                 glassHitOpacity={glassHitOpacity}
+                                glassBlur={glassBlur}
                             />
                         ))}
                     </div>
@@ -472,6 +480,7 @@ const VisualizerLiuli: React.FC<VisualizerSharedProps & { staticMode?: boolean }
                                 activeLine={line}
                                 glassBaseOpacity={glassBaseOpacity}
                                 glassHitOpacity={glassHitOpacity}
+                                glassBlur={glassBlur}
                             />
                         ) : null
                     )) : showText && !line ? (

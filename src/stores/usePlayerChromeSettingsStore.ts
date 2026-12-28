@@ -32,12 +32,9 @@ const PLAYER_CONTROL_SLOT_SECONDARY_STORAGE_KEY = 'player_control_slot_secondary
 const PLAYER_CAPSULE_ISLAND_STORAGE_KEY = 'player_capsule_island';
 const PLAYER_BAR_PINNED_STORAGE_KEY = 'player_bar_pinned';
 
-/** All platforms default to the right; explicit choices are kept and malformed values ignored. */
-const readTitlebarSide = (): 'left' | 'right' => {
-    const fallback = 'right';
-    const value = getStoredString('window_titlebar_side', fallback);
-    return value === 'left' || value === 'right' ? value : fallback;
-};
+/** 窗口按钮位置的旧键已移除，按钮恒在右侧；保留读取以遵守 D507（已发布的键不删），值不再使用。 */
+const LEGACY_TITLEBAR_SIDE_KEY = 'window_titlebar_side';
+const readLegacyTitlebarSide = () => getStoredString(LEGACY_TITLEBAR_SIDE_KEY, 'right');
 const PLAYER_BAR_STYLE_STORAGE_KEY = 'player_bar_style';
 const DOCKED_BAR_APPEARANCE_STORAGE_KEY = 'docked_player_bar_appearance';
 
@@ -153,8 +150,6 @@ export type PlayerChromeSettingsState = {
     alwaysShowMainWindowTitlebar: boolean;
     /** A frosted bar behind the window titlebar on the player page, so its buttons read over any picture. */
     playerHeaderBlur: boolean;
-    titlebarSide: 'left' | 'right';
-    handleSetTitlebarSide: (side: 'left' | 'right') => void;
     hideFullscreenButton: boolean;
     useNativeMacFullscreenButton: boolean;
     useNativeMacTrafficLights: boolean;
@@ -208,11 +203,8 @@ export const usePlayerChromeSettingsStore = create<PlayerChromeSettingsState>((s
     alwaysShowTrackSwitchButtons: getStoredBoolean('always_show_track_switch_buttons', false),
     alwaysShowMainWindowTitlebar: getStoredBoolean('always_show_main_window_titlebar', false),
     playerHeaderBlur: getStoredBoolean('player_header_blur', false),
-    titlebarSide: readTitlebarSide(),
-    handleSetTitlebarSide: (side) => {
-        setStoredString('window_titlebar_side', side);
-        set({ titlebarSide: side });
-    },
+    // 兼容旧配置：读一次旧键，但按钮的位置固定为右侧。
+    ...(readLegacyTitlebarSide(), {}),
     hideFullscreenButton: getStoredBoolean('hide_fullscreen_button', false),
     useNativeMacFullscreenButton: getStoredBoolean('use_native_mac_fullscreen_button', false),
     useNativeMacTrafficLights: getStoredBoolean('use_native_mac_traffic_lights', false),
@@ -471,8 +463,6 @@ export const selectPlayerChromeSettingsSnapshot = (state: PlayerChromeSettingsSt
     alwaysShowTrackSwitchButtons: state.alwaysShowTrackSwitchButtons,
     alwaysShowMainWindowTitlebar: state.alwaysShowMainWindowTitlebar,
     playerHeaderBlur: state.playerHeaderBlur,
-    titlebarSide: state.titlebarSide,
-    handleSetTitlebarSide: state.handleSetTitlebarSide,
     hideFullscreenButton: state.hideFullscreenButton,
     useNativeMacFullscreenButton: state.useNativeMacFullscreenButton,
     useNativeMacTrafficLights: state.useNativeMacTrafficLights,

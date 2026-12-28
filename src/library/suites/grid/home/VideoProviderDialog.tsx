@@ -99,7 +99,6 @@ const VideoProviderDialog: React.FC<VideoProviderDialogProps> = ({ open, onClose
                                     onClick={() => void signOut()}
                                     title={t('home.videoSignOut')}
                                     className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px]"
-                                    style={itemStyle}
                                 >
                                     <LogOut size={12} />
                                     {t('home.videoSignOut')}
@@ -111,7 +110,6 @@ const VideoProviderDialog: React.FC<VideoProviderDialogProps> = ({ open, onClose
                                     data-glass-light
                                     onClick={() => void signIn()}
                                     className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px]"
-                                    style={itemStyle}
                                 >
                                     <LogIn size={12} />
                                     {t('home.videoSignIn')}

@@ -21,6 +21,7 @@ import { isDesktopApp } from '../../../utils/platform';
 import { COMPACT_BOTTOM_LAYOUT_ENTER_BELOW_PX } from '../../../utils/playerBottomBarLayout';
 import OffsetTuningBar from './OffsetTuningBar';
 import MiniModePromptHost from '../mini-mode/MiniModePromptHost';
+import { useMiniModePreviewSync } from '../mini-mode/useMiniModePreview';
 import { useOffsetTuningStore } from '../../../shinoinject/lab/videoBackground/useOffsetTuningStore';
 
 // 用户说的「窗口进紧凑档」是宽度这件事；PC 档的胶囊本体仍是桌面宽屏档，只有卡片改成贴胶囊上方。
@@ -40,6 +41,7 @@ const AppOverlays: React.FC<AppOverlaysProps> = ({ model }) => {
     // 主窗口按宽度在紧凑档和桌面档之间切换（progress-bar v3）。紧凑档里卡片收进胶囊左端，这里不再单独画它；
     // 拖卡片位置的时候例外（那是给宽屏用的位置，得让人看见卡片才能拖）。
     useBottomLayoutTracking();
+    useMiniModePreviewSync();
     const isCompact = useBottomDockStore(state => state.layout === 'compact');
     const isPositioningCard = useNowPlayingCardLayoutStore(state => state.isPositioning);
     // PC 端即使窗口缩到宽度紧凑范围也保持 layout=desktop（胶囊是原封不动的桌面宽屏档）；

@@ -5,10 +5,11 @@ import { explore, type FormalAction, type FormalModel } from './explorer';
 // test/formal/miniModeWindow.model.test.ts
 // 迷你播放器阶段机（electron/miniModeWindow.cjs 的 createMiniModeController）的有界穷举模型：
 // 建窗时记一次尺寸、用户松手把窗口拖到某个高度、窗口把自己刚设的尺寸当 resize 事件回声一次、
-// 用户对提示页回答「是」或「否」，这些动作的所有交错。
+// 拖过 600 的退出安静够久后落定、用户对提示页回答「是」或「否」，这些动作的所有交错。
 //
-// 要保证的是：提示页和阶段一一对应（正常/迷你时没有提示页）；迷你档里窗口就是 600×100，问的时候就是 600×200；
-// 记住的正常尺寸永远不矮于 600；程序自己设完尺寸跟来的那次 resize 事件不被当成用户在拖（不然迷你档里刚缩好就又
+// 要保证的是：提示页和阶段一一对应（正常/迷你/往外拉时没有提示页）；迷你档里窗口就是 600×100，问的时候就是 600×200；
+// 记住的正常尺寸永远不矮于 600；拖过 600 的停顿不改写记住的尺寸，没落定时又缩回 600 以下是问「要不要出去」而不是
+// 「要不要进迷你」；程序自己设完尺寸跟来的那次 resize 事件不被当成用户在拖（不然迷你档里刚缩好就又
 // 问要不要出去）；不在问的时候回答不起作用；放着不管（把回声收掉、问题都答「否」）最终回到正常档，窗口回到记住的尺寸。
 
 const require = createRequire(import.meta.url);
@@ -19,12 +20,13 @@ interface ControllerEffect {
 }
 
 interface Controller {
-    phase: () => 'normal' | 'askingEnter' | 'mini' | 'askingExit';
+    phase: () => 'normal' | 'askingEnter' | 'mini' | 'leavingMini' | 'askingExit';
     prompt: () => 'enter' | 'exit' | null;
     restoreBounds: () => { x: number; y: number; width: number; height: number } | null;
     seed: (bounds: Bounds) => void;
     onResize: (bounds: Bounds) => ControllerEffect | null;
     answer: (accept: boolean, bounds: Bounds) => ControllerEffect | null;
+    confirmLeave: (bounds: Bounds) => void;
 }
 
 interface Bounds {
@@ -50,6 +52,7 @@ const WIDTH = 600;
 const MINI_HEIGHT = 100;
 const PROMPT_HEIGHT = 200;
 const ENTER_BELOW = 600;
+const OPEN_TOLERANCE = 20;
 /** 用户拖出来的宽度：和程序设的 600 不同，所以任何一次用户拖动都不可能是回声。 */
 const USER_WIDTH = 900;
 /** 用户可能拖到的高度：正常档、正好在分界上、分界下一格、提示页高度、比迷你档高一点点（在容差里）、明显更高。 */
@@ -88,6 +91,7 @@ const model: FormalModel<System, Observed> = {
             miniHeight: MINI_HEIGHT,
             promptHeight: PROMPT_HEIGHT,
             enterBelowHeight: ENTER_BELOW,
+            openTolerance: OPEN_TOLERANCE,
             fallbackBounds: { width: 1200, height: 800 },
         }),
         bounds: windowAt(800),
@@ -102,10 +106,10 @@ const model: FormalModel<System, Observed> = {
                 },
             },
             {
-                label: 'echo',
+                // 安静够久，拖过 600 的那次退出落定。
+                label: 'confirm leave',
                 run: (target) => {
-                    target.echoPending = false;
-                    applyEffect(target, target.controller.onResize(target.bounds));
+                    target.controller.confirmLeave(target.bounds);
                 },
             },
             {
@@ -117,6 +121,16 @@ const model: FormalModel<System, Observed> = {
                 run: (target) => applyEffect(target, target.controller.answer(false, target.bounds)),
             },
         ];
+        // 回声是「窗口把程序刚设过的尺寸报回来」：没有欠着的回声时不存在这个动作。
+        if (system.echoPending) {
+            actions.push({
+                label: 'echo',
+                run: (target) => {
+                    target.echoPending = false;
+                    applyEffect(target, target.controller.onResize(target.bounds));
+                },
+            });
+        }
         for (const height of USER_HEIGHTS) {
             actions.push({
                 label: `resize ${height}`,
@@ -171,7 +185,7 @@ const model: FormalModel<System, Observed> = {
         },
         'an answer only moves the phase it was asked in': (before, label, after) => {
             if (!label.startsWith('answer')) return null;
-            if (before.phase === 'normal' || before.phase === 'mini') {
+            if (before.phase === 'normal' || before.phase === 'mini' || before.phase === 'leavingMini') {
                 return before.phase === after.phase ? null : `不在问的时候回答把 ${before.phase} 变成了 ${after.phase}`;
             }
             const expected = label === 'answer yes'
@@ -191,10 +205,33 @@ const model: FormalModel<System, Observed> = {
             if (!match || before.phase !== 'mini') return null;
             const height = Number(match[1]);
             if (height < ENTER_BELOW) return null;
-            if (after.phase !== 'normal' || after.prompt !== null) {
-                return `迷你档里拖到 ${height} 后是 ${after.phase}/${after.prompt}，应直接回正常档且不问`;
+            if (after.phase !== 'leavingMini' || after.prompt !== null) {
+                return `迷你档里拖到 ${height} 后是 ${after.phase}/${after.prompt}，应先记着往外拉且不问`;
             }
-            return after.bounds.height === height ? null : `退出后窗口被改成了 ${after.bounds.height}，用户拉到了 ${height}`;
+            return after.bounds.height === height ? null : `拖动中窗口被改成了 ${after.bounds.height}，用户拉到了 ${height}`;
+        },
+        'the provisional exit keeps the remembered normal size': (before, label, after) => {
+            const match = /^resize (\d+)$/.exec(label);
+            if (!match || before.phase !== 'mini') return null;
+            if (Number(match[1]) < ENTER_BELOW) return null;
+            return JSON.stringify(before.restore) === JSON.stringify(after.restore)
+                ? null
+                : `拖出迷你档的停顿改写了记住的正常尺寸：${JSON.stringify(before.restore)} → ${JSON.stringify(after.restore)}`;
+        },
+        'coming back below the line before the drag settles asks to exit': (before, label, after) => {
+            const match = /^resize (\d+)$/.exec(label);
+            if (!match || before.phase !== 'leavingMini') return null;
+            const height = Number(match[1]);
+            if (height >= ENTER_BELOW || height <= MINI_HEIGHT + OPEN_TOLERANCE) return null;
+            return after.phase === 'askingExit' && after.prompt === 'exit'
+                ? null
+                : `拉过 600 又缩回 ${height} 后是 ${after.phase}/${after.prompt}，应问要不要出去`;
+        },
+        'confirming the provisional exit commits it': (before, label, after) => {
+            if (label !== 'confirm leave' || before.phase !== 'leavingMini') return null;
+            return after.phase === 'normal' && after.prompt === null
+                ? null
+                : `安静够久后落定成了 ${after.phase}/${after.prompt}，应回正常档且不问`;
         },
     },
     eventually: {
@@ -204,6 +241,10 @@ const model: FormalModel<System, Observed> = {
                     if (system.echoPending) {
                         system.echoPending = false;
                         applyEffect(system, system.controller.onResize(system.bounds));
+                        continue;
+                    }
+                    if (system.controller.phase() === 'leavingMini') {
+                        system.controller.confirmLeave(system.bounds);
                         continue;
                     }
                     if (system.controller.phase() === 'askingEnter' || system.controller.phase() === 'askingExit') {
@@ -242,7 +283,7 @@ describe('mini player window (electron/miniModeWindow.cjs)', () => {
     });
 
     it('goes to 600×100 when the prompt is accepted, and back when it is not', () => {
-        const controller = createMiniModeController();
+        const controller = createMiniModeController({ promptHeight: PROMPT_HEIGHT });
         controller.seed(windowAt(800));
         // 拖到 599 松手：问，窗口变成 600×200
         const asked = controller.onResize(windowAt(599));
@@ -255,7 +296,7 @@ describe('mini player window (electron/miniModeWindow.cjs)', () => {
     });
 
     it('remembers the last normal size above the line and restores it when the prompt is declined', () => {
-        const controller = createMiniModeController();
+        const controller = createMiniModeController({ promptHeight: PROMPT_HEIGHT });
         controller.seed(windowAt(800));
         // 一路拖下来：601 还被记着，599 才问
         expect(controller.onResize(windowAt(601))).toBeNull();
@@ -266,7 +307,7 @@ describe('mini player window (electron/miniModeWindow.cjs)', () => {
     });
 
     it('asks to leave once the mini window is pulled taller, and ignores small jitter', () => {
-        const controller = createMiniModeController();
+        const controller = createMiniModeController({ promptHeight: PROMPT_HEIGHT });
         controller.seed(windowAt(800));
         controller.onResize(windowAt(599));
         controller.onResize({ x: 0, y: 0, width: 600, height: 200 });
@@ -282,19 +323,24 @@ describe('mini player window (electron/miniModeWindow.cjs)', () => {
         expect(controller.phase()).toBe('askingExit');
     });
 
-    it('leaves the mini player without asking once the window is pulled back to 600 or more', () => {
-        const controller = createMiniModeController();
+    it('holds the exit until the pull above 600 settles, and remembers that size', () => {
+        const controller = createMiniModeController({ promptHeight: PROMPT_HEIGHT });
         controller.seed(windowAt(800));
         controller.onResize(windowAt(599));
         controller.onResize({ x: 0, y: 0, width: 600, height: 200 });
         controller.answer(true, { x: 0, y: 0, width: 600, height: 200 });
         controller.onResize({ x: 0, y: 0, width: 600, height: 100 });
-        // 一口气拉回 600 以上：不问，直接退出迷你档，窗口留在用户拉到的那个高度
+        // 拉回 600 以上先记着「在往外拉」：不问，窗口留在用户拉到的高度，记住的正常尺寸不动
         expect(controller.onResize(windowAt(700))).toBeNull();
-        expect(controller.phase()).toBe('normal');
+        expect(controller.phase()).toBe('leavingMini');
         expect(controller.prompt()).toBeNull();
+        expect(controller.restoreBounds()).toEqual(windowAt(800));
+        // 安静够久才算真的松手，落定退出
+        controller.confirmLeave(windowAt(700));
+        expect(controller.phase()).toBe('normal');
+        expect(controller.restoreBounds()).toEqual(windowAt(700));
         // 差一格（599）仍然问，不是直接退出
-        const other = createMiniModeController();
+        const other = createMiniModeController({ promptHeight: PROMPT_HEIGHT });
         other.seed(windowAt(800));
         other.onResize(windowAt(599));
         other.onResize({ x: 0, y: 0, width: 600, height: 200 });
@@ -303,8 +349,27 @@ describe('mini player window (electron/miniModeWindow.cjs)', () => {
         expect(other.onResize(windowAt(599))).toEqual({ bounds: { x: 0, y: 0, width: 600, height: 200 }, prompt: 'exit' });
     });
 
+    it('asks to exit, not enter, when a drag over 600 comes back before the exit settles', () => {
+        const controller = createMiniModeController({ promptHeight: PROMPT_HEIGHT });
+        controller.seed(windowAt(800));
+        controller.onResize(windowAt(599));
+        controller.onResize({ x: 0, y: 0, width: 600, height: 200 });
+        controller.answer(true, { x: 0, y: 0, width: 600, height: 200 });
+        controller.onResize({ x: 0, y: 0, width: 600, height: 100 });
+        // 拖过 600 时停了一下（settle），再缩回来还在同一次拖动里
+        expect(controller.onResize(windowAt(700))).toBeNull();
+        expect(controller.restoreBounds()).toEqual(windowAt(800));
+        expect(controller.onResize(windowAt(400)))
+            .toEqual({ bounds: { x: 0, y: 0, width: 600, height: 200 }, prompt: 'exit' });
+        expect(controller.phase()).toBe('askingExit');
+        // 取消回迷你档，确定回记住的正常尺寸
+        controller.answer(false, { x: 0, y: 0, width: 600, height: 200 });
+        expect(controller.phase()).toBe('mini');
+        expect(controller.restoreBounds()).toEqual(windowAt(800));
+    });
+
     it('falls back to a usable size when nothing normal was ever remembered', () => {
-        const controller = createMiniModeController();
+        const controller = createMiniModeController({ promptHeight: PROMPT_HEIGHT });
         // 一开机就矮着：不 seed，直接拖到 500
         controller.onResize(windowAt(500));
         expect(controller.answer(false, { x: 0, y: 0, width: 600, height: 200 }))

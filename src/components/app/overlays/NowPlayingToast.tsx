@@ -265,9 +265,6 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
                         aria-label={isPositioning ? t('options.stageTrackPillReposition') : onActivate ? activateLabel : undefined}
                         style={{
                             ...(isPositioning ? { touchAction: 'none', outline: '2px solid currentColor', outlineOffset: 3 } : {}),
-                            backgroundColor: isDaylight
-                            ? "rgba(255,255,255,0.4)"
-                            : "rgba(0,0,0,0.4)",
                             outlineOffset: isPositioning ? 3 : undefined,
                             transformOrigin: "bottom right",
                         }}
@@ -275,7 +272,7 @@ const NowPlayingToast: React.FC<NowPlayingToastProps> = ({
                         animate={{ opacity: 1, x: 0 }}
                         whileTap={onActivate && !isPositioning ? { opacity: 0.85 } : undefined}
                         transition={{ duration: 0.35, ease: 'easeOut' }}
-                                className={`relative flex items-center overflow-hidden rounded-full border p-2 text-left backdrop-blur-xl shadow-lg transition-colors ${
+                                className={`relative flex items-center overflow-hidden rounded-full border p-2 text-left shadow-lg transition-colors ${
                                     aboveBar
                                         ? 'min-w-[min(260px,calc(100vw-24px))] max-w-[calc(100vw-24px)] gap-2 py-1.5 pl-1.5 pr-3'
                                         : 'ml-[70px] min-w-[min(240px,calc(100vw-48px))] max-w-[calc(100vw-48px)] gap-3 pr-5'

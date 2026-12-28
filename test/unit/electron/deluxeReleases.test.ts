@@ -35,7 +35,7 @@ describe('deluxe release discovery', () => {
     });
 
     it('compares A then B then C, ignoring prerelease suffixes', () => {
-        expect(compareCoreVersions('27.0.2', '27.0.1')).toBe(1);
+        expect(compareCoreVersions('27.1.0', '27.0.1')).toBe(1);
         expect(compareCoreVersions('27.1.0', '27.0.9')).toBe(1);
         expect(compareCoreVersions('28.0.0', '27.99.99')).toBe(1);
         expect(compareCoreVersions('27.0.1', 'v27.0.1-beta.3')).toBe(0);

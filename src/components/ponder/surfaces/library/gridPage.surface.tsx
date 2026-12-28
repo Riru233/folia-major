@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft, Command, Map, PanelsTopLeft, Search, Settings } from 'lucide-react';
+import { ChevronLeft, Command, Layers, LayoutGrid, List, Search, Settings } from 'lucide-react';
 import PonderSurfaceStateLayer, { PonderSurfaceBase, type PonderSurfaceStateRegistrar } from '../PonderSurfaceStateLayer';
 import { GRID_CARDS, GRID_FOCUSED_CARD, GRID_GEOMETRY as G, TAB_SWITCH_CARDS } from './gridPage.geometry';
 import { relativeRectStyle } from '../relativeRectStyle';
@@ -45,27 +45,39 @@ const Honeycomb: React.FC<{ line: string; outline: string; accent: string }> = (
 /**
  * 卡片轨道。卡片和 shelf 都按页面坐标摆（平级，不嵌套），锚点用的就是这同一批数；
  * 中间那张是 focusedCard 锚点，所以它不做任何 transform —— 缩放会让高亮框落在卡片旁边。
+ * 两侧按离中央的远近依次缩小、下沉、变淡，和真实首页的 3D 海报轨道一致。
  */
 const CardShelf: React.FC<{ accent: string; line: string; outline: string }> = ({ accent, line, outline }) => (
     <>
         <div data-ponder-grid-shelf style={relativeRectStyle(G.shelf)} />
         {GRID_CARDS.map((card, index) => {
             const focused = index === GRID_FOCUSED_CARD;
+            const distance = Math.abs(index - GRID_FOCUSED_CARD);
             return (
                 <div
                     key={index}
                     data-ponder-grid-card
                     data-focused={focused || undefined}
-                    className="overflow-hidden rounded-[9%] border shadow-lg"
+                    className="flex flex-col overflow-hidden rounded-[9%] border shadow-lg"
                     style={{
                         ...relativeRectStyle(card),
                         borderColor: focused ? accent : outline,
-                        backgroundColor: focused ? accent : line,
-                        opacity: focused ? 0.62 : 0.45,
-                        transform: focused ? undefined : `perspective(400px) rotateY(${(index - GRID_FOCUSED_CARD) * -8}deg)`,
+                        backgroundColor: focused ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)',
+                        opacity: focused ? 1 : distance === 1 ? 0.62 : 0.36,
                     }}
                 >
-                    <span className="absolute bottom-[8%] left-[8%] h-[5%] w-[64%] rounded-full bg-current opacity-40" />
+                    <span
+                        className="w-full rounded-none"
+                        style={{
+                            height: '78%',
+                            backgroundColor: focused ? accent : line,
+                            opacity: focused ? 0.72 : 0.55,
+                        }}
+                    />
+                    <span className="flex flex-1 flex-col items-center justify-center gap-[8%] px-[8%]">
+                        <span className="h-[18%] w-[68%] rounded-full" style={{ backgroundColor: line }} />
+                        <span className="h-[12%] w-[40%] rounded-full opacity-55" style={{ backgroundColor: line }} />
+                    </span>
                 </div>
             );
         })}
@@ -80,11 +92,23 @@ const PonderGridPageSurface: React.FC<PonderGridPageSurfaceProps> = ({
 }) => (
     <div className="absolute inset-0 overflow-hidden" data-ponder-grid-page-structure>
         <PonderSurfaceBase registerStateNode={registerStateNode}>
-            <div data-ponder-grid-brand className="flex items-center gap-[8%]" style={relativeRectStyle(G.help)}>
-                <Line width="42%" line={line} className="h-[18%]" />
-                <span className="flex aspect-square w-[17%] items-center justify-center rounded-full border" style={{ borderColor: outline }}>
-                    <Settings className="h-[52%] w-[52%] opacity-55" />
-                </span>
+            {/* 左侧竖排导航：顶端齿轮打开帮助页，下面是一级页签。 */}
+            <div data-ponder-grid-brand className="flex flex-col items-center gap-[32%]" style={relativeRectStyle(G.help)}>
+                <Settings className="h-[58%] w-[58%] opacity-60" />
+            </div>
+            <div
+                className="absolute flex flex-col items-center justify-around"
+                style={{ left: '1.2%', top: '11.5%', width: '2.8%', height: '14.5%' }}
+            >
+                {[Layers, List, LayoutGrid].map((Icon, index) => (
+                    <span
+                        key={index}
+                        className="flex aspect-square w-full items-center justify-center rounded-full border opacity-45"
+                        style={{ borderColor: outline }}
+                    >
+                        <Icon className="h-[50%] w-[50%]" />
+                    </span>
+                ))}
             </div>
             <div
                 data-ponder-grid-tabs
@@ -94,7 +118,6 @@ const PonderGridPageSurface: React.FC<PonderGridPageSurfaceProps> = ({
                 {[0, 1, 2, 3].map(index => (
                     <span key={index} className="h-full flex-1 rounded-full" style={{ backgroundColor: index === 1 ? accent : 'transparent', opacity: index === 1 ? 0.5 : 1 }} />
                 ))}
-                <PanelsTopLeft className="h-[45%] w-auto opacity-45" />
             </div>
             <div
                 data-ponder-grid-search
@@ -104,33 +127,37 @@ const PonderGridPageSurface: React.FC<PonderGridPageSurfaceProps> = ({
                 <Search className="h-[48%] w-auto opacity-45" />
                 <Line width="72%" line={outline} className="h-[13%]" />
             </div>
+            <span
+                className="absolute flex aspect-square items-center justify-center rounded-full border"
+                style={{ left: '83.8%', top: '4.2%', width: '3%', borderColor: outline, backgroundColor: line }}
+            />
 
             <div
                 data-ponder-grid-map-trigger
                 className="flex items-center justify-center gap-[8%] rounded-full border"
                 style={{ ...relativeRectStyle(G.map), borderColor: outline }}
             >
-                <Map className="h-[50%] w-auto opacity-55" />
-                <Line width="38%" line={line} className="h-[15%]" />
+                <Line width="52%" line={line} className="h-[14%]" />
             </div>
             <div data-ponder-grid-source-actions className="flex items-center gap-[4%]" style={relativeRectStyle(G.sourceActions)}>
                 <span className="h-full flex-1 rounded-full border" style={{ borderColor: outline, backgroundColor: line }} />
                 <span className="aspect-square h-full rounded-full border" style={{ borderColor: outline }} />
             </div>
 
+            {/* 左上角描述当前中央海报的标题与副标题。 */}
+            <div
+                data-ponder-grid-focused-copy
+                className="flex flex-col items-start justify-center gap-[18%]"
+                style={relativeRectStyle(G.focusedCopy)}
+            >
+                <Line width="72%" line={line} className="h-[28%] opacity-85" />
+                <Line width="38%" line={line} className="h-[14%] opacity-55" />
+            </div>
         </PonderSurfaceBase>
 
         {/* 轨道单独成层：换源只换这一条，页头和来源动作留在 base 上不动。 */}
         <PonderSurfaceStateLayer state={GRID_RAIL_STATE} registerStateNode={registerStateNode} visible>
             <CardShelf accent={accent} line={line} outline={outline} />
-            <div
-                data-ponder-grid-focused-copy
-                className="flex flex-col items-center justify-center gap-[13%]"
-                style={relativeRectStyle(G.focusedCopy)}
-            >
-                <Line width="58%" line={line} className="h-[13%]" />
-                <Line width="35%" line={line} className="h-[8%] opacity-60" />
-            </div>
         </PonderSurfaceStateLayer>
 
         {/* 换标签页只换轨道上摆的是哪一批卡：替换轨道层，页头和来源动作留着 —— 这一章

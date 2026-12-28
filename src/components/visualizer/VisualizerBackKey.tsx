@@ -59,6 +59,10 @@ const VisualizerBackKey: React.FC<VisualizerBackKeyProps> = ({ onBack, isDayligh
     const isPlayerPage = useIsPlayerBottomBarHost();
     const publishLayout = isPlayerPage && isMainAppSurface;
     usePlayerOverlayReservation('back-reveal', 'navigation', backRevealArea, publishLayout);
+    // 完整播放页刚出现/从迷你模式退出时先显示返回键，而不是等第一次 mousemove。
+    useEffect(() => {
+        if (alwaysShow || (isPlayerPage && isMainAppSurface)) update(true);
+    }, [alwaysShow, isPlayerPage, update]);
 
     const visible = alwaysShow || show;
 

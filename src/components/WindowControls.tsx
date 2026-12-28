@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   Copy,
   Maximize,
+  Maximize2,
   Minimize,
   Minus,
   Pin,
@@ -12,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { usePlayerChromeSettingsStore } from "../stores/usePlayerChromeSettingsStore";
+import { useIsMiniLayout } from "../stores/useBottomDockStore";
 import { useAppChromeStore } from "../stores/useAppChromeStore";
 import { useNativeTrafficLights } from "../hooks/useNativeTrafficLights";
 import { useGlass } from "@/shinoinject/useGlass";
@@ -28,6 +30,7 @@ const TOUCH_DRAG_SLOP = 10;
 type ControlId =
   | "pin"
   | "remote"
+  | "leaveMini"
   | "fullscreen"
   | "minimize"
   | "maximize"
@@ -50,6 +53,7 @@ export default function WindowControls({
   const electron = window.electron;
   const isMac = electron?.platform === 'darwin';
   const { t } = useTranslation();
+  const isMiniLayout = useIsMiniLayout();
   const [isMaximized, setIsMaximized] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   // 窗口带系统红绿灯时，最小化/最大化/关闭由系统接管，这里只剩固定、遥控和全屏。
@@ -236,6 +240,9 @@ export default function WindowControls({
       case "remote":
         void electron.openRemoteControl?.();
         break;
+      case "leaveMini":
+        void electron.leaveMiniMode?.();
+        break;
       case "fullscreen":
         void electron.toggleFullscreenWindow();
         break;
@@ -399,6 +406,8 @@ export default function WindowControls({
   const pinControl = (
     <button
       data-glass
+      data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -426,9 +435,30 @@ export default function WindowControls({
     </button>
   );
 
-  const remoteControl = (
+  const remoteControl = isMiniLayout ? (
     <button
       data-glass
+      data-glass-bg-global="false"
+      data-glass-border="win7"
+      data-glass-strength="5"
+      data-glass-blur="2.5"
+      data-glass-bend="5"
+      data-glass-gamma="10"
+      data-control="leaveMini"
+      className={`relative ${remoteBtnClass}`}
+      title={t("ui.exitMiniMode")}
+      aria-label={t("ui.exitMiniMode")}
+      tabIndex={remoteControlVisible ? 0 : -1}
+      onClick={() => void electron.leaveMiniMode?.()}
+    >
+      {touchHoverOverlay("leaveMini")}
+      <Maximize2 className="relative drop-shadow-[0_0_1px_#000] hover:drop-shadow-[0_0_1px_#000,0_0_1px_#000]" size={15} />
+    </button>
+  ) : (
+    <button
+      data-glass
+      data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -447,6 +477,8 @@ export default function WindowControls({
   const fullscreenControl = hideFullscreenButton ? null : (
     <button
       data-glass
+      data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -478,6 +510,8 @@ export default function WindowControls({
   const minimizeControl = (
     <button
       data-glass
+      data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -497,6 +531,8 @@ export default function WindowControls({
   const maximizeControl = isFullscreen ? null : (
     <button
       data-glass
+      data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -561,6 +597,8 @@ export default function WindowControls({
   const closeControl = (
     <button
       data-glass
+      data-glass-bg-global="false"
+      data-glass-border="win7"
       data-glass-strength="8"
       data-glass-blur="1"
       data-glass-bend="120"

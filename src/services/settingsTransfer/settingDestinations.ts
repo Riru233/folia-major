@@ -157,7 +157,7 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     'transparent_player_background': bundle('player', 'boolean', { notInConfig: `主窗口透明，OBS 链接另有 transparent 参数${OBS_RULE}` }),
     'use_native_mac_fullscreen_button': bundle('player', 'boolean', { notInConfig: PLAYER_CHROME_NOT_ON_OBS }),
     'use_native_mac_traffic_lights': bundle('player', 'boolean', { notInConfig: TITLEBAR_NOT_ON_OBS }),
-    'window_titlebar_side': bundle('player', 'string', { note: "which side the window controls sit on: 'left' or 'right'", notInConfig: TITLEBAR_NOT_ON_OBS }),
+    'window_titlebar_side': bundle('player', 'string', { note: "legacy: window controls are always on the right; the key is still read for compatibility", notInConfig: TITLEBAR_NOT_ON_OBS }),
     // The stage and the now playing card's switches.
     'enable_now_playing_stage': bundle('player', 'boolean', { notInConfig: INTEGRATION_SWITCH_NOT_OBS_LOOK }),
     'enable_playercap_stage': bundle('player', 'boolean', { notInConfig: INTEGRATION_SWITCH_NOT_OBS_LOOK }),
@@ -174,7 +174,6 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     'show_home_tab_playlist': bundle('home', 'boolean'),
     'show_home_tab_radio': bundle('home', 'boolean'),
     'gridview_full_bleed_cover': bundle('home', 'boolean'),
-    'gridview_min_card_opacity': bundle('home', 'number'),
     'gridview_min_card_scale': bundle('home', 'number'),
     'gridview_square_cards': bundle('home', 'boolean'),
     // Bravais 墙面。look 与 windowsPerBlock 是用户明确决定不进外观配置码的例外
@@ -209,6 +208,7 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     'lattice_wall_form': bundle('home', 'string', { notInConfig: `队列拼贴墙（Lattice）用海报墙还是电台墙，OBS 页面没有这面墙${OBS_RULE}` }),
     'lattice_radio_hide_upcoming': bundle('home', 'boolean', { notInConfig: `队列拼贴墙（Lattice）电台墙的问号卡，OBS 页面没有这面墙${OBS_RULE}` }),
     'library_wall_collection_tilt': bundle('home', 'boolean', { notInConfig: `资料库墙集合页的倾斜，OBS 页面没有这面墙${OBS_RULE}` }),
+    'library_wall_home_wide_seam': bundle('home', 'boolean', { notInConfig: `资料库首页宽信息条（书背 + 目录页），OBS 页面没有这面墙${OBS_RULE}` }),
 
     // 歌词
     'local_lyric_format_order': bundle('lyrics', 'json'),
@@ -256,6 +256,7 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     'folia_hifi_navidrome': bundle('playback', 'boolean'),
     'audio_equalizer_settings': bundle('playback', 'json', { note: 'the ten-band equalizer model' }),
     'folia_shuffle_round_no_repeat': bundle('playback', 'boolean'),
+    'folia_track_click_filtered_queue': bundle('playback', 'boolean'),
     'folia_stem_mixer_enabled': bundle('playback', 'boolean'),
     'folia_stem_mixer_gains': bundle('playback', 'json', { note: 'per-stem gain of the mixer' }),
 
@@ -340,6 +341,10 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     'stage_track_pill_position': config('stageTrackPillPosition'),
     'stage_track_pill_timeout_sec': config('stageTrackPillTimeoutSec'),
     // src/stores/useThemeSettingsStore.ts
+    // The first combined switch is kept as a read-only default for the two independent switches.
+    'ai_theme_decorations_enabled': config('aiThemeDecorationsEnabled'),
+    'ai_theme_word_colors_enabled': config('aiThemeWordColorsEnabled'),
+    'ai_theme_lyrics_icons_enabled': config('aiThemeLyricsIconsEnabled'),
     'follow_system_theme': config('followSystemTheme'),
     'static_mode': config('staticMode'),
     'use_cover_color_bg': config('useCoverColorBg'),
@@ -464,6 +469,10 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     // A preference (auto / high-performance / low-power), not a GPU name — another machine's cards
     // only make it fall back. Excluded for the same snapshot reason as the switches above.
     'gpu_preference': local('held by the main process; the launch snapshot overwrites an imported value'),
+    // Windows only (#1506): which program registers the system media controls on this machine.
+    'native_smtc': local('held by the main process; the launch snapshot overwrites an imported value'),
+    // Goes with the switch above: how large a cover this machine hands to programs like Wallpaper Engine.
+    'native_smtc_cover_size': local('belongs with the native_smtc switch of this machine, which stays here too'),
     // Also the only switch on a confirmation: writing it straight would put a machine into wallpaper
     // mode without the first-entry prompt (review of #1041).
     'wallpaper_mode': local('held by the main process, and it must not skip the first-entry confirmation'),
@@ -496,6 +505,7 @@ export const SETTING_DESTINATIONS: Readonly<Record<string, SettingDestination>> 
     // 开发者与诊断
     'console_log_capture': local('a diagnostics switch of this install'),
     'console_log_filters': local('a diagnostics filter of this install'),
+    'liquidglass_disabled': local('a diagnostics switch of this install; read at startup, never shared as an appearance'),
     'debug_window_pos_*': local('where a debug window was left on this screen'),
     'folia.dev.beatFxDebug': local('a developer switch'),
     // 引导、提示与一次性确认

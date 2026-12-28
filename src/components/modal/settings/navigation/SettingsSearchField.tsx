@@ -13,6 +13,8 @@ type SettingsSearchFieldProps = {
     /** 回车：由调用方决定要不要落到第一条命中。 */
     onSubmitQuery: () => void;
     className?: string;
+    /** 占位与读屏文案；默认设置自己的，别的窗口也能复用这一个搜索框。 */
+    placeholder?: string;
 };
 
 export const SettingsSearchField: React.FC<SettingsSearchFieldProps> = ({
@@ -20,6 +22,7 @@ export const SettingsSearchField: React.FC<SettingsSearchFieldProps> = ({
     onQueryChange,
     onSubmitQuery,
     className = '',
+    placeholder,
 }) => {
     const { t } = useTranslation();
     const { isDaylight } = useSettingsKitTheme();
@@ -48,7 +51,9 @@ export const SettingsSearchField: React.FC<SettingsSearchFieldProps> = ({
             data-glass-light
             data-glass-jelly
             data-glass-bend="5"
-            className={`flex mx-2.5 mt-3.5 h-8 items-center gap-2 rounded-full border border-transparent px-3 text-[color:var(--st-t3)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors focus-within:border-[var(--st-line2)] ${className}`}
+            // 侧栏的 nav 用 mt-[-45px] 盖在这块上方：正常时靠 backdrop-filter 的层叠上下文压住它，
+            // 软禁用（安全 / 节能）下 backdrop-filter 被清成 none，必须显式抬高层级，否则搜索框被盖住。
+            className={`relative z-10 flex mx-2.5 mt-3.5 [@media(max-width:768px)]:mt-0 [@media(max-width:768px)]:mx-0 h-8 items-center gap-2 rounded-full border border-transparent px-3 text-[color:var(--st-t3)] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-colors focus-within:border-[var(--st-line2)] ${className}`}
             style={{
                 backgroundColor: isDaylight
                     ? 'rgba(215,215,215,0.42)'
@@ -61,8 +66,8 @@ export const SettingsSearchField: React.FC<SettingsSearchFieldProps> = ({
                 value={query}
                 onChange={event => onQueryChange(event.target.value)}
                 onKeyDown={handleSearchKeyDown}
-                placeholder={t('options.settingsSearchPlaceholder')}
-                aria-label={t('options.settingsSearchPlaceholder')}
+                placeholder={placeholder ?? t('options.settingsSearchPlaceholder')}
+                aria-label={placeholder ?? t('options.settingsSearchPlaceholder')}
                 className="min-w-0 flex-1 bg-transparent text-[13px] text-[color:var(--st-t1)] outline-none placeholder:text-[color:var(--st-t3)] [&::-webkit-search-cancel-button]:hidden"
             />
             {query && (

@@ -3,8 +3,6 @@ import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 import {
-    HEX_CARD_MIN_OPACITY_BOUNDS,
-    HEX_CARD_MIN_OPACITY_DEFAULT,
     HEX_CARD_MIN_SCALE_BOUNDS,
     HEX_CARD_MIN_SCALE_DEFAULT,
 } from '../../../../utils/hexCardFalloff';
@@ -51,7 +49,6 @@ const O = {
     fullBleedCover: option(GRID, 'gridViewFullBleedCover', 'options.gridViewFullBleedCover'),
     squareCard: option(GRID, 'gridViewSquareCard', 'options.gridViewSquareCard'),
     minCardScale: option(GRID, 'gridViewMinCardScale', 'options.gridViewMinCardScale'),
-    minCardOpacity: option(GRID, 'gridViewMinCardOpacity', 'options.gridViewMinCardOpacity'),
     scratchpadShowHandle: option(SCRATCHPAD, 'scratchpadShowHandle', 'options.scratchpadShowHandle'),
     scratchpadHandlePosition: option(SCRATCHPAD, 'scratchpadHandlePosition', 'options.scratchpadHandlePosition'),
     scratchpadHandleStyle: option(SCRATCHPAD, 'scratchpadHandleStyle', 'options.scratchpadHandleStyle'),
@@ -87,11 +84,9 @@ const HomePage: React.FC = () => {
         fullBleedCover: state.gridViewFullBleedCover,
         squareCards: state.gridViewSquareCards,
         minCardScale: state.gridViewMinCardScale,
-        minCardOpacity: state.gridViewMinCardOpacity,
         setFullBleedCover: state.handleToggleGridViewFullBleedCover,
         setSquareCards: state.handleToggleGridViewSquareCards,
         setMinCardScale: state.handleSetGridViewMinCardScale,
-        setMinCardOpacity: state.handleSetGridViewMinCardOpacity,
         resetFalloff: state.resetGridViewCardFalloff,
     })));
     const scratchpad = useScratchpadSettingsStore(useShallow(state => ({
@@ -104,7 +99,7 @@ const HomePage: React.FC = () => {
     })));
     // The capsule has an explore tab only where the platform in use has an explore page.
     const hasExplore = useOnlineProviderAccountStore(() => omni.getActiveCapabilities().explore === true);
-    const isDefaultFalloff = grid.minCardScale === HEX_CARD_MIN_SCALE_DEFAULT && grid.minCardOpacity === HEX_CARD_MIN_OPACITY_DEFAULT;
+    const isDefaultFalloff = grid.minCardScale === HEX_CARD_MIN_SCALE_DEFAULT;
 
     return (
         <>
@@ -175,7 +170,6 @@ const HomePage: React.FC = () => {
                     preview={(
                         <GridCardsPreview
                             minScale={grid.minCardScale}
-                            minOpacity={grid.minCardOpacity}
                             fullBleedCover={grid.fullBleedCover}
                             squareCards={grid.squareCards}
                         />
@@ -197,16 +191,6 @@ const HomePage: React.FC = () => {
                             max={HEX_CARD_MIN_SCALE_BOUNDS.max}
                             step={0.01}
                             onChange={grid.setMinCardScale}
-                            format={percent}
-                        />
-                    </Row>
-                    <Row option={O.minCardOpacity} hint={t('options.gridViewMinCardOpacityHint')} note={t('options.gridViewMinCardOpacityDesc')}>
-                        <Slider
-                            value={grid.minCardOpacity}
-                            min={HEX_CARD_MIN_OPACITY_BOUNDS.min}
-                            max={HEX_CARD_MIN_OPACITY_BOUNDS.max}
-                            step={0.01}
-                            onChange={grid.setMinCardOpacity}
                             format={percent}
                         />
                     </Row>

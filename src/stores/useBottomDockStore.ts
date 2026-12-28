@@ -26,6 +26,8 @@ type BottomDockState = {
      * 这一档里底部播放器强制用停靠栏，不看外观设置里的浮动/停靠。
      */
     isMini: boolean;
+    /** 迷你档里的播放页预览：窗口拉到 600×500，显示播放页内容。 */
+    miniPreview: boolean;
     /** 最近一次换档的时刻（performance.now）；卡片据此判断自己是不是因为换档才出现的。 */
     layoutChangedAt: number;
     /** 换档追踪开着（只在主窗口）；没开时不往 <html> 写属性，OBS 之类的页面不受影响。 */
@@ -41,6 +43,7 @@ type BottomDockState = {
     wallLocates: ReadonlyArray<{ owner: string; action: WallLocateAction }>;
     setLayout: (layout: BottomLayout) => void;
     setMini: (isMini: boolean) => void;
+    setMiniPreview: (preview: boolean) => void;
     setTracking: (isTracking: boolean) => void;
     setCapsule: (capsule: DockCapsuleState) => void;
     setCompanion: (id: string, attached: boolean) => void;
@@ -58,6 +61,7 @@ const withKey = (record: Record<string, true>, id: string, on: boolean): Record<
 export const useBottomDockStore = create<BottomDockState>(set => ({
     layout: 'desktop',
     isMini: false,
+    miniPreview: false,
     layoutChangedAt: 0,
     isTracking: false,
     capsule: 'none',
@@ -68,9 +72,12 @@ export const useBottomDockStore = create<BottomDockState>(set => ({
     setLayout: layout => set(state => (state.layout === layout
         ? state
         : { layout, layoutChangedAt: typeof performance === 'undefined' ? 0 : performance.now() })),
-    setMini: isMini => set(state => (state.isMini === isMini
-        ? state
-        : { isMini, layoutChangedAt: typeof performance === 'undefined' ? 0 : performance.now() })),
+    setMini: isMini => set(state => {
+        const nextPreview = isMini ? state.miniPreview : false;
+        if (state.isMini === isMini && state.miniPreview === nextPreview) return state;
+        return { isMini, miniPreview: nextPreview, layoutChangedAt: typeof performance === 'undefined' ? 0 : performance.now() };
+    }),
+    setMiniPreview: preview => set(state => (state.miniPreview === preview ? state : { miniPreview: preview })),
     setTracking: isTracking => set(state => (state.isTracking === isTracking ? state : { isTracking })),
     setCapsule: capsule => set(state => (state.capsule === capsule ? state : { capsule })),
     setCompanion: (id, attached) => set(state => {
@@ -133,6 +140,9 @@ export const useIsBottomLayoutCompact = (): boolean => useBottomDockStore(state 
 
 /** 迷你档（窗口高度太矮）：底部播放器强制停靠栏，浮动外观在这一档不生效。 */
 export const useIsMiniLayout = (): boolean => useBottomDockStore(state => state.isMini);
+
+/** 迷你档里的播放页预览档（窗口高 500）。 */
+export const useIsMiniModePreview = (): boolean => useBottomDockStore(state => state.miniPreview);
 
 // 把档位和胶囊状态写到 <html> 上，CSS 照着摆位置。只在主窗口开着追踪时写；值不变不写。
 if (typeof document !== 'undefined') {

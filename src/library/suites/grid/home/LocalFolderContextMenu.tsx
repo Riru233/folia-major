@@ -123,7 +123,6 @@ const LocalFolderContextMenu: React.FC<LocalFolderContextMenuProps> = ({
                 width: MENU_WIDTH,
                 maxHeight: MENU_MAX_HEIGHT,
                 overflowY: 'auto',
-                background: 'rgba(28, 30, 38, 0.72)',
                 borderTop: '1px solid #fff5',
                 borderBottom: '1px solid #fff5',
                 color: '#fffa',

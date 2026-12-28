@@ -77,9 +77,6 @@ const VideoCard: React.FC<{
     onOpen: (video: BilibiliSearchHit) => void;
 }> = ({ video, isDaylight, preparing, onOpen }) => {
     const { t } = useTranslation();
-    const cardStyle: React.CSSProperties = {
-        backgroundColor: isDaylight ? 'rgba(255,255,255,0.42)' : 'rgba(35,35,35,0.42)',
-    };
     const duration = formatDuration(video.durationSec);
 
     return (
@@ -93,7 +90,6 @@ const VideoCard: React.FC<{
             disabled={preparing}
             title={video.title}
             className="group overflow-hidden rounded-xl text-left transition-transform hover:-translate-y-0.5 disabled:opacity-60"
-            style={cardStyle}
         >
             <div className="relative aspect-video w-full overflow-hidden">
                 {video.coverUrl ? (

@@ -1,7 +1,8 @@
 # Linux 下长时间播放后歌词动画卡死 — 字形缓存 fd 泄漏
 
 > 状态（2026-09-26）：已定位、已修复。修复挂在实验室开关「修复 Linux 歌词动画卡死」（`utils/glowBlurQuantize.ts`，
-> 存储键 `visualizer_glow_blur_quantize`）上，Linux 默认开启，其它平台默认关闭。调查过程和全部实测数据不在仓库里。
+> 存储键 `visualizer_glow_blur_quantize`）上，仅在 Linux（所有发行版）与 Android 生效并默认开启，其它平台不提供
+> 也不生效。调查过程和全部实测数据不在仓库里。
 
 ## 1. 现象
 
@@ -62,7 +63,8 @@ Chromium（GPU 光栅化）按 strike 缓存字形，strike 的 key 包含字体
   曾用 Pixi 重写 fume 的渲染层做对比：同样不泄漏，但比 canvas 版多约 85 MiB 显存（i915 DRM），renderer 主线程
   只少 4 个百分点、GPU 进程多 10 个百分点，因此没有采用。
 
-默认只在 Linux 开启：drop-shadow 的外观与原来非常接近但不完全相同，而其它平台上这个泄漏的代价很小。
+仅在 Linux（所有发行版）与 Android 生效并默认开启：drop-shadow 的外观与原来非常接近但不完全相同，而其它平台上
+这个泄漏的代价很小。
 
 不改变任何视觉效果的另一条路是提高上限：systemd 的 `DefaultLimitNOFILE`（用户会话的 FD 软上限）和
 `vm.max_map_count`（每个泄漏的 fd 还带一条内存映射，很多发行版默认 65530，约 30 小时耗尽）。泄漏仍在继续，

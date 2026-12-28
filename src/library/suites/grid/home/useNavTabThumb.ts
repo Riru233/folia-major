@@ -40,6 +40,8 @@ interface UseNavTabThumbOptions<K extends string> {
     /** 当前选中项的 key；没有选中（扩展页签接管）时传空串，摇杆就停在第一项。 */
     activeKey: K | '';
     onActivate: (key: K) => void;
+    /** 安全模式（彻底关掉玻璃）时不放大导航栏；仅折射参数为 0 时仍放大。 */
+    scaleEnabled?: boolean;
 }
 
 /** 一条弹簧驱动所有滑行：中途改目标会带着当前速度接着走，连点不会「重新飞一遍」。 */
@@ -78,6 +80,7 @@ export const useNavTabThumb = <K extends string>({
     activeKey,
     onActivate,
     axis,
+    scaleEnabled = true,
 }: UseNavTabThumbOptions<K> & { axis: 'x' | 'y' }) => {
     const vertical = axis === 'y';
 
@@ -92,9 +95,18 @@ export const useNavTabThumb = <K extends string>({
     // 换算都跟着变，不会出现「动画还没到位、换算已经按 1.1 算」的错位。
     const containerScale = useSpring(1, CONTAINER_SCALE_SPRING);
     const setContainerScale = useCallback((target: number) => {
+        // 安全模式不放大：容器停在 1，指针换算那一维也跟着是 1，不会视觉没放大却按 1.1 换算。
+        if (!scaleEnabled) {
+            containerScale.jump(1);
+            return;
+        }
         if (prefersReducedMotion()) containerScale.jump(target);
         else containerScale.set(target);
-    }, [containerScale]);
+    }, [containerScale, scaleEnabled]);
+    // 安全模式在拖拽中被打开时，正在放大的容器也要立刻收回 1。
+    useEffect(() => {
+        if (!scaleEnabled) containerScale.jump(1);
+    }, [containerScale, scaleEnabled]);
     const stretchTarget = useMotionValue(0);
     const stretch = useSpring(stretchTarget, STRETCH_SPRING);
     const alongRatio = useTransform(stretch, (amount: number) => 1 + amount * STRETCH_ALONG);

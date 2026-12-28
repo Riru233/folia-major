@@ -4,8 +4,13 @@ import { motion } from 'framer-motion';
 import { Settings2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { capsuleGlassClass, capsuleGlassStyle } from './capsuleGlass';
-import { PLAYER_CONTROL_SLOT_OPTIONS, type PlayerControlSlotActionId } from './playerControlSlotActions';
+import {
+    PLAYER_CONTROL_SLOT_OPTIONS,
+    isPlayerControlSlotAvailableInMini,
+    type PlayerControlSlotActionId,
+} from './playerControlSlotActions';
 import { useGlass } from '@/shinoinject/useGlass';
+import { useIsMiniLayout } from '../../stores/useBottomDockStore';
 
 // src/components/floating-player/PlayerControlSlotPicker.tsx
 // 在槽位正上方原地换按钮的小浮层：右键（触屏长按）槽位打开，选一个就换上，底部一行通往设置页。
@@ -41,6 +46,10 @@ const PlayerControlSlotPicker: React.FC<PlayerControlSlotPickerProps> = ({
     isDaylight = false,
 }) => {
     const { t } = useTranslation();
+    const isMini = useIsMiniLayout();
+    const options = isMini
+        ? PLAYER_CONTROL_SLOT_OPTIONS.filter(option => isPlayerControlSlotAvailableInMini(option.id))
+        : PLAYER_CONTROL_SLOT_OPTIONS;
     const panelRef = useRef<HTMLDivElement | null>(null);
     const currentOptionRef = useRef<HTMLButtonElement | null>(null);
 
@@ -114,7 +123,7 @@ const PlayerControlSlotPicker: React.FC<PlayerControlSlotPickerProps> = ({
                 {t(side === 'primary' ? 'options.playerControlSlotPrimary' : 'options.playerControlSlotSecondary')}
             </div>
             <div className="grid grid-cols-4 gap-1">
-                {PLAYER_CONTROL_SLOT_OPTIONS.map(option => {
+                {options.map(option => {
                     const Icon = option.icon;
                     const label = t(option.labelKey);
                     const isCurrent = option.id === current;

@@ -6,7 +6,7 @@ import type { PonderAnchorSource, PonderRelativeRect, PonderSceneScript, PonderT
 // 设置 · 主页与歌单里的「网格卡片」。
 //
 // 这一组管的是集合页那片蜂窝网格上每张卡的样子。两处不直观：
-// 「正方形卡片」要先打开「全画幅封面」才存在；两条滑杆调的不是卡片大小本身，
+// 「正方形卡片」要先打开「全画幅封面」才存在；滑杆调的不是卡片大小本身，
 // 而是「离中心越远衰减到多少」—— 名字里的「最小」指的是衰减的下限，不是尺寸下限。
 
 const panel = {
@@ -26,7 +26,6 @@ const anchors = {
     fullBleed: region(G.fullBleed, 'ponder.anchors.gridViewCard.fullBleed'),
     square: region(G.square, 'ponder.anchors.gridViewCard.square'),
     minScale: region(G.minScale, 'ponder.anchors.gridViewCard.minScale'),
-    minOpacity: region(G.minOpacity, 'ponder.anchors.gridViewCard.minOpacity'),
     reset: region(G.reset, 'ponder.anchors.gridViewCard.reset'),
 } satisfies Record<string, PonderAnchorSource>;
 
@@ -61,7 +60,7 @@ const coverShape: PonderSceneScript = {
     ],
 };
 
-/** 第二章：两条滑杆调的是衰减，不是尺寸。 */
+/** 第二章：滑杆调的是衰减，不是尺寸。 */
 const falloff: PonderSceneScript = {
     id: 'grid-view-card-falloff',
     titleKey: 'ponder.scenes.gridViewCardFalloff',
@@ -76,15 +75,6 @@ const falloff: PonderSceneScript = {
         { kind: 'pause', id: 'readScale' },
 
         { kind: 'highlight', id: 'dimScale', anchor: 'minScale', intensity: [0.85, 0], durationMs: 400, keyframe: true },
-        { kind: 'highlight', id: 'markOpacity', anchor: 'minOpacity', intensity: [0, 0.85], durationMs: 440, withPrevious: true },
-        {
-            kind: 'caption', id: 'opacity',
-            textKey: 'ponder.captions.gridStyle.minOpacity',
-            pointTo: { anchor: 'minOpacity' }, durationMs: 5800, withPrevious: true,
-        },
-        { kind: 'pause', id: 'readOpacity' },
-
-        { kind: 'highlight', id: 'dimOpacity', anchor: 'minOpacity', intensity: [0.85, 0], durationMs: 400, keyframe: true },
         { kind: 'highlight', id: 'markReset', anchor: 'reset', intensity: [0, 0.9], durationMs: 440, withPrevious: true },
         {
             kind: 'caption', id: 'reset',

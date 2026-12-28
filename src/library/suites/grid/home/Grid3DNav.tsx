@@ -1,6 +1,6 @@
-﻿import React, { useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import {
     Clapperboard,
     Compass,
@@ -16,6 +16,7 @@ import {
     Theater,
 } from 'lucide-react';
 import { useGlass } from '@/shinoinject/useGlass';
+import { LIQUID_GLASS_DISABLED, isGlassSoftDisabled } from '@/shinoinject/liquidglass';
 import { isChromiumRenderer } from '../../../../utils/platform';
 import type { LibraryHomeTabKey } from '../../../core/home/homeModel.contract';
 import type { LibraryHomeExtraTab } from '../../../core/suite/suite.contract';
@@ -49,6 +50,8 @@ interface Grid3DNavProps {
     onOpenSettings?: () => void;
     /** 有新版本时在设置钮右上角点一个强调色圆点（页头原先是一段文字，竖栏只有 40px 放不下）。 */
     updateAvailable?: boolean;
+    /** 页头那条横向导航栏正被按住拖动：左侧这一列从上到下阶梯式轻微左移让位。 */
+    headerNavDragging?: boolean;
     isDaylight?: boolean;
     className?: string;
 }
@@ -77,6 +80,8 @@ const MAGNIFY_MS = 300;
 const MAGNIFY_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 /** 展开时整列再往右让 5px：栏是往右长的，让这一点位移把它和页头左边距错开，收起时回到原位。 */
 const MAGNIFY_SHIFT_PX = 5;
+/** 按住竖栏时整栏放大的比例（与 useNavTabThumb 的 DRAG_CONTAINER_SCALE 一致）。 */
+const NAV_DRAG_SCALE = 1.1;
 
 /** 左侧栏只留一个在线入口：这四张页在竖栏里折叠成一项，二级页签仍按页切。 */
 const ONLINE_NAV_KEY = '__online__';
@@ -161,7 +166,7 @@ const NavTabButton: React.FC<NavTabButtonProps> = ({
         onPointerLeave={onHoverEnd}
         onFocus={onHover ? event => onHover(label, event.currentTarget) : undefined}
         onBlur={onHoverEnd}
-        className="group relative flex shrink-0 flex-col items-center justify-center rounded-full disabled:cursor-not-allowed disabled:opacity-35"
+        className="group relative flex shrink-0 flex-col items-center justify-center rounded-full before:absolute before:-inset-x-1 before:-inset-y-[3.5px] before:content-[''] disabled:cursor-not-allowed disabled:opacity-35"
         style={{
             color: highlighted ? 'var(--text-accent)' : 'var(--text-primary)',
             width: magnified ? TAB_WIDTH_MAGNIFIED_PX : TAB_SIZE_PX,
@@ -215,12 +220,15 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     showLattice,
     onOpenSettings,
     updateAvailable = false,
+    headerNavDragging = false,
     isDaylight = false,
     className = '',
 }) => {
     const { t } = useTranslation();
     // 页头那份 useGlass 只扫它自己 commit 的那一帧；这里自己再扫一次，首帧就挂上玻璃。
-    useGlass();
+    // 折射强度 / 折射面距离 / 玻璃厚度任一为 0 时玻璃退化成只有模糊 / 透明 / 饱和度，
+    // 拖动时摇杆直接消失（只留页签高亮跟手），但导航栏整体照样放大 1.1x；只有安全模式不放大。
+    const glassEffective = useGlass();
 
     // 停靠样式下窗口底边被那条播放栏占掉 94px：设置按钮得整条让上去，否则会被压在栏下面。
     // 迷你档强制停靠，所以取实际生效的外观，而不是设置里存的那一项。
@@ -314,7 +322,42 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
             ?? (ONLINE_TAB_KEYS.has(activeTab) ? ONLINE_NAV_KEY : VIDEO_TAB_KEYS.has(activeTab) ? VIDEO_NAV_KEY : activeTab)),
         onActivate: activateNavItem,
         axis: 'y',
+        // 只有安全模式（彻底关玻璃）不放大；折射参数调成 0 时导航栏照样放大 1.1x。
+        // 只有安全模式（彻底关玻璃）不放大；折射参数调成 0 时导航栏照样放大 1.1x。
+        scaleEnabled: !LIQUID_GLASS_DISABLED,
     });
+
+    // 竖栏以中心放大时上下两端各外扩「高度 × (1.1 - 1) / 2」：设置钮向上、lattice 向下各让出这段距离。
+    // 让步进度走欠阻尼弹簧（ζ≈0.38），按下先冲过目标再回弹落定，松手也先越界再回底，全程不写 React state。
+    const navBarRef = useRef<HTMLDivElement>(null);
+    const yieldDistance = useMotionValue(0);
+    const yieldProgress = useSpring(0, { stiffness: 260, damping: 11, mass: 0.8 });
+    const settingsYieldY = useTransform([yieldProgress, yieldDistance], ([progress, distance]: number[]) => -progress * distance);
+    const latticeYieldY = useTransform([yieldProgress, yieldDistance], ([progress, distance]: number[]) => progress * distance);
+    React.useEffect(() => {
+        if (reduceMotion || isGlassSoftDisabled()) {
+            yieldProgress.jump(0);
+            return;
+        }
+        if (thumbDragging) {
+            yieldDistance.set((navBarRef.current?.offsetHeight ?? 0) * (NAV_DRAG_SCALE - 1) / 2);
+        }
+        yieldProgress.set(thumbDragging ? 1 : 0);
+    }, [thumbDragging, reduceMotion, yieldDistance, yieldProgress]);
+
+    // 页头横向导航栏放大时，左侧这一列从上到下阶梯式轻微左移让位，幅度逐层递减：设置钮 11px、
+    // 导航容器 7px、lattice 3px。同样用欠阻尼弹簧，起手先越界再回底；与竖栏自己的上下让步互不干扰。
+    const headerYield = useSpring(0, { stiffness: 260, damping: 11, mass: 0.8 });
+    const settingsHeaderX = useTransform(headerYield, progress => -progress * 11);
+    const navBarHeaderX = useTransform(headerYield, progress => -progress * 7);
+    const latticeHeaderX = useTransform(headerYield, progress => -progress * 3);
+    React.useEffect(() => {
+        if (reduceMotion || isGlassSoftDisabled()) {
+            headerYield.jump(0);
+            return;
+        }
+        headerYield.set(headerNavDragging ? 1 : 0);
+    }, [headerNavDragging, reduceMotion, headerYield]);
 
     // 摇杆的显隐：按下立刻出现，松手不是「啪」地消失，而是原地缩小、淡掉，收完才卸载那一块
     // （display: none 之后四层渐进模糊与色散滤镜整块不参与合成，空闲时照旧一点 GPU 都不占）。
@@ -423,7 +466,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                 {/* 设置：占竖栏最上面那一行（原来的平台切换位）。尺寸与竖栏同宽（40），圆角拉满；
                     有新版本时右上角点一个强调色圆点。平台切换已挪回页头搜索栏左边（只在线音乐时显示）。 */}
                 {onOpenSettings && (
-                    <button
+                    <motion.button
                         type="button"
                         data-glass
                         data-glass-jelly
@@ -435,7 +478,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                         aria-label={t('ui.options')}
                         {...hoverProps(t('ui.options'))}
                         className="pointer-events-auto relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors duration-300"
-                        style={glassStyle}
+                        style={{ ...glassStyle, x: settingsHeaderX, y: settingsYieldY }}
                     >
                         <Settings size={18} style={{ color: 'var(--text-primary)' }} />
                         {updateAvailable && (
@@ -445,13 +488,14 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                                 style={{ backgroundColor: 'var(--text-accent)' }}
                             />
                         )}
-                    </button>
+                    </motion.button>
                 )}
 
                 {/* 按下整条竖栏时连同摇杆一起以中心（Y 轴中心）为锚点放大 1.1x，松手弹回，并抬到
                     这一列的最上层。中心放大时顶边会移动，hook 在缩放动画的每一帧同步重读轨道矩形，
                     摇杆跟手才不会和手指错开。 */}
                 <motion.div
+                    ref={navBarRef}
                     aria-label={t('home.navMenu')}
                     role="navigation"
                     data-magnified={thumbMagnified ? 'true' : undefined}
@@ -460,6 +504,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                         width: thumbMagnified ? NAV_WIDTH_MAGNIFIED_PX : NAV_WIDTH_PX,
                         transition: reduceMotion ? undefined : `width ${MAGNIFY_MS}ms ${MAGNIFY_EASE}`,
                         scale: containerScale,
+                        x: navBarHeaderX,
                         zIndex: thumbDragging ? 2147483000 : undefined,
                     }}
                 >
@@ -537,9 +582,10 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                         animate={{
                             // 出现是长回原尺寸，消失是缩回选中那一格的中间再淡掉——像透镜收进玻璃里。
                             scale: thumbActive ? 1 : 0.88,
-                            opacity: thumbActive ? 1 : 0,
+                            // 没有液态玻璃时拖动直接隐藏摇杆，只留页签高亮跟手。
+                            opacity: thumbActive && glassEffective ? 1 : 0,
                         }}
-                        transition={reduceMotion ? { duration: 0 } : {
+                        transition={reduceMotion || (thumbActive && !glassEffective) ? { duration: 0 } : {
                             scale: { type: 'spring', stiffness: 420, damping: 34, mass: 0.8 },
                             opacity: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
                         }}
@@ -551,11 +597,11 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                         {/* 摇杆自身的流体玻璃：参数与页头那颗一字不差。 */}
                         <div
                             data-glass
-                            data-glass-len="0.95"
-                            data-glass-strength="2.5"
+                            data-glass-bg-global="false"
+                            data-glass-len="1"
+                            data-glass-strength="10"
                             data-glass-blur="0"
                             data-glass-bend="7"
-                            data-glass-gamma="20"
                             data-glass-sat="3"
                             className="rounded-full relative top-0 left-0"
                             style={{ width: '100%', height: '100%' }}
@@ -679,7 +725,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                 {/* 队列拼贴：挂在竖栏下方（与竖栏、设置同一套玻璃与悬停标签）。
                 尺寸与设置按钮、竖栏同宽（40），圆角拉满。 */}
                 {showLattice && onOpenLattice && (
-                    <button
+                    <motion.button
                         type="button"
                         data-glass
                         data-glass-jelly
@@ -691,10 +737,10 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                         aria-label={t('home.lattice')}
                         {...hoverProps(t('home.lattice'))}
                         className="group pointer-events-auto relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors duration-300"
-                        style={glassStyle}
+                        style={{ ...glassStyle, x: latticeHeaderX, y: latticeYieldY }}
                     >
                         <LayoutDashboard size={18} style={{ color: 'var(--text-primary)' }} />
-                    </button>
+                    </motion.button>
                 )}
 
                 {/* 共用的悬停标签：常驻一份（一份 data-glass），只是没悬停时不可见。
@@ -702,6 +748,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
                 <span
                     aria-hidden="true"
                     data-glass
+                    data-glass-bend="5"
                     className="pointer-events-none absolute left-12 z-30 -translate-y-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-opacity duration-150"
                     style={{
                         ...tooltipStyle,

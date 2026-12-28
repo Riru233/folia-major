@@ -594,7 +594,6 @@ const ScratchpadHost: React.FC<ScratchpadHostProps> = ({ isDaylight, playback, q
                 {isOpen && !isExpanded && (
                     <motion.aside
                         key="scratchpad-panel"
-                        data-glass data-glass-light data-glass-strength="1" data-glass-bend="40" data-glass-blur="0" data-glass-gamma="10"
                         className="scratchpad-drawer is-panel"
                         data-page={tab}
                         data-testid="scratchpad-drawer"
@@ -603,9 +602,6 @@ const ScratchpadHost: React.FC<ScratchpadHostProps> = ({ isDaylight, playback, q
                         custom={{ toSheet: isExpanded, returning: panelReturns && !calm } satisfies PanelMotionCustom}
                         variants={PANEL_VARIANTS}
                         initial={panelReturns && !calm ? 'returning' : 'away'}
-                        style={{
-                            outline: '#333 1px solid'
-                        }}
                         animate="shown"
                         exit="gone"
                         onKeyDown={handleKeyDown}

@@ -2,7 +2,6 @@ import { useGlass } from "@/shinoinject/useGlass";
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MoreHorizontal } from "lucide-react";
-import { gridGlassCircleStyle } from "../shared/gridGlassChrome";
 
 // src/library/suites/grid/artist/ArtistHeaderPillButton.tsx
 // 网格歌手页页头右端的一颗圆钮：点开是一份两项的菜单（「加入热门歌曲」「全部媒体」）。
@@ -48,7 +47,7 @@ export const ArtistHeaderPillButton: React.FC<ArtistHeaderPillButtonProps> = ({
   // 一项都没有就不画（调用方在两个能力都没给时本来也不画）。
   if (items.length === 0) return null;
 
-  const circleStyle = { ...gridGlassCircleStyle(isDaylight), color: "var(--text-primary)" };
+  const circleStyle = {  color: "var(--text-primary)" };
 
   return (
     <div
@@ -95,7 +94,6 @@ export const ArtistHeaderPillButton: React.FC<ArtistHeaderPillButtonProps> = ({
             aria-label={label}
             className="absolute right-0 top-12 z-[80] w-52 rounded-2xl p-1.5"
             style={{
-              ...gridGlassCircleStyle(isDaylight),
               backgroundColor: isDaylight
                 ? "rgba(215,215,215,0.62)"
                 : "rgba(40,40,40,0.62)",

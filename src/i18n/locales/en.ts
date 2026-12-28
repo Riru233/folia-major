@@ -516,6 +516,7 @@ export default {
     "enterLattice": "Open Lattice",
     "playAll": "Play all",
     "enqueueAll": "Add to queue",
+    "enqueueFiltered": "Queue {{count}} songs",
     "seamBack": "Back",
     "seamCollapseStrip": "Collapse the info strip",
     "seamFoldStrip": "Fold the info strip",
@@ -801,6 +802,8 @@ export default {
     "autoPlayOnLaunchOff": "Launch will restore the last session paused",
     "openHomeOnLaunch": "Launch to home page by default",
     "gpuPreferenceChanged": "Render GPU changed; restart Folia to apply it",
+    "nativeSmtcChanged": "System media controls changed; restart Folia to apply it",
+    "nativeSmtcFailed": "The system media controls could not be registered, so there are none for this run. Turn off \"Folia registers the system media controls itself\" in Settings → Desktop and restart Folia to get them back",
     "backgroundThrottlingOn": "Background throttling on",
     "backgroundThrottlingOff": "Background throttling off",
     "uiZoomChanged": "Interface zoom: {{percent}}%",
@@ -1182,6 +1185,7 @@ export default {
       "playback-recommendation-preferences": { "title": "Preferences", "description": "Adjust the preferences kept on your account that steer what is recommended" },
       "settings-help": { "title": "Open Help", "description": "Open help and shortcuts" },
       "ponder-current-page": { "title": "Ponder this page", "description": "Open the interactive guide for the current page" },
+      "clear-handwriting-stroke-cache": { "title": "Clear handwriting stroke cache", "description": "Delete the stored stroke-order results for fonts; they are recomputed in the background when needed" },
       "provider-playback-setup": { "title": "Platform playback setup", "description": "Open the playback setup checklist of the current platform" },
       "settings-options": { "title": "Open Options", "description": "Open the options center" },
       "settings-now-playing-card-position": { "title": "Reposition song card", "description": "Drag the now playing card to a new position" },
@@ -1258,6 +1262,12 @@ export default {
       "gpu-preference-auto": { "title": "Render GPU: Auto", "description": "Let Windows choose the graphics card; applies after a restart" },
       "gpu-preference-high-performance": { "title": "Render GPU: High performance", "description": "Render on the discrete GPU; applies after a restart" },
       "gpu-preference-low-power": { "title": "Render GPU: Power saving", "description": "Render on the integrated GPU; applies after a restart" },
+      "settings-native-smtc": { "title": "System media controls settings", "description": "Jump to Folia's own system media controls and their cover size" },
+      "desktop-toggle-native-smtc": { "title": "Folia's own system media controls", "description": "Toggle Folia registering the Windows system media controls instead of Chromium; applies after a restart" },
+      "native-smtc-cover-size-original": { "title": "System media controls cover: Original", "description": "Hand the original cover to the system media controls" },
+      "native-smtc-cover-size-1024": { "title": "System media controls cover: 1024 px", "description": "Hand a cover of at most 1024 pixels to the system media controls" },
+      "native-smtc-cover-size-512": { "title": "System media controls cover: 512 px", "description": "Hand a cover of at most 512 pixels to the system media controls" },
+      "native-smtc-cover-size-300": { "title": "System media controls cover: 300 px", "description": "Hand a cover of at most 300 pixels to the system media controls" },
       "settings-mods": { "title": "Mod settings", "description": "Open the mod system switch and the installed mods" },
       "settings-lab": { "title": "Player page interface", "description": "Jump to the switches that hide or pin parts of the player page" },
       "settings-shino-lab": { "title": "Experimental Features", "description": "Open video playback and the experimental bilibili video background" },
@@ -1363,6 +1373,7 @@ export default {
       "library-wall-windows-picker": { "title": "Pick windows per block", "description": "Choose how many tiles in each wall block are windows" },
       "settings-bravais": { "title": "Bravais wall settings", "description": "Jump to the settings that only apply to the Bravais wall" },
       "library-wall-home-finite-toggle": { "title": "Finite home wall", "description": "Lay the home wall out once without repeating, so dragging stops at its edges" },
+      "library-wall-home-wide-seam-toggle": { "title": "Wide home info strip", "description": "On wide screens, open the home info strip as a spine and contents page, or keep the narrow strip" },
       "library-wall-stack-edges-toggle": { "title": "Collection stack edges", "description": "Show or hide the page edges on album, playlist and folder tiles" },
       "library-wall-collection-tilt-toggle": { "title": "Collection tilt", "description": "Tilt or straighten the wall on playlist, album and artist pages" },
       "library-wall-seam-clear-toggle": { "title": "See-through info strip", "description": "Let the info strip show the visualizer behind the wall" },
@@ -1464,6 +1475,8 @@ export default {
       "smart-beat-on": { "title": "Smart beat mode: On", "description": "Turn the beat effects on (Sonnet and Diorama on the beats, Pendolo on the drums), analysing a track not analysed yet" },
       "visualizer-tempera": { "title": "Visualizer: Tempera", "description": "Switch to the Tempera color-block lyric PV" },
       "visualizer-lumiere": { "title": "Visualizer: Lumiere", "description": "Switch to the Lumiere stage-light lyric PV" },
+      "visualizer-miro": { "title": "Miro", "description": "Switch to Miro for handwritten lyrics over flowing lines" },
+      "visualizer-nebbia-direct-write": { "title": "Nebbia · Direct handwriting", "description": "Write crisp lyrics over frosted glass without wipe marks or droplets. Turn off to restore the glass and transitions." },
       "visualizer-nebbia": { "title": "Visualizer: Nebbia", "description": "Switch to Nebbia, lyrics written on a fogged-up bus window" },
       "visualizer-metaphor": { "title": "Visualizer: Metaphor", "description": "Switch to Metaphor, lyrics of fusing ink, halftone and grain, cut hard between cameras" },
       "visualizer-hanabi": { "title": "Visualizer: Hanabi", "description": "Switch to the Hanabi fireworks lyric PV" },
@@ -1505,7 +1518,6 @@ export default {
       "settings-toggle-follow-system-reduced-motion": { "title": "Follow system reduced motion", "description": "Toggle whether the system animation setting is allowed to reduce motion in the app" },
       "settings-toggle-track-switch-buttons": { "title": "Always show track switch arrows", "description": "Toggle whether the progress bar track switch arrows stay visible beside the title" },
       "settings-toggle-main-window-titlebar": { "title": "Always show window control buttons", "description": "Toggle whether the main window control buttons stay visible" },
-      "settings-toggle-titlebar-side": {"title": "Switch window controls side", "description": "Move window controls between left and right"},
       "settings-toggle-progress-chorus-marker": { "title": "Chorus marker on progress bar", "description": "Toggle the thin tick on the progress bar where the chorus starts, shown when the lyric source gives the chorus position" },
       "settings-toggle-player-header-blur": { "title": "Blurred player header", "description": "Toggle a frosted bar behind the window titlebar on the player page so its buttons stay readable" },
       "settings-toggle-fullscreen-titlebar-button": { "title": "Toggle fullscreen button visibility", "description": "Show or hide the fullscreen button in the desktop window controls" },
@@ -1518,6 +1530,7 @@ export default {
       "settings-toggle-playback-fade": { "title": "Fade on pause and resume", "description": "Toggle the short fade when pausing and resuming playback" },
       "settings-toggle-auto-skip-unplayable": { "title": "Skip unplayable songs", "description": "Toggle counting down to a skip when a song is restricted or fails for an unknown reason" },
       "settings-toggle-shuffle-round-no-repeat": { "title": "Shuffle in rounds", "description": "Toggle keeping songs heard this round after the rest when shuffling, and reshuffling a finished round under list loop" },
+      "settings-toggle-track-click-filtered-queue": { "title": "Clicked song plays filtered results only", "description": "Toggle whether clicking a song in a filtered playlist queues only the filtered songs instead of the whole playlist" },
       "settings-toggle-bottom-subtitle-overlay": { "title": "Toggle bottom subtitle overlay", "description": "Show or hide the whole bottom subtitle overlay" },
       "settings-cycle-subtitle-content-mode": { "title": "Cycle subtitle content mode", "description": "Cycle subtitle content between translation, romanization, and romanization plus translation" },
       "settings-subtitles": { "title": "Subtitles", "description": "Bottom subtitle rows and what each one shows, its backdrop, and the secondary subtitle" },
@@ -1538,7 +1551,11 @@ export default {
     "exitTitle": "You may want to leave the mini player",
     "exitDescription": "The window goes back to the full layout it had before. Leave the mini player?",
     "exitConfirm": "Continue",
-    "stayMini": "Cancel"
+    "stayMini": "Cancel",
+    "playerPreview": "Player page preview",
+    "exitPlayerPreview": "Exit player page preview",
+    "releaseToEnter": "Release to enter mini mode",
+    "releaseToFull": "Release to return to full mode"
   },
   "ui": {
     "visualizerRandom": "Random",
@@ -1612,6 +1629,7 @@ export default {
     "visualizerSonnet": "Sonnet",
     "visualizerTempera": "Tempera",
     "visualizerLumiere": "Lumiere",
+    "visualizerMiro": "Miro",
     "visualizerNebbia": "Nebbia",
     "visualizerMetaphor": "Metaphor",
     "visualizerHanabi": "Hanabi",
@@ -1750,6 +1768,7 @@ export default {
     "pinWindowControls": "Pin window controls",
     "unpinWindowControls": "Unpin window controls",
     "remoteControl": "Remote control",
+    "exitMiniMode": "Return to full mode",
     "seek": "Seek",
     "clearActiveCommand": "Clear active command",
     "playPreview": "Play preview",
@@ -1803,6 +1822,49 @@ export default {
     "extraTranslation": "Translation",
     "extraRomanization": "Romanization",
     "nothingSelected": "Pick at least one source and one format"
+  },
+  "fia": {
+    "external": "Edit an external FIA file",
+    "fileHint": "Drop or choose a .fia file and save a copy without changing the current song.",
+    "pick": "Choose .fia file",
+    "temporary": "Apply for this playback only",
+    "edit": "Edit entire line",
+    "wordText": "Word text",
+    "addTranslation": "Add translation",
+    "loop": "Loop current line",
+    "zoom": "Timeline zoom",
+    "guide": "Drag timestamps to seek, ticks to pan, or edges to trim",
+    "follow": "Follow playback",
+    "head": "Playhead",
+    "timeline": "Timeline",
+    "from": "Start",
+    "to": "End",
+    "done": "Done",
+    "audio": "Load preview audio",
+    "title": "FIA lyric editor",
+    "hint": "Preview, retime words and edit lyrics on a timeline",
+    "failed": "Could not open lyric editor",
+    "drag": "Drag edges to trim, drag the middle to move, click the ruler to listen",
+    "out": "Zoom out",
+    "in": "Zoom in",
+    "keep": "Keep editing",
+    "discard": "Discard changes",
+    "download": "Download .fia",
+    "apply": "Apply to song",
+    "applyFailed": "Could not apply lyrics. Your draft is still here. Retry or download the .fia file.",
+    "applyHint": "Applying replaces the song’s imported lyrics.",
+    "switched": "Song changed. You can still download this draft.",
+    "pause": "Pause",
+    "play": "Play",
+    "listen": "Preview from just before selection",
+    "locate": "Locate current line",
+    "undo": "Undo",
+    "redo": "Redo",
+    "line": "Whole line",
+    "start": "Start (ms)",
+    "end": "End (ms)",
+    "text": "Lyrics (editing re-estimates word times for this line)",
+    "translation": "Translation"
   },
   "lyricFile": {
     "button": "Import / export lyrics",
@@ -1936,6 +1998,7 @@ export default {
       "needsFoliaNote": "This mod needs Folia {{range}}. Update Folia first.",
       "rangeOverriddenDetail": "It says it supports Folia {{range}} only; you let it load anyway. You can stop that under More actions.",
       "tabReadme": "Details",
+    "tabPreview": "Preview",
       "tabSettings": "Settings",
       "tabPermissions": "Permissions",
       "tabRuntime": "Status",
@@ -1981,6 +2044,7 @@ export default {
         "visualizer_beatEffects": "Switch and tune beat effects",
         "visualizer_background": "Switch the player background",
         "visualizer_animationIntensity": "Change the animation intensity",
+        "visualizer_scene": "Switch the player scene",
         "theme_write": "Lay its own theme over the song's",
         "render_export": "Export videos",
         "net_fetch": "Use the network",
@@ -2006,6 +2070,7 @@ export default {
     "visualizerBeatEffectsHint": "Switches the beat effects of smart beat mode on or off and changes their strength; smart beat mode itself stays yours, but under On the effects switched on make the GPU analyse new songs.",
     "visualizerBackgroundHint": "Switches the background type of the player (each background's own pictures and options excepted).",
     "visualizerAnimationIntensityHint": "Changes the animation intensity of the lyrics and the background.",
+    "visualizerSceneHint": "Switches the scene of the player (each scene's own quality, settings and seat map excepted).",
     "signatureBuiltin": "Built-in",
     "signatureBuiltinDetail": "A built-in mod installed with the app: it carries no signature file and none is checked; the installation vouches for it.",
     "kindSource": "Source",
@@ -2538,7 +2603,7 @@ export default {
     "qrSelfCheckItemClock": "System clock",
     "closeLogin": "Close login",
     "logout": "Logout",
-    "backToPlayer": "Back to the lyrics poster",
+    "backToPlayer": "Back to the player page",
     "backToHome": "Return to Home",
     "playAll": "Play All",
     "loadMore": "Load More",
@@ -2759,6 +2824,18 @@ export default {
     "openCommandPaletteQueue": "Open queue in command palette",
     "browserFullscreen": "Fullscreen",
     "madeBy": "Project:",
+    "contributors": "Contributors",
+    "contributorFind": "Find this contributor",
+    "contributorDone": "All lit up! Thanks to every contributor.",
+    "contributorReplay": "Play again",
+    "contributorProfile": "Open {{name}}’s profile",
+    "contributorList": "Contributor list",
+    "contributorSearch": "Search by name or GitHub handle",
+    "contributorLocate": "Locate {{name}} on the wall",
+    "contributorLocateHint": "Double-click for a hint",
+    "contributorHint": "Drag to explore. Double-click a tile to view a profile.",
+    "contributorMiss": "Keep looking",
+    "contributorProgress": "{{found}} / {{total}} lit up",
     "joinCommunity": "Join the community",
     "communityDiscord": "Discord server",
     "communityDiscordHint": "Open the invite link",
@@ -3149,6 +3226,8 @@ export default {
     "bravaisSettingsDesc": "Settings that only apply while the library uses the Bravais wall.",
     "bravaisHomeFinite": "Finite home wall",
     "bravaisHomeFiniteDesc": "The home wall shows each card once, by rank, around the info strip, and stops when you drag to its edge, instead of repeating endlessly. The Explore page keeps its own layout. When off, the home wall loops as usual; filtering and batch mode always use the finite wall.",
+    "bravaisHomeWideSeam": "Wide home info strip",
+    "bravaisHomeWideSeamDesc": "When the window is wide enough (1100px or more), the home info strip opens into two columns, a spine and a contents page, with tabs, sections and shortcuts one per row. When off, the home page keeps the narrow strip at every width. A horizontal info strip is always a row and is not affected.",
     "bravaisStackEdges": "Collection stack edges",
     "bravaisStackEdgesDesc": "Albums, playlists and folders show a couple of offset page edges at the bottom right, like a stack of records. When off they look like ordinary posters; the track count stays in the label.",
     "bravaisCollectionTilt": "Collection tilt",
@@ -3472,10 +3551,6 @@ export default {
     "alwaysShowMainWindowTitlebarDesc": "Keeps the minimize, maximize and close buttons in view.",
     "playerHeaderBlur": "Blurred Player Header",
     "playerHeaderBlurDesc": "Puts the home page's frosted bar behind the window buttons on the player page, so they stay readable over a dark picture in the light theme.",
-    "titlebarSide": "Window controls position",
-    "titlebarSideDesc": "Choose which side contains window controls. Back buttons in the top-left corner move down when controls are on the left.",
-    "titlebarSideLeft": "Left",
-    "titlebarSideRight": "Right",
     "hideFullscreenButton": "Hide fullscreen button",
     "hideFullscreenButtonDesc": "Hides the fullscreen toggle in the window controls",
     "useNativeMacFullscreenButton": "Use native macOS fullscreen button",
@@ -3620,9 +3695,6 @@ export default {
     "gridViewMinCardScale": "Minimum card size",
     "gridViewMinCardScaleHint": "How small the cards far from the centre may get",
     "gridViewMinCardScaleDesc": "How far cards away from the centre are allowed to shrink. Higher keeps the outer grid readable, lower deepens the sense of depth.",
-    "gridViewMinCardOpacity": "Minimum card opacity",
-    "gridViewMinCardOpacityHint": "How faint the cards far from the centre may get",
-    "gridViewMinCardOpacityDesc": "How far cards away from the centre are allowed to fade. Higher keeps the outer grid visible, lower puts more focus on the centre.",
     "gridViewCardFalloffReset": "Restore default falloff",
     "disableVisualizerGeometricBackground": "Hide common geometric background",
     "disableVisualizerGeometricBackgroundDesc": "Hide the shared geometric background shapes on the player page.",
@@ -3666,10 +3738,10 @@ export default {
     "openPlayerOnLaunch": "Open playback view on launch",
     "openPlayerOnLaunchDesc": "Opens the playback view when the app starts. Follows \"View opened by Play\": with Lattice selected, launch opens the queue collage.",
     "wallpaperMode": "Wallpaper mode",
-    "wallpaperModeDesc": "Sinks the window under the desktop as a lyrics wallpaper. No keyboard input",
+    "wallpaperModeDesc": "Sinks the window under the desktop as a lyrics wallpaper. Control keys are unavailable; a text field opens a small typing window that takes the keyboard and IME",
     "wallpaperModeMacPermissionHint": "Mac wallpaper mode needs Input Monitoring: enable Folia in System Settings → Privacy & Security → Input Monitoring, then restart the app.",
     "wallpaperEnterConfirmTitle": "Enter wallpaper mode?",
-    "wallpaperEnterConfirmDesc": "The window will sink to the bottom of the desktop and stay there as a lyrics wallpaper. It can no longer be closed, minimized or moved, and the keyboard cannot reach the app.\n\nTo leave, open the Folia menu in the system tray (the menu bar on macOS) and click \"Wallpaper Mode\" again.",
+    "wallpaperEnterConfirmDesc": "The window will sink to the bottom of the desktop and stay there as a lyrics wallpaper. It can no longer be closed, minimized or moved, and control keys cannot reach the app; a text field opens a small typing window where the keyboard and IME do work.\n\nTo leave, open the Folia menu in the system tray (the menu bar on macOS) and click \"Wallpaper Mode\" again.",
     "wallpaperEnterConfirmAction": "Enter wallpaper mode",
     "wallpaperDisplay": "Wallpaper display",
     "wallpaperDisplayDesc": "The display wallpaper mode uses",
@@ -3850,6 +3922,8 @@ export default {
     "partitaStaggerMax": "Stagger Max",
     "avoidOverlap": "Prevent Overlap",
     "avoidOverlapHint": "Space words by their size when scaled and turned",
+    "handwriting": "Handwriting Strokes",
+    "handwritingHint": "Writes the CJK characters being sung in stroke order using the stroke-order model",
     "fumeSettings": "Fume Tuning",
     "fumeHidePrintSymbols": "Hide Print Stamp",
     "fumeGeometricBackground": "Geometric Shapes",
@@ -3861,6 +3935,8 @@ export default {
     "fumeCameraTrackingSmooth": "Smooth",
     "fumeGlowIntensity": "Active Glow",
     "fumeHeroScale": "Hero Scale",
+    "fumeHandwriting": "Handwriting Strokes",
+    "fumeHandwritingHint": "Writes the CJK characters being sung in stroke order using the stroke-order model",
     "cappellaSettings": "Chorus Tuning",
     "cappellaAvatarSource": "Avatar source",
     "cappellaAvatarSourceCover": "Cover",
@@ -3901,6 +3977,7 @@ export default {
     "liuliBaseOpacity": "Default Opacity",
     "liuliHitOpacity": "Highlight Opacity",
     "liuliGlowStrength": "Highlight Glow",
+    "liuliGlassBlur": "Text Background Blur",
     "claddaghSettings": "Claddagh Settings",
     "claddaghFocusScaleRatio": "Active Lyric Scale Ratio",
     "claddaghRadiusScale": "Orbit Radius Scale",
@@ -4143,6 +4220,9 @@ export default {
     "nebbiaLayoutsHint": "Each line takes the best fit among the compositions that are on; a line too long for any still goes in three rows.",
     "nebbiaJitter": "Handwriting tilt",
     "nebbiaWarp": "Handwriting warp",
+    "nebbiaDirectWrite": "Direct handwriting",
+    "nebbiaDirectWriteHint": "Write crisp lyrics over frosted glass without wipe marks or droplets. Turn off to restore the glass and transitions.",
+    "nebbiaDirectFade": "Fade out",
     "nebbiaCredits": "Write the title at the end",
     "nebbiaCreditsHint": "After the last line, the song title is written in the middle of the glass with the artist below, and stays until the song ends.",
     "nebbiaLayout_ribbon": "Ribbon",
@@ -4231,6 +4311,15 @@ export default {
     "lumiereHideTrailsHint": "Hides every lyric trajectory line, including crossed layouts and orientation changes. Lyrics keep flying along the same paths and seamless transitions keep working.",
     "lumiereSeamlessTransitions": "Seamless transitions",
     "lumiereSeamlessTransitionsHint": "Seamless transitions: paragraph changes hand over inside the same light, like shot changes within a paragraph (beams swing to the new angle, line art redraws, lyrics fly to their new places) instead of a blackout, flare or cross-fade. Trace every move makes lyrics fly on every line change; Hide trajectory lines controls whether their trails are visible.",
+    "miroSnowNight": "Nebbia · Snowy street",
+    "miroSnowNightHint": "Replace the paper with a lightweight snowy street. This turns off transparent background. A transparent player still shows the desktop.",
+    "miroSwapTranslation": "Swap lyrics and translation",
+    "miroSwapTranslationHint": "Write the translation stroke by stroke with the original below. Lines without a translation keep the original.",
+    "miroTransparent": "Transparent background",
+    "miroTransparentHint": "Hide the paper and waves to show the selected background, or the desktop when the player is transparent.",
+    "miroKeywordColors": "Keyword colours",
+    "miroThemeColorMix": "Theme colour share",
+    "miroThemeColorMixHint": "0% keeps Miro’s original colours. At 100%, the paper, waves, lyrics and subtitles follow the theme.",
     "lumiereThemeColorMix": "Theme colour share",
     "lumiereThemeColorMixHint": "Theme colour share: 0 keeps Lumiere's own champagne-gold light; higher values tint beams, smoke and line art with the theme accent, lit lyrics with the primary colour and unsung lyrics with the secondary colour.",
     "lumiereKeywordColors": "Keyword colours",
@@ -4531,9 +4620,29 @@ export default {
     "gpuPreferenceRestartNotice": "Takes effect after Folia restarts",
     "gpuPreferenceCommandLineNotice": "This launch passed a GPU switch on the command line, which takes precedence",
     "gpuPreferenceActive": "In use",
+    "systemMediaControls": "System media controls",
+    "nativeSmtc": "Folia registers the system media controls itself",
+    "nativeSmtcDesc": "Replaces Chromium's own system media controls (SMTC): programs that read what is playing, such as Wallpaper Engine, get a sharper cover. Both the Web and the HiFi engine use it, and media keys and the system flyout work with an exclusive HiFi output too. Applies after a restart",
+    "nativeSmtcNote": "Chromium's own controls shrink the cover to 150 pixels at most; a larger cover needs this switch. While it is on, Chromium's controls are off, so the system shows one Folia session",
+    "nativeSmtcRegistered": "Registered",
+    "nativeSmtcFailed": "Registration failed",
+    "nativeSmtcRestartNotice": "Takes effect after Folia restarts",
+    "nativeSmtcUnavailable": "Not available on this PC",
+    "nativeSmtcUnavailableNotice": "Windows' system media controls component is not available on this PC; Chromium provides the controls for this run as before",
+    "nativeSmtcFailedNotice": "No system media controls for this run: turn this switch off and restart Folia to get them back",
+    "nativeSmtcCoverSize": "Cover size",
+    "nativeSmtcCoverSizeDesc": "Longest side of the cover handed to the system media controls; Original is not resized and is the largest",
+    "nativeSmtcCoverSizeOriginal": "Original",
     "visualizerFrameRateValue": "Limit",
-    "liquidGlassSection": "Liquid Glass",
+    "liquidGlassSection": "Interface Material",
     "liquidGlassSectionDesc": "Adjust the material of Folia's interface components.",
+    "liquidGlassDisabled": "Safe Mode",
+    "liquidGlassDisabledDesc": "For troubleshooting. Press Ctrl+R to reload after enabling.",
+    "liquidGlassBorderStyle": "Border Material",
+    "liquidGlassBorderStyleDesc": "Choose the outer border look of glass elements.",
+    "liquidGlassBorderWin7": "Win7 Style",
+    "liquidGlassBorderOs26": "OS26 Style",
+    "liquidGlassBorderOs27": "OS27 Style",
     "liquidGlassPreset": "Presets",
     "liquidGlassPresetDesc": "Quick looks that set strength, blur and edge bend distance together.",
     "liquidGlassPresetFrosted": "Frosted glass",
@@ -4550,12 +4659,16 @@ export default {
     "liquidGlassThicknessDesc": "How deep inside the refracted band samples its content, as a multiple of the refraction distance: 1× takes only what sits right at the refraction surface (no squeeze), and larger values reach deeper and squeeze the edges flatter. The depth is still limited by half the short side and the corner curvature.",
     "liquidGlassGamma": "Edge Falloff Curve",
     "liquidGlassGammaDesc": "How the refraction strength falls off from the edge toward the centre. Lower values widen the refracted band and soften the transition; higher values concentrate it at the border.",
+    "liquidGlassTextBendDivisor": "Text Refraction Distance",
+    "liquidGlassTextBendDivisorDesc": "Refraction distance for liquid-glass text (such as lyrics) = font size divided by this divisor, i.e. 1/N of the text weight. Smaller values widen the refracted band; larger values keep it near the stroke edge. Affects text glass only, not ordinary glass.",
     "liquidGlassPrecision": "Displacement Map Precision",
     "liquidGlassPrecisionDesc": "The vector map's width, height and corner radius are cut to 1/(5−value) and stretched back. Higher is sharper and costlier. Elements under 100px on either side are unaffected.",
     "liquidGlassBlur": "Blur",
     "liquidGlassBlurDesc": "Blur amount of transparent elements.",
     "liquidGlassSat": "Saturation",
     "liquidGlassSatDesc": "Saturation of the backdrop seen through the glass.",
+    "liquidGlassBgOpacity": "Background Tint Opacity",
+    "liquidGlassBgOpacityDesc": "Opacity of the glass background: white in light mode, black in dark mode. Higher values make the tint stronger.",
     "liquidGlassLight": "Light Effect",
     "liquidGlassLightDesc": "A glow that follows the pointer over the glass, brighter while pressed.",
     "liquidGlassJelly": "Jelly Effect",
@@ -4639,6 +4752,8 @@ export default {
     "autoSkipUnplayableDesc": "When a song needs a membership or purchase, is preview-only, is blocked in your region or fails for an unknown reason, count down and skip to the next one, as with a taken-down song. Songs that need you to sign in, and network problems, are never skipped.",
     "shuffleRoundNoRepeat": "Shuffle in rounds",
     "shuffleRoundNoRepeatDesc": "When you shuffle the queue or shuffle-play, songs you've already heard this round go after the ones you haven't. With list loop on, a finished round is shuffled again on its own. Only shuffled queues are tracked; off, shuffling works as before.",
+    "trackClickFilteredQueue": "Clicked song plays filtered results only",
+    "trackClickFilteredQueueDesc": "With a playlist, album, folder or other song list filtered, clicking a song queues only the songs the filter shows. Off, the whole list is queued, starting from the song you clicked, and the filter only narrows what you see. Play all, shuffle and add to queue are unaffected: with a filter on they always use the filtered songs.",
     "audioOutputDevice": "Current Output Device",
     "audioOutputRefresh": "Refresh",
     "audioOutputUnsupported": "This environment does not support switching audio output devices.",
@@ -4679,6 +4794,13 @@ export default {
     "cacheClearing": "Clearing...",
     "aiServiceProviders": "Provider and key",
     "aiServiceDesc": "Applies to every AI feature: AI theme generation and whatever asks for AI later.",
+    "settingsHeadingAiThemeDecorations": "Lyric decorations",
+    "aiThemeDecorations": "Keyword colors and lyric icons",
+    "aiThemeDecorationsDesc": "Turn keyword coloring and theme icons on or off. The saved theme keeps its colors and icons when this is off.",
+    "aiThemeWordColors": "Keyword coloring",
+    "aiThemeWordColorsDesc": "Color lyrics by keyword.",
+    "aiThemeLyricsIcons": "Lyric icons",
+    "aiThemeLyricsIconsDesc": "Show theme icons beside the lyrics.",
     "aiProvider": "AI Provider",
     "useSystemProxyAI": "Use System Proxy for AI",
     "useSystemProxyAIDesc": "Route strictly AI requests through system proxy.",
@@ -5051,10 +5173,89 @@ export default {
     "noDescription": "No description available",
   },
   "releaseNotes": {
-    "v27_0_2": {
-      "intro": "Welcome to 27.0.2, the Fresco Update—a major update. NetEase now comes from a community source mod, and lyrics can still be fetched anonymously from platforms you have not installed; the local library follows your file tags and only fills gaps online; there is a new lyric style, Tune; and the Bravais home info strip opens into two columns on wide windows. It also fixes the app quitting about ten seconds after start on some networks (when GitHub could not be reached and the update check asked the mirrors).",
+    "v27_1_1": {
+      "intro": "Welcome to 27.1.1, Neve Update Ultimate SP1. Home grid cards now follow the minimum card size setting and support an immersive full-bleed polaroid cover.",
+      "homeGridCardSize": {
+        "title": "Home grid card size",
+        "description": "Home grid cards now follow Settings → Home & playlists → Grid cards → Minimum card size, and the outer cards resize as you drag the slider."
+      },
+      "immersivePolaroidCover": {
+        "title": "Immersive polaroid cover",
+        "description": "With Full-bleed cover on, home cards fill the card with the artwork: the title and artist sit at the bottom over a scrim rising from the system background color (#fff light, #000 dark), keeping the glass edge and highlights without a blur filter."
+      }
+    },
+    "v27_1_0": {
+      "intro": "Welcome to 27.1.0, Neve Update Ultimate. Watch Miro write translated lyrics stroke by stroke over a snowy street.",
       "banner": {
-        "alt": "Folia Deluxe 27.0.2 · Fresco Update Ultimate"
+        "alt": "Folia Deluxe 27.1.0 · Neve Update Ultimate"
+      },
+      "animation": {
+        "title": "Motion polish",
+        "description": "Pressing a glass surface makes nearby glass yield aside radially and bounce back on release; the jelly restore now settles with an underdamped bounce, and the yield motion reaches more places, including the home navigation."
+      },
+      "glassBorder": {
+        "title": "Glass border material",
+        "description": "Settings → Liquid Glass now has a Border Material choice with three styles: Win7's thin full outline, OS26's borderless look and OS27's left/right gradient strokes, applied instantly. Glass containers gain an inner shadow, and window controls use the Win7 border."
+      },
+      "textGlass": {
+        "title": "Text liquid glass",
+        "description": "The Glaze lyric style gains a Text Background Blur control. Text refraction now samples inward from the glyph strokes, with the refraction distance derived from the font size and adjustable in Settings; displacement map precision is adjustable too."
+      },
+      "safetyMode": {
+        "title": "Safe mode",
+        "description": "In Safe Mode liquid glass becomes an opaque fill, making rendering and performance problems easy to isolate. Power-saving GPU and the Power saving preset share the same soft disable: filters and background blur stop, only Background Tint Opacity stays adjustable, and the settings search box layout is fixed."
+      },
+      "glassControls": {
+        "title": "Glass controls",
+        "description": "Switches and segmented choices show a liquid-glass joystick and a press grow; when liquid glass is not in effect they fall back to their plain look."
+      },
+      "miroSnow": {
+        "title": "Miro · Snowy street",
+        "description": "Bring Nebbia’s streetlights and falling snow to Miro, or turn on background transparency to use your own backdrop."
+      },
+      "miroTranslation": {
+        "title": "Miro · Handwritten translations",
+        "description": "Swap the lyrics and translation to write the translation on the main line with the original below. Lines without a translation keep the original text."
+      },
+      "miroColors": {
+        "title": "Miro · Paper colors",
+        "description": "Highlight keywords and adjust how much of your theme colors the paper, ripples and text use. The ripples now respond more gently to the music."
+      },
+      "nebbiaGlass": {
+        "title": "Nebbia · Soft focus",
+        "description": "Direct handwriting keeps the background blurred without wipe marks or droplets. Adjust the mist to soften or sharpen the view."
+      },
+      "modPreview": {
+        "title": "Mod market · Previews",
+        "description": "Mod descriptions now display images and tables. Open the preview tab for a larger view when a preview is available."
+      },
+      "fiaEditor": {
+        "title": "FIA lyrics editor",
+        "description": "Drag words on the timeline to adjust their timing, loop a line and edit the lyrics or translation. Apply your changes to the current song or open an external .fia file and save an edited copy."
+      },
+      "miro": {
+        "title": "Miro · Handwritten lyrics",
+        "description": "Fine lines drift across warm paper by day and a blue background by night. Lyrics appear stroke by stroke in time with the vocals, with optional translation and romanization."
+      },
+      "handwriting": {
+        "title": "Handwritten lyrics",
+        "description": "Turn on Handwriting Strokes in Luminous, Partita, Fume or Mindscape to see Chinese characters and kana drawn in time with the vocals. Nebbia can follow your chosen font, too. Generating new strokes requires WebGPU."
+      },
+      "snowRide": {
+        "title": "Nebbia · Direct handwriting and snow",
+        "description": "Use the pen on the right to turn on Direct handwriting and skip the fogged glass and droplets. Turn it off to restore your settings. With Snow Ride on Snowy street, once the song is analysed, vocals control the snowfall and the bus bounces to the kick drum."
+      },
+      "localCovers": {
+        "title": "Cover art for local music",
+        "description": "Tracks without artwork can borrow their album cover. When matching a folder, you can replace local covers with online artwork. Folia checks existing album names by default, and you can restore the originals."
+      },
+      "remotePlayback": {
+        "title": "Spotify Connect",
+        "description": "Turn on Connect in standard Spotify playback mode to see and control playback in Folia from your phone or another device. It’s off by default and unavailable in Soloist mode."
+      },
+      "windowsMedia": {
+        "title": "Windows media controls",
+        "description": "Let Folia register its own media controls in Settings → Desktop, then restart. Choose the artwork size Windows shows and use media keys even with exclusive HiFi output."
       },
       "lyricFallback": {
         "title": "Anonymous lyrics fallback",
@@ -5074,7 +5275,15 @@ export default {
       },
       "miniMode": {
         "title": "Mini mode",
-        "description": "When you resize the window, dragging it down to the right height brings up a prompt."
+        "description": "When you resize the window, dragging it down to the right height brings up a prompt. A resize that goes above 600 px and back now asks the right question instead of the opposite one, and cancelling no longer leaves an oddly sized window."
+      },
+      "navigationZoom": {
+        "title": "Navigation zoom and readability",
+        "description": "Drag-to-enlarge now scales from the center instead of the top-left, raises the zoomed layer to the very top, and syncs the track rectangle every animation frame so the joystick stays under the pointer. With non-liquid glass the joystick hides outright while the navigation bar still zooms to 1.1x; in Safe Mode the navigation bar does not zoom."
+      },
+      "glassPerformance": {
+        "title": "Glass performance fallback",
+        "description": "Safe Mode, power-saving GPUs and the Power saving preset now share a soft disable: filters and background blur stop applying, only Background Tint Opacity is adjustable in Settings, and the effects come back when you switch to another preset. The refraction pipeline is turned off when refraction strength, bend distance or thickness is zero, saving GPU work."
       },
       "sourceTrim": {
         "title": "Fewer built-in sources",
@@ -6173,6 +6382,9 @@ export default {
       "nothingToFill": "Nothing to fill: the file has it all",
       "nothingNew": "Found, but nothing to fill in",
       "notFound": "Not found",
+      "near": "Another artist, not taken",
+      "nearHint": "Songs found with the same title, length and album but another artist than the file names were not taken ({{count}}). If they look right, take them together: only what the file tags lack is filled in. Untick any you do not want first.",
+      "applyNear": "Take near matches ({{count}})",
       "failed": "Failed",
       "coverFailed": "cover download failed",
       "skipped": "Skipped, nothing filled this time",
@@ -6180,7 +6392,11 @@ export default {
       "notReady": "The file tags are not read yet; try again later",
       "switchesOff": "The online fill switches for title, artists, album and cover are all off, so nothing is matched.",
       "noSource": "No source can match local songs right now, so nothing is matched.",
-      "openSettings": "Open local library settings"
+      "openSettings": "Open local library settings",
+      "replaceCover": "Replace the files' own covers with online ones",
+      "replaceCoverHint": "If a local album is named, only matching albums are used by default. Use local info to restore the cover.",
+      "allowDifferentAlbum": "Allow different or missing album names for this run (may use another edition’s cover)",
+      "replaceCoverSwitchOff": "The online cover switch is off, so nothing can be replaced"
     }
   },
   "librarySuiteOnboarding": {
@@ -6807,7 +7023,6 @@ export default {
         "fullBleed": "Full-bleed cover",
         "square": "Square cards",
         "minScale": "Minimum card size",
-        "minOpacity": "Minimum card opacity",
         "reset": "Restore default falloff"
       },
       "latticeStyle": {
@@ -6884,14 +7099,14 @@ export default {
         "palette": "Command palette"
       },
       "grid": {
-        "help": "Folia and Help entry",
-        "tabs": "Content source tabs",
+        "help": "Help and left rail",
+        "tabs": "Online source categories",
         "search": "Song search",
         "map": "All-collections map",
         "sourceActions": "Source-specific actions",
         "shelf": "3D poster rail",
         "focusedCard": "Focused poster",
-        "focusedCopy": "Focused collection details"
+        "focusedCopy": "Focused collection title"
       },
       "lattice": {
         "back": "Back",
@@ -7323,14 +7538,14 @@ export default {
         "grid": "This is the browsing grid: search and collection navigation live above the cards, while selecting a card opens its songs.",
         "gridNavigation": "Move across cards with scrolling, swiping, or arrow keys, then select the focused card to open it.",
         "gridSearch": "Start typing while a grid is active to filter what is on this page. Escape closes the filter.",
-        "gridHelp": "The gear opens Help. When an update is available, its badge appears here too. Help still contains release notes and the Help-page Ponder entry.",
-        "gridTabs": "The center row holds the first-level tabs: Folia, the current online source, local music, Navidrome, and Stage; the online source's playlists, radio, explore and albums sit in the small capsule below. The online tab carries the current source's name; switch sources from the account. Lattice appears only when a play queue exists.",
-        "gridSearchBox": "The field on the right searches songs in the current source. Enter opens the search workspace; it does not filter the collection posters below.",
+        "gridHelp": "The gear at the top of the left rail opens Help. When an update is available, its badge appears here too. Help still contains release notes and the Help-page Ponder entry.",
+        "gridTabs": "The capsule at the top left holds the current online source's categories: playlists, radio, explore, and albums. The vertical icons on the left are the first-level tabs: Folia, the current online source, local music, Navidrome, and Stage. The online one carries the current source's name; switch sources from the account beside the search box. Lattice appears only when a play queue exists.",
+        "gridSearchBox": "The field at the top right searches songs in the current source; the avatar beside it opens the account. Enter opens the search workspace; it does not filter the collection posters below.",
         "gridTabResult": "Changing tabs replaces the 3D rail with that source's collections and remembers the last focused position for each source.",
-        "gridSourceActions": "These controls appear only when the source needs them: local import and refresh actions, playlist-file import, or a server-library reload.",
+        "gridSourceActions": "These controls on the right appear only when the source needs them: local import and refresh actions, playlist-file import, or a server-library reload.",
         "gridCardMove": "Drag, wheel, or use Left and Right to move the rail. Clicking an off-center poster only centers it; it does not open immediately.",
-        "gridCardOpen": "Click the centered poster again, or press Enter, to open its GridView. The copy below always describes the centered poster.",
-        "gridMap": "The All button opens GridMap for a dense overview. Click to select and activate to enter; {{mod}} + F or typing in GridMap filters collections.",
+        "gridCardOpen": "Click the centered poster again, or press Enter, to open its GridView. The title and subtitle at the top left always describe the centered poster.",
+        "gridMap": "The All button under the top-left title opens GridMap for a dense overview. Click to select and activate to enter; {{mod}} + F or typing in GridMap filters collections.",
         "gridSearchResult": "Submitting the header search opens a separate song workspace. Results can be played, opened by artist or album, or added to the queue.",
         "gridCardKeys": "Left and Right change the centered poster; Enter opens it. Wheel and horizontal drag perform the same focus movement.",
         "gridPageKeys": "Tab / Shift + Tab cycle the tabs, {{mod}} + K opens the command window, {{mod}} + B enters Lattice when a queue exists, and {{mod}} + G opens Ponder for this page.",
@@ -7517,7 +7732,7 @@ export default {
       },
       "desktop": {
         "windowNormal": "The biggest difference between the desktop build and the browser is these three, and none of them live inside the app: one changes where the window sits on the desktop, one lives in the system tray, and one is a second window. Start from this ordinary main window.",
-        "wallpaper": "Wallpaper mode sinks it to the very bottom of the desktop: border and title bar gone, lyrics laid straight onto the desktop, with icons and other windows stacking over them as usual. The cost is the line in settings \u2014 the keyboard no longer reaches it in this mode.",
+        "wallpaper": "Wallpaper mode sinks it to the very bottom of the desktop: border and title bar gone, lyrics laid straight onto the desktop, with icons and other windows stacking over them as usual. The cost is the line in settings \u2014 control keys no longer reach it in this mode; a text field opens a small typing window that the keyboard and IME work in.",
         "wallpaperExit": "Which means you cannot leave wallpaper mode by clicking the window. Use \u201cWallpaper Mode\u201d in the tray menu, or search the same command in the command window.",
         "trayIcon": "This one in the corner of the taskbar is Folia\u2019s tray icon. Settings \u00b7 Desktop can make minimising go straight to the tray \u2014 the main window leaves the taskbar, but playback does not stop and the system media keys keep working.",
         "trayMenu": "Clicking the tray icon opens this column: everything you can do without opening the main window \u2014 show/hide window, open the remote window, transparent background, click-through, always on top, hide the taskbar icon, desktop lyrics, wallpaper mode, reset window, quit. In wallpaper mode it is the only way out.",
@@ -7584,8 +7799,7 @@ export default {
         "fullBleed": "\u201cFull-bleed cover\u201d governs the honeycomb grid inside a collection: turn it on and the artwork fills the whole card, with title and artist moving into a gradient scrim laid over it, the way the queue collage does it.",
         "squareCard": "\u201cSquare cards\u201d only appears once full-bleed is on \u2014 with it off, the row is not on screen at all. Turning it on makes cards as tall as they are wide, so square artwork stops being cropped top and bottom. The card area stays the same, so what it loses in height it gains in width, and the grid spacing follows.",
         "minScale": "This slider does not set the card size. It sets the floor of the falloff: cards further from the centre of the viewport get smaller, and this is how small they are allowed to get. Higher makes the edges easier to read, lower makes the depth stronger.",
-        "minOpacity": "Likewise, this one is how faint they are allowed to get. Together the two decide whether the grid reads as flat or as having depth.",
-        "falloffReset": "Press this to put the falloff back to default. It only resets those two sliders \u2014 the two cover-shape switches are left alone.",
+        "falloffReset": "Press this to put the falloff back to default. It only resets the size slider \u2014 the two cover-shape switches are left alone.",
         "latticeVignette": "The edge vignette lays a faint darkening around the queue collage page, drawing the eye to the posters in the middle. It is only a visual effect and does not touch the queue.",
         "latticeTint": "The poster focus tint makes the playing, focused and hovered posters stand out. Turn it off and the rows for its intensity and its custom colour are hidden as well.",
         "latticeIntensity": "“Overlay intensity” only exists once the tint is on. It is a percentage: at 0 there is no tint; higher makes ordinary posters darker and the playing one stand out more.",

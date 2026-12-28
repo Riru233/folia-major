@@ -37,6 +37,10 @@ const clampClassicWordSpacing = (value: number) => Math.min(2, Math.max(0, value
 const clampOpacityRatio = (value: number | undefined, fallback: number) => (
     Math.min(1, Math.max(0, value ?? fallback))
 );
+/** 琉璃文字背景模糊度是 0..40 的像素值（与全局 blur 量程一致）：越界与缺失都落到 fallback。 */
+const clampBlurPx = (value: number | undefined, fallback: number) => (
+    Math.min(40, Math.max(0, value ?? fallback))
+);
 const clampCladdaghFocusScaleRatio = (val: number) => Math.min(1.5, Math.max(0.0, val));
 const clampCladdaghRadiusScale = (val: number) => Math.min(1.5, Math.max(0.5, val));
 const clampCladdaghEllipseTiltDeg = (val: number) => Math.min(60, Math.max(0, val));
@@ -62,6 +66,7 @@ export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<Classic
         glassBaseOpacity: clampOpacityRatio(classicTuning.glassBaseOpacity, DEFAULT_CLASSIC_TUNING.glassBaseOpacity ?? 0.75),
         glassHitOpacity: clampOpacityRatio(classicTuning.glassHitOpacity, DEFAULT_CLASSIC_TUNING.glassHitOpacity ?? 0.25),
         glassGlowStrength: clampOpacityRatio(classicTuning.glassGlowStrength, DEFAULT_CLASSIC_TUNING.glassGlowStrength ?? 0.6),
+        handwriting: classicTuning.handwriting === true,
     };
     const drag = { onDragStart: onSliderPointerDown, onDragEnd: onSliderCommit };
 
@@ -124,7 +129,13 @@ export const ClassicSettingsPanel: React.FC<VisualizerSettingsPanelProps<Classic
                         />
                     </Row>
                 </Reveal>
-            </Group>
+                <Row label={t('options.handwriting')} hint={t('options.handwritingHint')}>
+                <Toggle
+                    checked={resolvedClassicTuning.handwriting}
+                    onChange={(enabled) => onClassicTuningChange({ handwriting: enabled })}
+                />
+            </Row>
+        </Group>
             {/* 玻璃的两项透明度只有「琉璃」材质用得上：含义与琉璃样式一致，100% = 只剩玻璃。 */}
             <Reveal when={resolvedClassicTuning.textMaterial === 'glass'}>
                 <Group def={LIULI_GLASS_GROUP}>
@@ -179,6 +190,7 @@ export const PartitaSettingsPanel: React.FC<VisualizerSettingsPanelProps<Partita
         staggerMin: Math.min(rawMin, rawMax),
         staggerMax: Math.max(rawMin, rawMax),
         avoidOverlap: partitaTuning.avoidOverlap ?? DEFAULT_PARTITA_TUNING.avoidOverlap,
+        handwriting: partitaTuning.handwriting === true,
     };
     // A slider moved past the other end takes that end along: both ends are sent. Sent alone, the
     // moved end would be put in order by the tuning's merge (partita/tuning.ts), which swaps the
@@ -218,6 +230,12 @@ export const PartitaSettingsPanel: React.FC<VisualizerSettingsPanelProps<Partita
                 <Toggle
                     checked={Boolean(resolvedPartitaTuning.avoidOverlap)}
                     onChange={(enabled) => onPartitaTuningChange?.({ avoidOverlap: enabled })}
+                />
+            </Row>
+            <Row label={t('options.handwriting')} hint={t('options.handwritingHint')}>
+                <Toggle
+                    checked={Boolean(resolvedPartitaTuning.handwriting)}
+                    onChange={(enabled) => onPartitaTuningChange({ handwriting: enabled })}
                 />
             </Row>
             <SliderRow
@@ -266,6 +284,7 @@ export const FumeSettingsPanel: React.FC<VisualizerSettingsPanelProps<FumeTuning
         cameraSpeed: Math.min(1.85, Math.max(0.55, fumeTuning.cameraSpeed)),
         glowIntensity: Math.min(1.8, Math.max(0, fumeTuning.glowIntensity)),
         heroScale: Math.min(1.32, Math.max(0.82, fumeTuning.heroScale)),
+        handwriting: fumeTuning.handwriting,
     };
     const handleFumeTuningChange = (patch: Partial<FumeTuning>) => {
         onFumeTuningChange?.(patch);
@@ -348,6 +367,12 @@ export const FumeSettingsPanel: React.FC<VisualizerSettingsPanelProps<FumeTuning
                     format={times}
                     onChange={(value) => handleFumeTuningChange({ heroScale: value })}
                 />
+                <Row label={t('options.fumeHandwriting')} hint={t('options.fumeHandwritingHint')}>
+                    <Toggle
+                        checked={resolvedFumeTuning.handwriting}
+                        onChange={(next) => handleFumeTuningChange({ handwriting: next })}
+                    />
+                </Row>
             </Group>
             <Group def={FUME_RENDER_GROUP}>
                 <LyricRenderQualityRows
@@ -622,6 +647,7 @@ export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning
         colorScheme: tiltTuning?.colorScheme ?? DEFAULT_TILT_TUNING.colorScheme ?? 'default',
         glassBaseOpacity: clampOpacityRatio(tiltTuning?.glassBaseOpacity, DEFAULT_TILT_TUNING.glassBaseOpacity ?? 0.75),
         glassHitOpacity: clampOpacityRatio(tiltTuning?.glassHitOpacity, DEFAULT_TILT_TUNING.glassHitOpacity ?? 0.25),
+        glassBlur: clampBlurPx(tiltTuning?.glassBlur, DEFAULT_TILT_TUNING.glassBlur ?? 3),
     };
 
     const handleTiltTuningChange = (patch: Partial<TiltTuning>) => {
@@ -707,6 +733,17 @@ export const TiltSettingsPanel: React.FC<VisualizerSettingsPanelProps<TiltTuning
                         step={0.05}
                         format={percent}
                         onChange={(value) => handleTiltTuningChange({ glassHitOpacity: value })}
+                    />
+                    {/* 文字背景模糊度：模糊字形背后采到的画面，0 = 清楚。 */}
+                    <SliderRow
+                        {...drag}
+                        label={t('options.liuliGlassBlur')}
+                        value={resolvedTuning.glassBlur}
+                        min={0}
+                        max={40}
+                        step={0.5}
+                        format={(value) => `${value}px`}
+                        onChange={(value) => handleTiltTuningChange({ glassBlur: value })}
                     />
                 </Group>
             </Reveal>

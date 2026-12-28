@@ -469,12 +469,13 @@ const PanelHandle: React.FC<PanelHandleProps> = ({
                 data-glass
                 data-glass-jelly
                 data-glass-light
+                data-glass-bg-global="false"
                 onPointerDown={handleToggleButtonPointerDown}
                 onPointerMove={handleToggleButtonPointerMove}
                 onPointerUp={clearToggleButtonGesture}
                 onPointerCancel={clearToggleButtonGesture}
                 onClick={handleToggleButtonClick}
-                className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg backdrop-blur-md transform
+                className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-300 shadow-lg transform
                              absolute right-0 top-0 z-10 ${isOpen ? "bg-white text-black" : isDaylight ? "bg-white/70 text-zinc-900" : "bg-black/40 text-white"}`}
                 style={{
                   touchAction: canSlideOpenCommandPalette ? "none" : undefined,

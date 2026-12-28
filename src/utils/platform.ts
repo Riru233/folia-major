@@ -14,6 +14,20 @@ export const isLinuxPlatform = typeof navigator !== 'undefined'
     && !navigator.userAgent.toLowerCase().includes('android');
 
 /**
+ * Linux (every distribution) or Android. The desktop app reports its platform through
+ * window.electron.platform; browsers and Android builds of the web renderer through the user
+ * agent, where Android's UA also contains "Linux".
+ */
+export const isLinuxOrAndroidPlatform = (): boolean => {
+    if (typeof window !== 'undefined' && window.electron?.platform) {
+        return window.electron.platform === 'linux' || window.electron.platform === 'android';
+    }
+    if (typeof navigator === 'undefined') return false;
+    const agent = navigator.userAgent.toLowerCase();
+    return agent.includes('linux') || agent.includes('android');
+};
+
+/**
  * Whether this is Windows. Pausing for voice input is for the Windows desktop app only: the
  * settings window asks this before it offers the row, the settings search before it lists it, and
  * the command palette before it offers the command.

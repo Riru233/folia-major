@@ -123,14 +123,12 @@ const PonderGrid3dCardStyleSurface: React.FC<SurfaceProps> = ({ accent, line, ou
     </div>
 );
 
-/** 预览那一条里每张卡片有多大（占这一条高度的几成）和多淡：离中间越远越小越淡。 */
-const PREVIEW_CARDS = [
-    [0.34, 0.35], [0.46, 0.6], [0.62, 0.85], [0.76, 1], [0.62, 0.85], [0.46, 0.6], [0.34, 0.35],
-] as const;
+/** 预览那一条里每张卡片有多大（占这一条高度的几成）：离中间越远越小。 */
+const PREVIEW_CARD_SIZES = [0.34, 0.46, 0.62, 0.76, 0.62, 0.46, 0.34] as const;
 
 /**
  * 主页与歌单 · 网格卡片：标题那一行右端是「恢复默认衰减」；卡顶上一条预览，下面全画幅封面的开关
- * 和两条衰减滑杆。
+ * 和衰减滑杆。
  *
  * 「正方形卡片」画在结果层里：真实界面里它要等「全画幅封面」打开才渲染出来。
  */
@@ -148,17 +146,16 @@ const PonderGridViewCardSurface: React.FC<SurfaceProps> = ({ accent, line, outli
                 className="flex items-center justify-center gap-[2.5%] rounded-lg"
                 style={{ ...relativeRectStyle(V.preview), backgroundColor: 'var(--st-pv)' }}
             >
-                {PREVIEW_CARDS.map(([size, opacity], index) => (
+                {PREVIEW_CARD_SIZES.map((size, index) => (
                     <span
                         key={index}
                         className="aspect-[3/4] rounded-sm"
-                        style={{ height: `${size * 100}%`, backgroundColor: index === 3 ? accent : outline, opacity: index === 3 ? 0.8 : opacity }}
+                        style={{ height: `${size * 100}%`, backgroundColor: index === 3 ? accent : outline }}
                     />
                 ))}
             </span>
             <ToggleRow marker="data-ponder-grid-view-full-bleed" rect={V.fullBleed} line={line} accent={accent} />
             <SliderRow marker="data-ponder-grid-view-min-scale" rect={V.minScale} line={line} accent={accent} fill={0.3} />
-            <SliderRow marker="data-ponder-grid-view-min-opacity" rect={V.minOpacity} line={line} accent={accent} fill={0.42} />
         </PonderSurfaceBase>
 
         {/* 开了全画幅封面，缩进一级的「正方形卡片」那一行才长出来。纯叠加：底下那屏要留着。 */}

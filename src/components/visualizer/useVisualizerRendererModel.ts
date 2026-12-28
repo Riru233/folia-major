@@ -4,6 +4,7 @@ import { PlayerState, type Theme, type VisualizerMode } from '../../types';
 import type { VisualizerBackgroundConfig } from './backgrounds/definition';
 import { audioBands, audioPower, lyricCurrentTime } from '../../stores/motionSignals';
 import { useAppViewStore } from '../../stores/useAppViewStore';
+import { useIsMiniLayout } from '../../stores/useBottomDockStore';
 import { useAppChromeStore } from '../../stores/useAppChromeStore';
 import { useSettingsModalStore } from '../../stores/useSettingsModalStore';
 import { useThemeSettingsStore } from '../../stores/useThemeSettingsStore';
@@ -71,6 +72,7 @@ export const useVisualizerRendererModel = ({
     onBack,
 }: VisualizerRendererModelDeps) => {
     const currentView = useAppViewStore(state => state.view);
+    const isMiniLayout = useIsMiniLayout();
     const isPanelOpen = useAppViewStore(state => state.isPanelOpen);
     const isPlayerChromeHidden = useAppChromeStore(state => state.isPlayerChromeHidden);
     const onPlayerPanelGuideHotspotChange = useAppChromeStore(state => state.setIsPlayerPanelGuideHotspotActive);
@@ -187,8 +189,8 @@ export const useVisualizerRendererModel = ({
         onLyricLineSeek: getVisualizerRegistryEntry(visualizerMode).seeksOnLineClick ? onLyricLineSeek : undefined,
         // The back button goes back to the player page, so it belongs to that page only. The renderer
         // stays mounted on the home page (the picture behind the wall), and a back button there would
-        // sit in the top-left corner over the home surface.
-        onBack: resolveVisualizerBackAction(currentView, onBack),
+        // sit in the top-left corner over the home surface. Mini mode hides it in both tiers.
+        onBack: isMiniLayout ? undefined : resolveVisualizerBackAction(currentView, onBack),
         isPanelOpen,
         alwaysShowBackButton: alwaysShowPlayerBackButton || isPanelOpen,
         onPlayerPanelGuideHotspotChange,

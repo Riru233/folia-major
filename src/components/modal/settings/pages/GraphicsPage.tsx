@@ -18,6 +18,7 @@ import {
   LIQUID_GLASS_DISTORTION_SUPPORTED,
   LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE,
   type LiquidGlassLengthUnit,
+  type LiquidGlassBorderStyle,
 } from "../../../../shinoinject/liquidglass";
 import {
   LIQUID_GLASS_PRESETS,
@@ -28,6 +29,7 @@ import { VISUALIZER_FRAME_RATE_OPTIONS } from "../../../../utils/frameRateLimite
 import { formatLyricRenderScale, LYRIC_RENDER_SCALES } from "../../../../utils/lyricRenderQuality";
 import { LYRIC_ANTIALIAS_LABEL_KEYS } from "../../../visualizer/renderQuality/LyricRenderQualityRows";
 import { NATIVE_BLUR_SUPPORTED } from '../../../../utils/nativeBlurSupport';
+import { isGlowBlurQuantizeSupported } from '../../../../utils/glowBlurQuantize';
 import {
   openPerfCheck } from '../../../perfCheck/openPerfCheck';
 import { Button, Group,
@@ -90,6 +92,8 @@ const GLASS_GPU_BLOCKED = LIQUID_GLASS_BLOCKED_BY_GPU_PREFERENCE;
 
 const O = {
     perfCheck: option(PERFORMANCE, 'perfCheck', 'options.perfCheck', { electronOnly: true }),
+  glassDisabled: option(GLASS, "liquidGlassDisabled", "options.liquidGlassDisabled"),
+  glassBorderStyle: option(GLASS, "liquidGlassBorderStyle", "options.liquidGlassBorderStyle"),
   glassPreset: option(GLASS, "liquidGlassPreset", "options.liquidGlassPreset"),
   staticMode: option(
     PERFORMANCE,
@@ -133,7 +137,9 @@ const O = {
     "options.backgroundThrottling",
     { electronOnly: true },
   ),
-  glowFix: option(PERFORMANCE, "glowBlurQuantize", "options.glowBlurQuantize"),
+    glowFix: option(PERFORMANCE, 'glowBlurQuantize', 'options.glowBlurQuantize', {
+        available: () => isGlowBlurQuantizeSupported(),
+    }),
   gpuPreference: option(PERFORMANCE, "gpuPreference", "options.gpuPreference", {
     electronOnly: true,
     available: () => IS_WINDOWS_DESKTOP,
@@ -161,6 +167,9 @@ const O = {
   glassGamma: option(GLASS, "liquidGlassGamma", "options.liquidGlassGamma", {
     available: () => GLASS_DISTORTION,
   }),
+  glassTextBendDivisor: option(GLASS, "liquidGlassTextBendDivisor", "options.liquidGlassTextBendDivisor", {
+    available: () => GLASS_DISTORTION,
+  }),
   glassPrecision: option(GLASS, "liquidGlassPrecision", "options.liquidGlassPrecision", {
     available: () => GLASS_DISTORTION,
   }),
@@ -168,6 +177,7 @@ const O = {
   glassSat: option(GLASS, "liquidGlassSat", "options.liquidGlassSat", {
     available: () => GLASS_DISTORTION,
   }),
+  glassBgOpacity: option(GLASS, "liquidGlassBgOpacity", "options.liquidGlassBgOpacity"),
   glassLight: option(GLASS, "liquidGlassLight", "options.liquidGlassLight"),
   glassJelly: option(GLASS, "liquidGlassJelly", "options.liquidGlassJelly"),
 };
@@ -244,6 +254,14 @@ const PRESET_LABEL_KEY: Record<LiquidGlassPresetId, string> = {
   eco: "options.liquidGlassPresetEco",
 };
 
+/** 边框材质的三种风格：win7 极细 outline、os26 无边框、os27 左右渐变外描边。 */
+const BORDER_STYLE_VALUES: readonly LiquidGlassBorderStyle[] = ["win7", "os26", "os27"];
+const BORDER_STYLE_LABEL_KEY: Record<LiquidGlassBorderStyle, string> = {
+  win7: "options.liquidGlassBorderWin7",
+  os26: "options.liquidGlassBorderOs26",
+  os27: "options.liquidGlassBorderOs27",
+};
+
 const GraphicsPage: React.FC = () => {
     const { t } = useTranslation();
     const { isDaylight } = useSettingsKitTheme();
@@ -275,6 +293,8 @@ const GraphicsPage: React.FC = () => {
     })));
     const glass = useLiquidGlassSettingsStore(
         useShallow((state) => ({
+            glassDisabled: state.glassDisabled,
+            borderStyle: state.borderStyle,
             strength: state.strength,
             blur: state.blur,
             sat: state.sat,
@@ -283,21 +303,32 @@ const GraphicsPage: React.FC = () => {
             thickness: state.thickness,
             gamma: state.gamma,
             precision: state.precision,
+            bgOpacity: state.bgOpacity,
             light: state.light,
             jelly: state.jelly,
             setStrength: state.handleSetLiquidGlassStrength,
+            setGlassDisabled: state.handleSetGlassDisabled,
+            setBorderStyle: state.handleSetLiquidGlassBorderStyle,
             setBlur: state.handleSetLiquidGlassBlur,
             setSat: state.handleSetLiquidGlassSat,
             setBend: state.handleSetLiquidGlassBend,
             setBendUnit: state.handleSetLiquidGlassBendUnit,
             setThickness: state.handleSetLiquidGlassThickness,
             setGamma: state.handleSetLiquidGlassGamma,
+            textBendDivisor: state.textBendDivisor,
+            setTextBendDivisor: state.handleSetLiquidGlassTextBendDivisor,
             setPrecision: state.handleSetLiquidGlassPrecision,
+            setBgOpacity: state.handleSetLiquidGlassBgOpacity,
             setLight: state.handleSetLiquidGlassLight,
             setJelly: state.handleSetLiquidGlassJelly,
             setParams: state.handleSetLiquidGlassParams,
         })),
     );
+    // 软禁用（节能 GPU / 安全模式 / 节能预设）：滤镜、光效、果冻一律不生效，只有颜色浓度可调。
+    // 节能预设本身仍可选，否则用户没法从这个预设切回其它预设。
+    const ecoActive = glass.strength === 0 && glass.blur === 0 && glass.bend === 0;
+    const GLASS_PRESET_DISABLED = GLASS_GPU_BLOCKED || glass.glassDisabled;
+    const GLASS_SOFT_DISABLED = GLASS_PRESET_DISABLED || ecoActive;
     // 折射面距离的两种单位：px 直接是像素，% 是元素短边的百分比（50% 即延伸到中心）。
     // 切换单位时保留同一个数字、按新单位重新钳制（100px ↔ 100%），不做尺寸换算 —— 各元素的尺寸
     // 不一样，换算出来的数字对另一个元素反而不准。
@@ -344,6 +375,7 @@ const GraphicsPage: React.FC = () => {
     // Native blur can drop frames on some GPUs, so switching it on asks first.
     const [nativeBlurAsking, setNativeBlurAsking] = useState(false);
     const frameRateLimited = visualizer.frameRate !== 'off';
+    const glowFixSupported = isGlowBlurQuantizeSupported();
 
   return (
       <>
@@ -410,17 +442,19 @@ const GraphicsPage: React.FC = () => {
                         <Toggle checked={backgroundThrottling} onChange={setBackgroundThrottling} />
                     </Row>
                 )}
-                <Row
-                    option={O.glowFix}
-                    hint={(
-                        <>
-                            {t('options.glowBlurQuantizeDesc')}{' '}
-                            <Link href={CHROMIUM_FD_EXHAUSTION_DOCS_URL}>{t('options.glowBlurQuantizeDocs')}</Link>
-                        </>
-                    )}
-                >
-                    <Toggle checked={visualizer.glowFix} onChange={visualizer.setGlowFix} />
-                </Row>
+                {glowFixSupported && (
+                    <Row
+                        option={O.glowFix}
+                        hint={(
+                            <>
+                                {t('options.glowBlurQuantizeDesc')}{' '}
+                                <Link href={CHROMIUM_FD_EXHAUSTION_DOCS_URL}>{t('options.glowBlurQuantizeDocs')}</Link>
+                            </>
+                        )}
+                    >
+                        <Toggle checked={visualizer.glowFix} onChange={visualizer.setGlowFix} />
+                    </Row>
+                )}
                 {IS_WINDOWS_DESKTOP && <GpuPreferenceRow option={O.gpuPreference} />}
             </Group>
 
@@ -457,8 +491,27 @@ const GraphicsPage: React.FC = () => {
             <Row sub notice={t("options.liquidGlassGpuBlockedNotice")} />
           )}
           <Row
+            option={O.glassDisabled}
+            hint={t("options.liquidGlassDisabledDesc")}
+          >
+            <Toggle checked={glass.glassDisabled} onChange={glass.setGlassDisabled} />
+          </Row>
+          <Row
+            option={O.glassBorderStyle}
+            hint={t("options.liquidGlassBorderStyleDesc")}
+          >
+            <Segmented<LiquidGlassBorderStyle>
+              value={glass.borderStyle}
+              options={BORDER_STYLE_VALUES.map(style => ({
+                value: style,
+                label: t(BORDER_STYLE_LABEL_KEY[style]),
+              }))}
+              onChange={glass.setBorderStyle}
+            />
+          </Row>
+          <Row
             option={O.glassPreset}
-            disabled={GLASS_GPU_BLOCKED}
+            disabled={GLASS_PRESET_DISABLED}
             hint={t("options.liquidGlassPresetDesc")}
             below={
               <GlassPresetGrid
@@ -472,7 +525,7 @@ const GraphicsPage: React.FC = () => {
           {GLASS_DISTORTION && (
             <Row
               option={O.glassStrength}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassStrengthDesc")}
             >
               <Slider
@@ -488,14 +541,14 @@ const GraphicsPage: React.FC = () => {
           {GLASS_DISTORTION && (
             <Row
               option={O.glassBend}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassBendDesc")}
             >
               <Segmented<LiquidGlassLengthUnit>
                 value={glass.bendUnit}
                 options={glassLengthUnits}
                 onChange={glass.setBendUnit}
-                disabled={GLASS_GPU_BLOCKED}
+                disabled={GLASS_SOFT_DISABLED}
               />
               <Slider
                 value={glass.bend}
@@ -514,7 +567,7 @@ const GraphicsPage: React.FC = () => {
           {GLASS_DISTORTION && (
             <Row
               option={O.glassThickness}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassThicknessDesc")}
             >
               <Slider
@@ -530,7 +583,7 @@ const GraphicsPage: React.FC = () => {
           {GLASS_DISTORTION && (
             <Row
               option={O.glassGamma}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassGammaDesc")}
             >
               <Slider
@@ -545,8 +598,24 @@ const GraphicsPage: React.FC = () => {
           )}
           {GLASS_DISTORTION && (
             <Row
+              option={O.glassTextBendDivisor}
+              disabled={GLASS_SOFT_DISABLED}
+              hint={t("options.liquidGlassTextBendDivisorDesc")}
+            >
+              <Slider
+                value={glass.textBendDivisor}
+                min={LIQUID_GLASS_PARAM_BOUNDS.textBendDivisor.min}
+                max={LIQUID_GLASS_PARAM_BOUNDS.textBendDivisor.max}
+                step={0.5}
+                onChange={glass.setTextBendDivisor}
+                format={(value) => `1/${value}`}
+              />
+            </Row>
+          )}
+          {GLASS_DISTORTION && (
+            <Row
               option={O.glassPrecision}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassPrecisionDesc")}
             >
               <Slider
@@ -561,7 +630,7 @@ const GraphicsPage: React.FC = () => {
           )}
           <Row
             option={O.glassBlur}
-            disabled={GLASS_GPU_BLOCKED}
+            disabled={GLASS_SOFT_DISABLED}
             hint={t("options.liquidGlassBlurDesc")}
           >
             <Slider
@@ -576,7 +645,7 @@ const GraphicsPage: React.FC = () => {
           {GLASS_DISTORTION && (
             <Row
               option={O.glassSat}
-              disabled={GLASS_GPU_BLOCKED}
+              disabled={GLASS_SOFT_DISABLED}
               hint={t("options.liquidGlassSatDesc")}
             >
               <Slider
@@ -589,16 +658,30 @@ const GraphicsPage: React.FC = () => {
               />
             </Row>
           )}
+          {/* 软禁用（节能 / 安全模式）只留颜色浓度可调：滤镜、光效、果冻都关掉，但背景色仍生效。 */}
+          <Row
+            option={O.glassBgOpacity}
+            hint={t("options.liquidGlassBgOpacityDesc")}
+          >
+            <Slider
+              value={glass.bgOpacity}
+              min={LIQUID_GLASS_PARAM_BOUNDS.bgOpacity.min}
+              max={LIQUID_GLASS_PARAM_BOUNDS.bgOpacity.max}
+              step={0.05}
+              onChange={glass.setBgOpacity}
+              format={(value) => `${Math.round(value * 100)}%`}
+            />
+          </Row>
           <Row
             option={O.glassLight}
-            disabled={GLASS_GPU_BLOCKED}
+            disabled={GLASS_SOFT_DISABLED}
             hint={t("options.liquidGlassLightDesc")}
           >
             <Toggle checked={glass.light} onChange={glass.setLight} />
           </Row>
           <Row
             option={O.glassJelly}
-            disabled={GLASS_GPU_BLOCKED}
+            disabled={GLASS_SOFT_DISABLED}
             hint={t("options.liquidGlassJellyDesc")}
           >
             <Toggle checked={glass.jelly} onChange={glass.setJelly} />

@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { motion, useMotionValue, animate, AnimatePresence, useDragControls, useIsPresent } from 'framer-motion';
 import { ChevronLeft, Crosshair, Disc, Download, ImagePlus, Play, Plus, Shuffle, Loader2, Heart, ListOrdered, ListPlus, NotebookPen, Pencil, RefreshCw, Trash2, Star, Tags } from 'lucide-react';
 import GridPanelToggleButton from '../shared/GridPanelToggleButton';
-import { gridGlassCircleStyle } from '../shared/gridGlassChrome';
 import { useGlass } from '@/shinoinject/useGlass';
 import { useTranslation } from 'react-i18next';
 import { SongResult, type LocalSong, type StatusMessage, Theme, type UnifiedSong } from '../../../../types';
@@ -290,7 +289,6 @@ export const GridView: React.FC<GridViewProps> = ({
     // printed label under its artwork.
     const squareCards = useGridViewSettingsStore(state => state.gridViewSquareCards) && fullBleedCover;
     const minCardScale = useGridViewSettingsStore(state => state.gridViewMinCardScale);
-    const minCardOpacity = useGridViewSettingsStore(state => state.gridViewMinCardOpacity);
     // The stand-in: a card at the hero's place that a cover flying to this page lands on. It is
     // there from the first render (the overlay measures it in the commit that mounts the page),
     // shows the picture that flies, and is the loading card for as long as no track has come.
@@ -392,7 +390,6 @@ export const GridView: React.FC<GridViewProps> = ({
         cardHeight: layoutConfig.cardHeight,
         visibilityBuffer: GRID_VIEW_CARD_VISIBILITY_BUFFER,
         minScale: minCardScale,
-        minOpacity: minCardOpacity,
     }), [
         clipRadius,
         containerSize.height,
@@ -402,7 +399,6 @@ export const GridView: React.FC<GridViewProps> = ({
         layoutConfig.lodEnd,
         layoutConfig.lodStart,
         layoutConfig.maxDistance,
-        minCardOpacity,
         minCardScale,
     ]);
 
@@ -589,8 +585,14 @@ export const GridView: React.FC<GridViewProps> = ({
         playableTracks,
         matchIndexes,
         contextTracks: contextActionTracks,
+        trackClickQueue,
         occurrences: trackOccurrences,
     } = collectionView;
+    // PolaroidCard 的 memo 比较不看 onSelect，卡片手里可能是早先渲染的闭包：点的那一刻再读最新的队列。
+    const trackClickQueueRef = useRef(trackClickQueue);
+    useEffect(() => {
+        trackClickQueueRef.current = trackClickQueue;
+    }, [trackClickQueue]);
 
     useEffect(() => {
         if (isDraggingRef.current || pendingFocusCommitTimeoutRef.current) return;
@@ -1235,7 +1237,7 @@ export const GridView: React.FC<GridViewProps> = ({
                                 onSelect={() => {
                                     if (mode === 'tracks' && onSelectTrack && item.rawTrack) {
                                         persistNavigationState(idx);
-                                        onSelectTrack(item.rawTrack, contextActionTracks);
+                                        onSelectTrack(item.rawTrack, trackClickQueueRef.current);
                                     } else if (mode === 'collection' && onSelectCollection) {
                                         onSelectCollection(item.rawCollection || item);
                                     }
@@ -1290,7 +1292,6 @@ export const GridView: React.FC<GridViewProps> = ({
         fullBleedCover,
         isEditMode,
         focusedIndex,
-        contextActionTracks,
         onSelectTrack,
         onSelectCollection,
         onSelectArtist,
@@ -1408,7 +1409,7 @@ export const GridView: React.FC<GridViewProps> = ({
                 if (mode === 'tracks' && onSelectTrack && focusedItem.rawTrack) {
                     e.preventDefault();
                     persistNavigationState(focusedIndex);
-                    onSelectTrack(focusedItem.rawTrack, contextActionTracks);
+                    onSelectTrack(focusedItem.rawTrack, trackClickQueue);
                 } else if (mode === 'collection' && onSelectCollection) {
                     e.preventDefault();
                     onSelectCollection(focusedItem.rawCollection || focusedItem);
@@ -1455,7 +1456,7 @@ export const GridView: React.FC<GridViewProps> = ({
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [
         baseCoords,
-        contextActionTracks,
+        trackClickQueue,
         focusedIndex,
         gridItems,
         isCreatePlaylistOpen,
@@ -1682,7 +1683,6 @@ export const GridView: React.FC<GridViewProps> = ({
                     data-glass-light
                     data-glass-bend="5"
                     className="w-10 h-10 rounded-full flex items-center justify-center transition-all shadow-lg hover:scale-105 active:scale-95"
-                    style={gridGlassCircleStyle(isDaylight)}
                 >
                     <ChevronLeft size={20} />
                 </button>
@@ -1839,8 +1839,8 @@ export const GridView: React.FC<GridViewProps> = ({
                             <div
                                 {...(fullBleedCover ? {} : { [MORPH_TARGET_ATTR]: '' })}
                                 className={fullBleedCover
-                                    ? 'absolute inset-0 bg-zinc-200/60 dark:bg-zinc-800/60'
-                                    : 'relative w-full aspect-square rounded-[28.8px] overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 shadow-inner'}
+                                    ? 'rounded-[28.8px] absolute inset-0 bg-zinc-200/60 dark:bg-zinc-800/60'
+                                    : 'rounded-[28.8px] relative w-full aspect-square overflow-hidden bg-zinc-200/60 dark:bg-zinc-800/60 shadow-inner'}
                             >
                                 {standIn.coverUrl && (
                                     <img src={standIn.coverUrl} alt="" draggable={false} decoding="sync" className="absolute inset-0 h-full w-full object-cover" />
@@ -1853,9 +1853,7 @@ export const GridView: React.FC<GridViewProps> = ({
                             <div className={fullBleedCover ? 'absolute inset-x-0 bottom-0 flex flex-col gap-1 p-3 text-left' : 'pt-3 text-left'}>
                                 <div
                                     {...{ [CARD_TITLE_ATTR]: '' }}
-                                    className={fullBleedCover
-                                        ? 'text-sm tracking-tight leading-snug line-clamp-3 whitespace-normal break-words'
-                                        : 'text-[22px] font-normal tracking-tight opacity-90 max-w-full line-clamp-4 whitespace-normal break-words'}
+                                    className={'text-[22px] font-normal tracking-tight opacity-90 max-w-full line-clamp-4 whitespace-normal break-words'}
                                 >
                                     {standIn.title ?? collectionName ?? title}
                                 </div>

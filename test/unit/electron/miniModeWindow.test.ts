@@ -12,6 +12,8 @@ const {
     animateWindowBounds,
     MINI_MODE_ANIMATION_GRACE_MS,
     MINI_MODE_RESIZE_SETTLE_MS,
+    MINI_MODE_LEAVE_CONFIRM_MS,
+    MINI_MODE_PROMPT_HEIGHT,
 } = require('../../../electron/miniModeWindow.cjs') as {
     attachMiniModeWindow: (options: {
         win: FakeWindow;
@@ -19,7 +21,11 @@ const {
         onPrompt?: (prompt: string | null) => void;
         isEligible?: () => boolean;
     }) => {
-        controller: { phase: () => string; seed: (bounds: Bounds) => void };
+        controller: {
+            phase: () => string;
+            seed: (bounds: Bounds) => void;
+            restoreBounds: () => Bounds | null;
+        };
         answer: (accept: boolean) => boolean;
         dispose: () => void;
     };
@@ -32,6 +38,8 @@ const {
     }) => () => void;
     MINI_MODE_ANIMATION_GRACE_MS: number;
     MINI_MODE_RESIZE_SETTLE_MS: number;
+    MINI_MODE_LEAVE_CONFIRM_MS: number;
+    MINI_MODE_PROMPT_HEIGHT: number;
 };
 
 interface Bounds {
@@ -130,6 +138,29 @@ describe('attachMiniModeWindow', () => {
         onPrompt: prompt => prompts.push(prompt),
     });
 
+    /** 走一遍拖矮 + 答「是」，停在迷你档。 */
+    const enterMini = (win: FakeWindow, attached: ReturnType<typeof attach>) => {
+        win.bounds = at(900, 599);
+        win.emitResize();
+        vi.advanceTimersByTime(MINI_MODE_RESIZE_SETTLE_MS + 400);
+        attached.answer(true);
+        vi.advanceTimersByTime(400);
+        expect(attached.controller.phase()).toBe('mini');
+    };
+
+    /** 同一次拖动：先拉过 600 并停顿一下让 settle 触发，再缩到 400 才松手。 */
+    const dragOutAndBack = (win: FakeWindow) => {
+        win.bounds = at(600, 650);
+        win.emitResize();
+        vi.advanceTimersByTime(50);
+        win.bounds = at(600, 700);
+        win.emitResize();
+        vi.advanceTimersByTime(MINI_MODE_RESIZE_SETTLE_MS);
+        win.bounds = at(600, 400);
+        win.emitResize();
+        vi.advanceTimersByTime(MINI_MODE_RESIZE_SETTLE_MS);
+    };
+
     it('animates the prompt page in instead of jumping, and draws it before the window has finished growing', () => {
         const win = new FakeWindow(at(1200, 800));
         const prompts: Array<string | null> = [];
@@ -144,11 +175,11 @@ describe('attachMiniModeWindow', () => {
         // 提示页先出来，窗口还在长
         expect(prompts).toEqual(['enter']);
         vi.advanceTimersByTime(20);
-        expect(win.bounds.height).not.toBe(200);
+        expect(win.bounds.height).not.toBe(MINI_MODE_PROMPT_HEIGHT);
         expect(win.bounds.height).toBeLessThan(599);
 
         vi.advanceTimersByTime(200);
-        expect(win.bounds).toEqual(at(600, 200));
+        expect(win.bounds).toEqual(at(600, MINI_MODE_PROMPT_HEIGHT));
     });
 
     it('does not treat the frames of its own animation as the user letting go', () => {
@@ -180,7 +211,7 @@ describe('attachMiniModeWindow', () => {
         win.emitResize();
         vi.advanceTimersByTime(MINI_MODE_RESIZE_SETTLE_MS);
         vi.advanceTimersByTime(200);
-        expect(win.bounds).toEqual(at(600, 200));
+        expect(win.bounds).toEqual(at(600, MINI_MODE_PROMPT_HEIGHT));
 
         // 收尾里晚到的 resize 不算一次松手
         win.emitResize();
@@ -208,10 +239,63 @@ describe('attachMiniModeWindow', () => {
 
         expect(attached.answer(true)).toBe(true);
         expect(prompts).toEqual(['enter', null]);
-        // 动画起点是提示页的 600×200，所以宽度不再变，高度往 100 收
-        expect(win.bounds.height).toBeLessThanOrEqual(200);
+        // 动画起点是提示页的 600×提示页高度，所以宽度不再变，高度往 100 收
+        expect(win.bounds.height).toBeLessThanOrEqual(MINI_MODE_PROMPT_HEIGHT);
         vi.advanceTimersByTime(200);
         expect(win.bounds).toEqual(at(600, 100));
+    });
+
+    it('treats a drag above 600 and back as one gesture, asking to exit instead of enter', () => {
+        const win = new FakeWindow(at(1200, 800));
+        const prompts: Array<string | null> = [];
+        const attached = attach(win, prompts);
+        attached.controller.seed(win.getBounds());
+        enterMini(win, attached);
+
+        dragOutAndBack(win);
+        // 拉过 600 的停顿没有提交退出，记住的正常尺寸也没被 600×700 覆盖。
+        expect(attached.controller.phase()).toBe('askingExit');
+        expect(prompts).toContain('exit');
+        expect(attached.controller.restoreBounds()).toEqual(at(1200, 800));
+
+        // 取消：回到 600×100，而不是拖出来的 600×700。
+        attached.answer(false);
+        vi.advanceTimersByTime(400);
+        expect(attached.controller.phase()).toBe('mini');
+        expect(win.bounds).toEqual(at(600, 100));
+    });
+
+    it('restores the remembered normal size when that same drag is confirmed', () => {
+        const win = new FakeWindow(at(1200, 800));
+        const prompts: Array<string | null> = [];
+        const attached = attach(win, prompts);
+        attached.controller.seed(win.getBounds());
+        enterMini(win, attached);
+
+        dragOutAndBack(win);
+        attached.answer(true);
+        vi.advanceTimersByTime(400);
+        expect(attached.controller.phase()).toBe('normal');
+        expect(win.bounds).toEqual(at(1200, 800));
+    });
+
+    it('commits the exit after a pull above 600 really settles', () => {
+        const win = new FakeWindow(at(1200, 800));
+        const prompts: Array<string | null> = [];
+        const attached = attach(win, prompts);
+        attached.controller.seed(win.getBounds());
+        enterMini(win, attached);
+
+        win.bounds = at(600, 700);
+        win.emitResize();
+        vi.advanceTimersByTime(MINI_MODE_RESIZE_SETTLE_MS);
+        expect(attached.controller.phase()).toBe('leavingMini');
+        expect(attached.controller.restoreBounds()).toEqual(at(1200, 800));
+
+        // 真的松手了：安静够久就落定退出，并记住用户拉到的尺寸。
+        vi.advanceTimersByTime(MINI_MODE_LEAVE_CONFIRM_MS);
+        expect(attached.controller.phase()).toBe('normal');
+        expect(attached.controller.restoreBounds()).toEqual(at(600, 700));
     });
 
     it('stops listening when disposed', () => {
