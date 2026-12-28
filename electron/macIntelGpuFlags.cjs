@@ -1,23 +1,30 @@
 // electron/macIntelGpuFlags.cjs
-// Which Chromium GPU switches an Intel Mac needs. The ANGLE-on-Metal rendering slowdown this
-// works around was a Chromium bug limited to macOS Sonoma (14) and Sequoia (15). From macOS 26
-// Tahoe Apple removed AGL and Chromium's Metal path no longer has the bug, so forcing the old
-// --use-angle=gl (OpenGL) backend there drops the app to a slower, deprecated path.
+// Which Chromium GPU switches an Intel Mac needs. On macOS Sonoma (14) and Sequoia (15), ANGLE on
+// Metal had a Chromium rendering-performance bug, so --use-angle=gl (OpenGL) was the workaround.
+// From macOS 26 Tahoe Apple removed AGL and Chromium dropped the Mac OpenGL backend entirely:
+// --use-angle=gl then falls back to the software "Apple Software Renderer", where WebGL context
+// creation fails ("BindToCurrentSequence failed"). Those versions must force --use-angle=metal,
+// with --ignore-gpu-blocklist so a blocklisted Intel/AMD GPU still gets hardware Metal.
 
 /** macOS major versions where the ANGLE/Metal slowdown exists and OpenGL is still the fix. */
-const AFFECTED_MACOS_MAJORS = ['14', '15'];
+const OPEN_GL_MAJORS = ['14', '15'];
 
 /**
- * The Chromium switches to add for this machine, as [name, value?] pairs. Only Intel Macs on
- * Sonoma/Sequoia get the workaround; every other machine renders on Chromium's default backend.
+ * The Chromium switches to add for this machine, as [name, value?] pairs. Only Intel Macs get an
+ * explicit ANGLE backend: Sonoma/Sequoia use OpenGL, macOS 26 and later use Metal, every other
+ * machine renders on Chromium's default backend.
  */
 function macIntelGpuFlags({ platform, arch, systemVersion }) {
     if (platform !== 'darwin' || arch !== 'x64') return [];
     const major = String(systemVersion).split('.')[0];
-    if (!AFFECTED_MACOS_MAJORS.includes(major)) return [];
+    if (!/^\d+$/.test(major)) return [];
+    let angle;
+    if (OPEN_GL_MAJORS.includes(major)) angle = 'gl';
+    else if (Number(major) >= 26) angle = 'metal';
+    else return [];
     return [
         ['ignore-gpu-blocklist'],
-        ['use-angle', 'gl'],
+        ['use-angle', angle],
         ['enable-gpu-rasterization'],
     ];
 }
