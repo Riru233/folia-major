@@ -58,9 +58,11 @@ export default function WindowControls({
   const [isFullscreen, setIsFullscreen] = useState(false);
   // 窗口带系统红绿灯时，最小化/最大化/关闭由系统接管，这里只剩固定、遥控和全屏。
   const nativeTrafficLights = useNativeTrafficLights();
-  const buttonBaseClass = `flex items-center justify-center h-[calc(100% - 6px)] mb-[6px] transition-all border-[1px] border-[#fff7] border-solid duration-200 text-white outline outline-1 outline-solid outline-[rgba(120,120,120,0.5)]
+  // mac 用圆形液态玻璃按钮：p-3 会把 25px 的内容区挤到 1px、图标直接消失，所以这里不设 padding，
+  // 尺寸和圆点间距交给 w/h 与 m-1，颜色继承外层的 isDaylight 明暗，shrink-0 防止 flex 把图标压小。
+  const buttonBaseClass = `flex items-center justify-center transition-all duration-200
   ${
-        isMac ? 'before:top-1.5 before:-bottom-0.5' : 'before:top-0.5 before:bottom-0.5'}`
+        isMac ? 'mt-2 mr-2 w-[30px] h-[30px] shrink-0 rounded-full' : 'text-white before:top-0.5 before:bottom-0.5 h-[calc(100% - 6px)] mb-[6px]'}`
   // 指针是否停在控制栏上：没固定时靠它把按钮留在可见状态，移开就随标题栏一起收起。
   const [isPointerInside, setIsPointerInside] = useState(false);
   // 触控按压中：整条控制栏一起放大到 1.5 倍，抬手或手势被取消就还原。
@@ -155,11 +157,12 @@ export default function WindowControls({
 
   const remoteControlVisible = controlsVisible;
   const standardControlsVisible = controlsVisible;
-  const remoteBtnClass = `${buttonBaseClass} w-9 mr-[1px] ${
+  const remoteBtnClass = `${buttonBaseClass} ${isMac ? '':'w-9 mr-[1px]'} ${
     remoteControlVisible
       ? isDaylight
-        ? "pointer-events-auto translate-y-0 bg-[linear-gradient(135deg,#fffa_20%,transparent)] hover:bg-[#307aa9]"
-        : "pointer-events-auto translate-y-0 bg-[linear-gradient(135deg,#333a_20%,transparent)] hover:bg-[#324b5a]"
+      // 适配Mac
+        ? `pointer-events-auto translate-y-0 ${isMac?'hover:bg-[#f0f0f3aa]':'bg-[linear-gradient(135deg,#fffa_20%,transparent)] hover:bg-[#307aa9]'}`
+        : `pointer-events-auto translate-y-0 ${isMac?'hover:bg-[#2c2c2faa]':'bg-[linear-gradient(135deg,#333a_20%,transparent)] hover:bg-[#324b5a]'}`
       : "pointer-events-none opacity-0 -translate-y-1"
   }`;
   const btnClass = `${buttonBaseClass} w-11 mr-[1px] ${
@@ -169,8 +172,8 @@ export default function WindowControls({
         : "pointer-events-auto translate-y-0 bg-[linear-gradient(135deg,#333a_20%,transparent)] hover:bg-[#324b5a]"
       : "pointer-events-none opacity-0 -translate-y-1"
   }`;
-  const pinBtnClass = `${remoteBtnClass} w-9 mr-[1px] ${
-    isTitlebarPinned ? "bg-[#307aa9] shadow-[inset_0_0_0_1px_#fff8]" : ""
+  const pinBtnClass = `${remoteBtnClass} ${
+    isTitlebarPinned ? `${isMac?'bg-[#0069ccaa] text-white hover:bg-[#0069cc66]':'bg-[#307aa9aa]'} shadow-[inset_0_0_0_1px_#fff8]` : ""
   }`;
   const closeBtnClass = `${buttonBaseClass} w-11 mr-[3px] ${
     standardControlsVisible
@@ -186,7 +189,7 @@ export default function WindowControls({
     hoveredControl === control ? (
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-0 rounded-full"
         style={{
           background: `radial-gradient(circle 26px at 50% ${hoverLocalY}px, ${
             control === "close" ? "#cc361c" : "#307aa9"
@@ -407,7 +410,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
-      data-glass-border="win7"
+      data-glass-border={isMac ? "os27" : "win7"}
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -428,9 +431,9 @@ export default function WindowControls({
     >
       {touchHoverOverlay("pin")}
       {isTitlebarPinned ? (
-        <PinOff className="relative drop-shadow-[0_0_1px_#000] hover:drop-shadow-[0_0_1px_#000,0_0_1px_#000]" size={14} />
+        <PinOff className={`relative shrink-0 ${isMac?'':'drop-shadow-[0_0_1px_#000] hover:drop-shadow-[0_0_1px_#000,0_0_1px_#000]'}`} size={14} />
       ) : (
-        <Pin className="relative drop-shadow-[0_0_1px_#000] hover:drop-shadow-[0_0_1px_#000,0_0_1px_#000]" size={14} />
+        <Pin className={`relative shrink-0 ${isMac?'':'drop-shadow-[0_0_1px_#000] hover:drop-shadow-[0_0_1px_#000,0_0_1px_#000]'}`} size={14} />
       )}
     </button>
   );
@@ -439,7 +442,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
-      data-glass-border="win7"
+      data-glass-border={isMac ? "os27" : "win7"}
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -452,13 +455,13 @@ export default function WindowControls({
       onClick={() => void electron.leaveMiniMode?.()}
     >
       {touchHoverOverlay("leaveMini")}
-      <Maximize2 className="relative drop-shadow-[0_0_1px_#000] hover:drop-shadow-[0_0_1px_#000,0_0_1px_#000]" size={15} />
+      <Maximize2 className={`relative shrink-0 ${isMac?'':'drop-shadow-[0_0_1px_#000] hover:drop-shadow-[0_0_1px_#000,0_0_1px_#000]'}`} size={15} />
     </button>
   ) : (
     <button
       data-glass
       data-glass-bg-global="false"
-      data-glass-border="win7"
+      data-glass-border={isMac ? "os27" : "win7"}
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -470,7 +473,7 @@ export default function WindowControls({
       onClick={() => void electron.openRemoteControl?.()}
     >
       {touchHoverOverlay("remote")}
-      <Radio className="relative drop-shadow-[0_0_1px_#000] hover:drop-shadow-[0_0_1px_#000,0_0_1px_#000]" size={15} />
+      <Radio className={`relative shrink-0 ${isMac?'':'drop-shadow-[0_0_1px_#000] hover:drop-shadow-[0_0_1px_#000,0_0_1px_#000]'}`} size={15} />
     </button>
   );
 
@@ -478,7 +481,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
-      data-glass-border="win7"
+      data-glass-border={isMac ? "os27" : "win7"}
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -511,7 +514,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
-      data-glass-border="win7"
+      data-glass-border={isMac ? "os27" : "win7"}
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -532,7 +535,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
-      data-glass-border="win7"
+      data-glass-border={isMac ? "os27" : "win7"}
       data-glass-strength="5"
       data-glass-blur="2.5"
       data-glass-bend="5"
@@ -598,7 +601,7 @@ export default function WindowControls({
     <button
       data-glass
       data-glass-bg-global="false"
-      data-glass-border="win7"
+      data-glass-border={isMac ? "os27" : "win7"}
       data-glass-strength="8"
       data-glass-blur="1"
       data-glass-bend="120"
@@ -638,7 +641,7 @@ export default function WindowControls({
     <div
       data-glass-jelly={isTitlebarPinned ? "" : undefined}
       ref={rootRef}
-      className={`relative z-[10000] flex h-full ${isMac ? '[&_svg]:translate-y-1' : ''} ${isDaylight ? 'text-zinc-800' : 'text-[var(--text-primary)]'}`}
+      className={`relative z-[10000] flex h-full ${isDaylight ? 'text-zinc-800' : 'text-[var(--text-primary)]'}`}
       onPointerDown={handleTouchPressStart}
       onPointerMove={handleTouchMove}
       onPointerUp={handleTouchRelease}
@@ -657,7 +660,7 @@ export default function WindowControls({
       {/* 触控放大朝控制栏所在的那一侧展开：靠右时钉住右上角，靠左时钉住左上角。
           按住时放大，点一下之后一直留着（isTouchEnlarged，按控制栏外面才收回），两者共用这一个缩放。 */}
       <div
-        className={`flex h-full ${
+        className={`flex h-full ${isMac ? 'items-center' : ''} ${
           side === "left" ? "origin-top-left" : "origin-top-right"
         } transition-transform duration-200${
           isTouchPressed || isTouchEnlarged ? " scale-150" : ""
