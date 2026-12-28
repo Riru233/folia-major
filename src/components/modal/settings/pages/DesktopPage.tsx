@@ -24,7 +24,6 @@ const O = {
     hideTaskbarIcon: option(WINDOW, 'hideTaskbarIcon', 'options.hideTaskbarIcon'),
     hideFullscreenButton: option(WINDOW, 'hideFullscreenButton', 'options.hideFullscreenButton'),
     nativeMacFullscreen: option(WINDOW, 'useNativeMacFullscreenButton', 'options.useNativeMacFullscreenButton'),
-    nativeMacTrafficLights: option(WINDOW, 'useNativeMacTrafficLights', 'options.useNativeMacTrafficLights'),
     wallpaperMode: option(WINDOW, 'wallpaperMode', 'options.wallpaperMode'),
     // Drawn only with more than one display connected, where wallpaper mode can use any of them.
     wallpaperDisplay: option(WINDOW, 'wallpaperDisplay', 'options.wallpaperDisplay', { available: hasWallpaperDisplayChoice }),
@@ -35,7 +34,7 @@ const PLATFORM = typeof window === 'undefined' ? undefined : window.electron?.pl
 const IS_MAC = PLATFORM === 'darwin';
 const HAS_WALLPAPER_MODE = IS_MAC || PLATFORM === 'win32' || PLATFORM === 'linux';
 const UI_ZOOM_CHOICES = UI_ZOOM_STEPS.map(step => ({ value: String(step), label: `${step}%` }));
-const MAC_ONLY: SettingsOptionDef[] = [O.nativeMacFullscreen, O.nativeMacTrafficLights, O.wallpaperDock];
+const MAC_ONLY: SettingsOptionDef[] = [O.nativeMacFullscreen, O.wallpaperDock];
 
 // The search lists the two macOS rows only on macOS.
 export const OPTIONS: SettingsOptionDef[] = [
@@ -64,10 +63,8 @@ const DesktopPage: React.FC = () => {
     const chrome = usePlayerChromeSettingsStore(useShallow(state => ({
         hideFullscreenButton: state.hideFullscreenButton,
         nativeMacFullscreen: state.useNativeMacFullscreenButton,
-        trafficLights: state.useNativeMacTrafficLights,
         setHideFullscreenButton: state.handleToggleHideFullscreenButton,
         setNativeMacFullscreen: state.handleToggleNativeMacFullscreenButton,
-        setTrafficLights: state.handleToggleNativeMacTrafficLights,
     })));
 
     return (
@@ -106,15 +103,6 @@ const DesktopPage: React.FC = () => {
                 {IS_MAC && (
                     <Row option={O.nativeMacFullscreen} hint={t('options.useNativeMacFullscreenButtonDesc')}>
                         <Toggle checked={chrome.nativeMacFullscreen} onChange={chrome.setNativeMacFullscreen} />
-                    </Row>
-                )}
-                {IS_MAC && (
-                    <Row
-                        option={O.nativeMacTrafficLights}
-                        hint={t('options.useNativeMacTrafficLightsDesc')}
-                        note={t('options.useNativeMacTrafficLightsNotice')}
-                    >
-                        <Toggle checked={chrome.trafficLights} onChange={chrome.setTrafficLights} />
                     </Row>
                 )}
                 {HAS_WALLPAPER_MODE && (

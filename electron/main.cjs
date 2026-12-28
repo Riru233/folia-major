@@ -779,7 +779,7 @@ async function relaunchForWallpaperModeChange(nextEnabled, expectedGeneration = 
       exitMacWallpaperMode();
       // 壁纸会话用的是无边框窗口；开着「原生红绿灯」时退出后重建一次，红绿灯才回得来。
       if (mainWindow && !mainWindow.isDestroyed() && shouldRebuildAfterMacWallpaper({
-        settingEnabled: readStoredBoolean(USE_NATIVE_MAC_TRAFFIC_LIGHTS_SETTING_KEY, false),
+        settingEnabled: true,
         nativeTrafficLights: mainWindow.__nativeTrafficLights === true,
       })) {
         await rebuildMainWindowForMacWallpaper();
@@ -6059,12 +6059,11 @@ function createWindow(options = {}) {
   // window remembers what it was built as so the reconcile path can detect mismatches.
   const useTransparentWindow = isTransparentPlayerBackgroundEnabled()
     && !(useWindowsWallpaper && !isWindowsWallpaperTransparentSupported());
-  // macOS 正常模式：开了「原生红绿灯」设置才用 hidden 标题栏替代自绘窗口按钮；
-  // 壁纸模式仍是完全无边框，沉进桌面层的窗口不能带着红绿灯。默认关，关时与主线行为一致。
+  // macOS 正常模式强制用 hidden 标题栏保留系统红绿灯（x86 与 ARM 一致，dev 与生产一致，不经用户选择）；
+  // 壁纸模式仍完全无边框，沉进桌面层的窗口不能带着红绿灯。
   const useMacNativeTrafficLights = process.platform === 'darwin'
     && !isWallpaperModeEnabled()
-    && !useWallpaperGeometry
-    && readStoredBoolean(USE_NATIVE_MAC_TRAFFIC_LIGHTS_SETTING_KEY, false);
+    && !useWallpaperGeometry;
   const enableNativeBlur = NATIVE_BLUR_SUPPORTED && store.get('enable_player_page_native_blur') === true;
   let win;
   try {
