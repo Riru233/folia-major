@@ -1,7 +1,8 @@
-# 修改文件注意
+# 全局强制规则：修改文件前停止 DEV
 
-修改文件会导致文件锁问题，引发DEV服务器闪退的情况，这里必须注意！！！
-**修改文件必须避免如下导致dev闪退的情况：**
+**AI 代理修改任何文件前，必须先确认 DEV 监听进程已停止。** 检查 `vite`、`npm run dev`、`electron .`、`node dev/sources/build.mjs --watch` 是否在运行（Windows 可看 3000 端口）；只要有一个在运行，就禁止编辑文件。需要修改时先请用户停止，或经用户同意后停止，改完再启动。禁止在 DEV 运行期间用编辑工具/apply_patch 写入、批量替换或连续改多个文件。
+
+修改文件会导致文件锁问题，引发 DEV 服务器闪退，例如：
 
 ```log
 Error: EBUSY: resource busy or locked, watch 'E:\code\modify\folia-major\src\components\docked-player\.DockedPlayerBar.tsx.18852.f29ebd34-7a2d-4137-a5b6-55d4bfc15219.tmpdir\DockedPlayerBar.tsx.tmp'
