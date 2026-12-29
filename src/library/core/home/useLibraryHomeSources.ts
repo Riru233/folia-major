@@ -22,6 +22,7 @@ import { getPersonalFmSelectionLabel } from '../../../services/onlineMusic/fmMod
 import { builtinSourcesSettled } from '../../../services/onlineMusic/sourceReadiness';
 import { useLibraryAccountProviders } from '../account/useLibraryAccount';
 import { useShinoLabStore } from '../../../shinoinject/lab/useShinoLabStore';
+import { providerDisplayName } from '../../../i18n/providerName';
 
 // src/library/core/home/useLibraryHomeSources.ts
 // 首页的来源与页签：当前页（搜索导航 store 持有）、当前在线来源（provider、账户、能力）、
@@ -149,7 +150,9 @@ export const useLibraryHomeSources = ({
         return () => { live = false; };
     }, []);
     const noSources = sourcesSettled && providers.length === 0;
-    const onlineLabel = noSources ? t('home.onlineGroup') : online.providerLabel;
+    const onlineLabel = noSources
+        ? t('home.onlineGroup')
+        : (online.provider ? providerDisplayName(t, online.provider, online.providerLabel) : online.providerLabel);
     const groups = useMemo(
         () => resolveHomeGroups({ tabs, active: tab, onlineLabel, rememberedOnlineTab }),
         [onlineLabel, rememberedOnlineTab, tab, tabs],

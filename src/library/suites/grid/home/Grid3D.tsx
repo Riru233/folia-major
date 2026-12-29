@@ -1429,6 +1429,7 @@ export const Grid3D: React.FC<Grid3DProps> = (props) => {
                     tabs={homeTabs}
                     activeTab={homeViewTab}
                     onlineTarget={onlineGroup?.target ?? undefined}
+                    onlineLabel={onlineGroup?.label}
                     videoTarget={videoGroup?.target ?? undefined}
                     onSelectTab={tab => {
                         selectHomeTab(tab);

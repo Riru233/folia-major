@@ -37,6 +37,8 @@ interface Grid3DNavProps {
     onSelectTab: (tab: LibraryHomeTabKey) => void;
     /** 「在线音乐」入口点进去的页（宿主记住的在线页）；不传时取第一个可用的在线页。 */
     onlineTarget?: LibraryHomeTabKey;
+    /** 当前在线音源的名称（用于浮层导航里该入口的悬停与长按标签）；未传时退回「在线音乐」。 */
+    onlineLabel?: string;
     /** 「在线视频」入口点进去的页；不传时取第一个可用的视频页。 */
     videoTarget?: LibraryHomeTabKey;
     extraTabs?: readonly LibraryHomeExtraTab[];
@@ -211,6 +213,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
     activeTab,
     onSelectTab,
     onlineTarget,
+    onlineLabel,
     videoTarget,
     extraTabs,
     stageEnabled,
@@ -254,7 +257,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
             };
         };
         const merged = [
-            collapse(ONLINE_TAB_KEYS, ONLINE_NAV_KEY, t('home.onlineMusic')),
+            collapse(ONLINE_TAB_KEYS, ONLINE_NAV_KEY, onlineLabel || t('home.onlineMusic')),
             collapse(VIDEO_TAB_KEYS, VIDEO_NAV_KEY, t('home.videoGroup')),
         ].filter((group): group is { index: number; item: { key: string; label: string; disabledReason?: string } } => Boolean(group));
         if (merged.length === 0) return tabs;
@@ -266,7 +269,7 @@ export const Grid3DNav: React.FC<Grid3DNavProps> = ({
             }
             return [tab];
         });
-    }, [tabs, t]);
+    }, [onlineLabel, tabs, t]);
 
     // 竖栏的落点：在线那一项交给宿主记住的在线页（group.target），其余按 key 原样切。
     const activateNavItem = (key: string) => {
