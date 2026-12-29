@@ -3,19 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LayoutDashboard, Loader2, Search, Settings, X } from 'lucide-react';
 import type { Theme } from '../../../types';
-import type { LibraryAccountController } from '../../core/account/account.contract';
 import type { LibraryHomeScanProgress } from '../../core/home/homeModel.contract';
-import SwitcherPill from '../../../components/login/SwitcherPill';
 import { useUpdateIndicator } from '../../../hooks/useUpdateIndicator';
 import { useGlass } from '@/shinoinject/useGlass';
 
 // src/library/suites/vertical/VerticalHeader.tsx
 // 垂直样式首页的顶部玻璃栏：复用 grid 的液态玻璃表面参数，提供设置（含更新红点）、队列拼贴、
-// 本地扫描进度、在线平台切换（SwitcherPill）与搜索框。
+// 本地扫描进度与搜索框。
 
 interface VerticalHeaderProps {
-    account: LibraryAccountController;
-    isOnlineGroup: boolean;
     isDaylight: boolean;
     theme: Theme;
     showLattice: boolean;
@@ -32,8 +28,6 @@ interface VerticalHeaderProps {
 }
 
 export const VerticalHeader: React.FC<VerticalHeaderProps> = ({
-    account,
-    isOnlineGroup,
     isDaylight,
     theme,
     showLattice,
@@ -174,10 +168,6 @@ export const VerticalHeader: React.FC<VerticalHeaderProps> = ({
             </div>
 
             <div className="flex items-center gap-3">
-                {isOnlineGroup && (
-                    <SwitcherPill variant="header" account={account} />
-                )}
-
                 <form
                     onSubmit={onSubmitSearch}
                     role="search"

@@ -496,7 +496,8 @@ export default {
     "needsSignIn": "登录 {{name}} 后显示",
     "loading": "加载中…",
     "exploreUnavailable": "当前平台没有探索页",
-    "backToPlayer": "回到播放器"
+    "backToPlayer": "回到播放器",
+    "user": "用户"
   },
   "libraryBravais": {
     "suiteName": "Bravais 墙面",

@@ -496,7 +496,8 @@ export default {
     "needsSignIn": "Sign in to {{name}} to see this",
     "loading": "Loading…",
     "exploreUnavailable": "This platform has no explore page",
-    "backToPlayer": "Back to the player"
+    "backToPlayer": "Back to the player",
+    "user": "User"
   },
   "libraryBravais": {
     "suiteName": "Bravais wall",

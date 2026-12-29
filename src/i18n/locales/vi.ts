@@ -496,7 +496,8 @@ export default {
     "needsSignIn": "Đăng nhập {{name}} để xem",
     "loading": "Đang tải…",
     "exploreUnavailable": "Nền tảng này không có trang khám phá",
-    "backToPlayer": "Quay lại trình phát"
+    "backToPlayer": "Quay lại trình phát",
+    "user": "Người dùng"
   },
   "libraryBravais": {
     "suiteName": "Không gian Bravais",

@@ -496,7 +496,8 @@ export default {
     "needsSignIn": "Masuk ke {{name}} untuk melihat ini",
     "loading": "Memuat…",
     "exploreUnavailable": "Platform ini tidak punya halaman jelajah",
-    "backToPlayer": "Kembali ke pemutar"
+    "backToPlayer": "Kembali ke pemutar",
+    "user": "Pengguna"
   },
   "libraryBravais": {
     "suiteName": "Dinding Bravais",

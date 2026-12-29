@@ -27,6 +27,13 @@ import { useLibraryHomeNavidrome } from '../../core/home/navidrome/useLibraryHom
 import { isNavidromeHomeSection, type NavidromeHomeSection } from '../../core/home/navidrome/navidromeHomeModel';
 import { isOnlineHomeTab, resolveOnlineTabUnavailableReason, translateHomeMessage } from '../../core/home/homeSources';
 import { FOLIA_HOME_SECTIONS, isFoliaHomeSection, useFoliaHomeSectionStore } from '../../core/home/foliaHomeSection';
+import { useLibraryAccountProviders } from '../../core/account/useLibraryAccount';
+import { providerDisplayName } from '../../../i18n/providerName';
+import { openLoginWindow, useLoginWindowStore } from '../../../components/login/loginWindowStore';
+import { AccountPicture, PlatformMark } from '../../../components/login/PlatformMark';
+import { pillProvider, rowStatus } from '../../../components/login/platformRows';
+import { settingsTokens } from '../../../components/modal/settings/kit/kitTheme';
+import { openSettings } from '../../../stores/useSettingsModalStore';
 import { useOwnExploreSections } from '../../../components/app/home/explore/ownSections';
 import { hasExploreWallEntries } from '../../../components/app/lattice/exploreWall';
 import { useSongNoteTagCards } from '../../../components/song-notes/useSongNoteTagCards';
@@ -43,11 +50,11 @@ import './vertical.css';
 
 // src/library/suites/vertical/VerticalHome.tsx
 // 垂直样式首页（Windows Media Center 极简构图 + grid 液态玻璃质感）：
-// 纵向排布一级分类（Folia、在线音乐、本地，启用时含 Navidrome），选中项正下方横向展开二级入口：
+// 纵向排布一级分类（Folia、当前在线音源名、本地，启用时含 Navidrome），选中项正下方横向展开二级入口：
 // - Folia：歌单、标签
-// - 在线音乐：歌单、推荐、探索、专辑
+// - 在线音源：歌单、推荐、探索、专辑、用户（已登录显示头像 + 右下角音源图标，未登录显示音源图标）
 // - 本地：文件夹、专辑、艺术家
-// 聚焦项呈现为带封面拼贴的液态玻璃卡片，其余项保持通透的大图标与文字。
+// 聚焦项呈现为带封面拼贴或主视觉的液态玻璃卡片，其余项保持通透的大图标与文字。
 
 const WHEEL_STEP_LOCK_MS = 220;
 const KEY_REPEAT_LOCK_MS = 120;
@@ -233,17 +240,32 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     const activeProviderId = online.providerId;
     const activeUser = online.user;
     const activeAccountView = online.accountView;
+    const { providers: accountProviders, activeProviderId: accountProviderId } = useLibraryAccountProviders(account);
+    const userProvider = useMemo(
+        () => pillProvider(accountProviders, accountProviderId),
+        [accountProviders, accountProviderId],
+    );
+    const userProviderStatus = userProvider ? rowStatus(userProvider) : 'signed-out';
+    const userProviderLabel = userProvider ? providerDisplayName(t, userProvider) : '';
+    const userPillLanding = useLoginWindowStore(
+        state => state.landing !== null && state.landing === userProvider?.providerId,
+    );
+    const [onlineUserFocused, setOnlineUserFocused] = useState(false);
+    const accountMarkStyle = useMemo(() => ({
+        ...settingsTokens(isDaylight, theme),
+        '--login-edge': isDaylight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(24, 24, 28, 0.9)',
+    } as React.CSSProperties), [isDaylight, theme]);
 
     const branches = useMemo<VerticalBranch[]>(() => (
         groups
             .filter(candidate => candidate.key !== 'video' && candidate.key !== 'welfare')
             .map(candidate => ({
                 key: candidate.key,
-                label: candidate.key === 'online' ? t('home.onlineMusic') : candidate.label,
+                label: candidate.label,
                 target: candidate.target,
                 disabledReason: candidate.disabledReason,
             }))
-    ), [groups, t]);
+    ), [groups]);
 
     const activeBranchIndex = Math.max(branches.findIndex(candidate => candidate.key === group), 0);
     const activeBranch = branches.at(activeBranchIndex) ?? branches.at(0);
@@ -365,6 +387,53 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         }
     }, [activeBranchIndex, branches, selectBranch]);
 
+    const openOnlineUserWindow = useCallback((anchor?: Element | null) => {
+        if (userProvider) {
+            const pillEl = anchor?.querySelector('[data-login-pill]')
+                ?? document.querySelector(`[data-vertical-home] [data-login-pill="${userProvider.providerId}"]`)
+                ?? anchor;
+            openLoginWindow(userProvider.providerId, pillEl);
+            return;
+        }
+        if (window.electron) {
+            openSettings('options', 'sources', null, 'sourceList');
+            return;
+        }
+        openLoginWindow(null, anchor);
+    }, [userProvider]);
+
+    const renderOnlineUserVisual = useCallback((size: number) => {
+        if (!userProvider) {
+            return <User size={size >= 60 ? 52 : ICON_SIZE} strokeWidth={ICON_STROKE} />;
+        }
+        const signedIn = userProviderStatus === 'signed-in' && Boolean(userProvider.user);
+        return (
+            <span
+                data-login-pill={userProvider.providerId}
+                className="inline-flex items-center justify-center"
+                style={{
+                    ...accountMarkStyle,
+                    ...(userPillLanding && signedIn ? { opacity: 0 } : undefined),
+                }}
+            >
+                {signedIn && userProvider.user ? (
+                    <AccountPicture
+                        user={userProvider.user}
+                        size={size}
+                        providerId={userProvider.providerId}
+                    />
+                ) : (
+                    <PlatformMark
+                        providerId={userProvider.providerId}
+                        label={userProviderLabel}
+                        size={size}
+                        ranOut={userProviderStatus === 'ran-out'}
+                    />
+                )}
+            </span>
+        );
+    }, [accountMarkStyle, userPillLanding, userProvider, userProviderLabel, userProviderStatus]);
+
     // ---------- 构造当前一级分类下的横向二级入口 ----------
     const activeTiles = useMemo<VerticalCategoryTile[]>(() => {
         if (activeBranchKey === 'folia') {
@@ -390,7 +459,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         if (activeBranchKey === 'online') {
             const onlineTabMap = new Map((onlineGroup?.tabs ?? []).map(entry => [entry.key, entry]));
             const collectionCovers = collectCovers(online.collections);
-            return ONLINE_TILE_DEFS.map(def => {
+            const tabTiles: VerticalCategoryTile[] = ONLINE_TILE_DEFS.map(def => {
                 const resolved = onlineTabMap.get(def.key);
                 const capabilityUnavailable = resolveOnlineTabUnavailableReason(online, def.key);
                 const disabledReason = noOnlineSources
@@ -406,15 +475,43 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     id: def.key,
                     label: resolved ? resolved.label : t(def.labelKey),
                     icon: def.icon,
-                    active: tab === def.key,
+                    active: !onlineUserFocused && tab === def.key,
                     disabled: Boolean(disabledReason),
                     title: disabledReason,
                     coverUrls: covers,
                     onSelect: () => {
-                        if (!disabledReason) setTab(def.key);
+                        if (!disabledReason) {
+                            setOnlineUserFocused(false);
+                            setTab(def.key);
+                        }
                     },
                 };
             });
+            const isSignedIn = userProviderStatus === 'signed-in' && Boolean(userProvider?.user);
+            const signedInNickname = isSignedIn ? userProvider?.user?.nickname.trim() : '';
+            const userTileLabel = isSignedIn
+                ? (signedInNickname || t('libraryVertical.user'))
+                : t('login.rowSignedOut');
+            const userTile: VerticalCategoryTile = {
+                id: 'user',
+                label: userTileLabel,
+                icon: renderOnlineUserVisual(ICON_SIZE),
+                heroContent: renderOnlineUserVisual(72),
+                glyphClassName: userProvider ? 'vertical-tile-glyph-media' : undefined,
+                active: onlineUserFocused,
+                title: isSignedIn && userProvider?.user
+                    ? `${userProvider.user.nickname} · ${userProviderLabel}`
+                    : (userProviderLabel
+                        ? `${t('login.rowSignedOut')} · ${userProviderLabel}`
+                        : t('home.switchOnlineProvider')),
+                onSelect: () => setOnlineUserFocused(true),
+                onClick: event => {
+                    setOnlineUserFocused(true);
+                    openOnlineUserWindow(event.currentTarget);
+                },
+                onActivate: () => openOnlineUserWindow(),
+            };
+            return [...tabTiles, userTile];
         }
         return [];
     }, [
@@ -428,12 +525,18 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         online,
         onlineGroup?.tabs,
         onlineList.items,
+        onlineUserFocused,
+        openOnlineUserWindow,
+        renderOnlineUserVisual,
         setFoliaSection,
         setLocalMusicState,
         setTab,
         t,
         tab,
         tagCards,
+        userProvider,
+        userProviderLabel,
+        userProviderStatus,
     ]);
 
     const stepHorizontalTile = useCallback((delta: 1 | -1) => {
@@ -492,6 +595,15 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
             ) {
                 return;
             }
+            if (event.key === 'Enter') {
+                if (target instanceof HTMLElement && target.closest('button, a')) return;
+                const focusedTile = activeTiles.find(tile => tile.active);
+                if (focusedTile?.onActivate) {
+                    event.preventDefault();
+                    focusedTile.onActivate();
+                }
+                return;
+            }
             if (
                 event.key !== 'ArrowUp'
                 && event.key !== 'ArrowDown'
@@ -513,7 +625,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [isInteractive, stepBranch, stepHorizontalTile]);
+    }, [activeTiles, isInteractive, stepBranch, stepHorizontalTile]);
 
     // ---------- 注册首页 surface 句柄 ----------
     useLibraryHomeTabsRegistration({
@@ -522,6 +634,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
             const target = tabs.find(candidate => candidate.key === key);
             if (!target || (target.disabledReason && !groups.some(candidate => candidate.target === key))) return false;
             props.onNativeTabSelected?.();
+            setOnlineUserFocused(false);
             setTab(key);
             return true;
         },
@@ -636,8 +749,6 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
             data-ponder-page-scope="none"
         >
             <VerticalHeader
-                account={account}
-                isOnlineGroup={activeBranchKey === 'online'}
                 isDaylight={isDaylight}
                 theme={theme}
                 showLattice={Boolean(onOpenLattice && (currentTrack || hasExploreWall))}

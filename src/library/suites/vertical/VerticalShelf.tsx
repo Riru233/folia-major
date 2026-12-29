@@ -19,7 +19,15 @@ export type VerticalCategoryTile = {
     title?: string;
     /** 该二级分类下可用于聚焦卡片封面拼贴的封面地址列表（最多取前 6 张）。 */
     coverUrls?: readonly string[];
+    /** 聚焦卡片内的自定义主视觉（例如“用户”子项的大尺寸头像或音源图标），设置后优先于封面拼贴显示。 */
+    heroContent?: React.ReactNode;
+    /** 非聚焦图标容器的附加类名（例如彩色头像 / 音源图标需要更高的默认不透明度）。 */
+    glyphClassName?: string;
     onSelect: () => void;
+    /** 点击按钮时的自定义动作（未提供时退回 onSelect），用于鼠标点击直达交互同时保持方向键只切焦点。 */
+    onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+    /** 在聚焦态按 Enter 时的激活回调。 */
+    onActivate?: () => void;
 };
 
 type VerticalShelfProps = {
@@ -160,7 +168,10 @@ const VerticalStripLayer: React.FC<VerticalStripLayerProps> = ({
                         disabled={tile.disabled}
                         title={tile.title || tile.label}
                         className={`vertical-tile ${tile.active ? 'vertical-tile-focused' : 'vertical-tile-idle'}`}
-                        onClick={tile.onSelect}
+                        onClick={event => {
+                            if (tile.onClick) tile.onClick(event);
+                            else tile.onSelect();
+                        }}
                     >
                         {tile.active ? (
                             <motion.span
@@ -169,10 +180,17 @@ const VerticalStripLayer: React.FC<VerticalStripLayerProps> = ({
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={trackState?.animate ? { duration: 0.24, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
                             >
-                                {renderMosaic(tile.coverUrls ?? [], tile.icon)}
+                                {tile.heroContent ? (
+                                    <span className="vertical-tile-icon-hero" aria-hidden="true">
+                                        {tile.heroContent}
+                                    </span>
+                                ) : renderMosaic(tile.coverUrls ?? [], tile.icon)}
                             </motion.span>
                         ) : (
-                            <span className="vertical-tile-glyph" aria-hidden="true">
+                            <span
+                                className={tile.glyphClassName ? `vertical-tile-glyph ${tile.glyphClassName}` : 'vertical-tile-glyph'}
+                                aria-hidden="true"
+                            >
                                 {tile.icon}
                             </span>
                         )}
@@ -215,8 +233,6 @@ const VerticalShelf: React.FC<VerticalShelfProps> = ({
         return () => observer.disconnect();
     }, []);
 
-    const cardBg = isDaylight ? 'rgba(255, 255, 255, 0.44)' : 'rgba(20, 20, 24, 0.38)';
-
     return (
         <div
             ref={stripRef}
@@ -232,15 +248,15 @@ const VerticalShelf: React.FC<VerticalShelfProps> = ({
             <div
                 aria-hidden="true"
                 data-glass
+                data-glass-bg-global="false"
                 data-glass-light
                 className="vertical-tile-glass-plate"
                 style={{
-                    opacity: hasActive ? 1 : 0,
-                    backgroundColor: cardBg,
+                    visibility: hasActive ? 'visible' : 'hidden',
                     color: 'var(--text-primary)',
                     boxShadow: isDaylight
-                        ? '0 14px 32px rgba(40, 40, 40, 0.16)'
-                        : '0 16px 36px rgba(0, 0, 0, 0.34)',
+                        ? '0 14px 32px rgba(40, 40, 40, 0.14)'
+                        : '0 16px 36px rgba(0, 0, 0, 0.32)',
                 }}
             />
 
