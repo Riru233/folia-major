@@ -246,7 +246,12 @@ const VerticalLatticeWall: React.FC<{
                         (tileCenterY - viewCenterY) / (CELL_SIZE + GAP),
                     );
                     const staggerDelay = calm ? 0 : Math.min(radialDist * 0.036, 0.34);
-                    const secondDesc = item.description?.trim() || item.summary?.trim() || '';
+                    const descText = item.description?.trim() || '';
+                    const summaryText = item.summary?.trim() || '';
+                    const primaryDesc = item.type === 'playlist' ? (summaryText || descText) : (descText || summaryText);
+                    const secondaryDesc = summaryText && summaryText !== primaryDesc
+                        ? summaryText
+                        : (descText && descText !== primaryDesc ? descText : '');
                     return (
                         <motion.div
                             key={poster.instanceId}
@@ -281,11 +286,11 @@ const VerticalLatticeWall: React.FC<{
                             <span className="vertical-wall-tile-scrim" aria-hidden="true" />
                             <span className="vertical-wall-tile-meta">
                                 <span className="vertical-wall-tile-title">{item.name}</span>
-                                {item.subtitle && (
-                                    <span className="vertical-wall-tile-sub">{item.subtitle}</span>
+                                {primaryDesc && (
+                                    <span className="vertical-wall-tile-sub">{primaryDesc}</span>
                                 )}
-                                {secondDesc && (
-                                    <span className="vertical-wall-tile-desc">{secondDesc}</span>
+                                {secondaryDesc && (
+                                    <span className="vertical-wall-tile-desc">{secondaryDesc}</span>
                                 )}
                             </span>
                         </motion.div>
