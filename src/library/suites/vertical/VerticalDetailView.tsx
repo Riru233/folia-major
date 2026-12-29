@@ -99,11 +99,11 @@ const TILE_VARIANTS = {
         },
     }),
     exit: (delay: number) => ({
-        scale: 0.86,
+        scale: 0.84,
         opacity: 0,
         transition: {
             ...TILE_EXIT_TRANSITION,
-            delay: Math.min(delay * 0.5, 0.14),
+            delay: Math.max(0, 0.24 - delay * 0.7),
         },
     }),
 };
@@ -375,7 +375,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
             initial={false}
             animate={{ opacity: 1 }}
             exit={{ opacity: 1 }}
-            transition={calm ? { duration: 0 } : { duration: 0.28 }}
+            transition={calm ? { duration: 0 } : { duration: 0.44 }}
         >
             {/* 顶部渐隐遮罩（对齐 GridMap.tsx）：仅做纯淡入淡出，不参与缩放。 */}
             <motion.div
