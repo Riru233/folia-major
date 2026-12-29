@@ -336,11 +336,12 @@ const VerticalNavidromeStrip: React.FC<{
 const VerticalNavidromeDetail: React.FC<{
     homeResources: LibraryHomeSurfaceProps['homeResources'];
     account: LibraryHomeSurfaceProps['account'];
+    theme: LibraryHomeSurfaceProps['theme'];
     isDaylight: boolean;
     isInteractive: boolean;
     onBack: () => void;
     onOpenGridView?: LibraryHomeSurfaceProps['onOpenGridView'];
-}> = ({ homeResources, account, isDaylight, isInteractive, onBack, onOpenGridView }) => {
+}> = ({ homeResources, account, theme, isDaylight, isInteractive, onBack, onOpenGridView }) => {
     const { t } = useTranslation();
     const navidrome = useLibraryHomeNavidrome(homeResources.navidromeOverview);
     const activeSection = navidrome.sections.find(entry => entry.active) ?? navidrome.sections[0];
@@ -366,6 +367,7 @@ const VerticalNavidromeDetail: React.FC<{
                 );
             }}
             onBack={onBack}
+            theme={theme}
             isDaylight={isDaylight}
             isInteractive={isInteractive}
             account={account}
@@ -1202,6 +1204,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             key="detail-navidrome"
                             homeResources={homeResources}
                             account={account}
+                            theme={theme}
                             isDaylight={isDaylight}
                             isInteractive={isInteractive}
                             onBack={() => setDetailOpen(false)}
@@ -1217,6 +1220,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             items={detailContent.items}
                             onSelectItem={handleSelectDetailItem}
                             onBack={() => setDetailOpen(false)}
+                            theme={theme}
                             isDaylight={isDaylight}
                             isInteractive={isInteractive}
                             account={account}

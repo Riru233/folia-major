@@ -2,12 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion';
 import { ChevronLeft, Disc3, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { SongResult } from '../../../types';
+import type { SongResult, Theme } from '../../../types';
 import type { OmniCollection, OmniProviderId } from '../../../types/onlineMusic';
 import type { LibraryAccountController } from '../../core/account/account.contract';
 import type { LibraryHomeCard } from '../../core/home/homeModel.contract';
 import ExploreSurface from '../../../components/app/home/explore/ExploreSurface';
 import HomeLoginPanel from '../../../components/login/HomeLoginPanel';
+import { GridListSearchButton } from '../../../components/shared/GridListSearchButton';
+import { CollectionListItem, SidePanelList } from '../../../components/shared/SidePanelList';
 import { getLatticeGeometry, layoutLattice, type Bounds, type WallMetrics } from '../../../components/wall/layout';
 import type { LatticeCamera } from '../../../components/wall/useWallCameraPan';
 import { useWallPointerPan } from '../../../components/wall/useWallPointerPan';
@@ -34,6 +36,7 @@ interface VerticalDetailViewProps {
     items: readonly LibraryHomeCard[];
     onSelectItem: (item: LibraryHomeCard, index: number) => void;
     onBack: () => void;
+    theme: Theme;
     isDaylight: boolean;
     isInteractive: boolean;
     account: LibraryAccountController;
@@ -296,6 +299,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     items,
     onSelectItem,
     onBack,
+    theme,
     isDaylight,
     isInteractive,
     account,
@@ -304,6 +308,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     const { t } = useTranslation();
     const calm = useReducedMotionFor('uiMicroMotion');
     const lowerBackButton = useWindowButtonsAtTopLeft();
+    const [showSidePanel, setShowSidePanel] = useState(false);
 
     useGlass();
 
@@ -320,11 +325,15 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
             }
             event.preventDefault();
             event.stopPropagation();
+            if (showSidePanel) {
+                setShowSidePanel(false);
+                return;
+            }
             onBack();
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [isInteractive, onBack]);
+    }, [isInteractive, onBack, showSidePanel]);
 
     const scrimColor = isDaylight ? 'rgba(244, 244, 246, 0.82)' : 'rgba(12, 12, 16, 0.78)';
 
@@ -443,6 +452,39 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                     calm={calm}
                     onSelectItem={onSelectItem}
                 />
+            )}
+
+            {state === 'wall' && items.length > 0 && (
+                <>
+                    <GridListSearchButton
+                        isDaylight={isDaylight}
+                        accentColor={theme.accentColor}
+                        listTitle={t('playlist.viewCollections') || 'View Collections'}
+                        searchTitle={t('home.gridSearchPlaceholder')}
+                        onOpenList={() => setShowSidePanel(true)}
+                    />
+                    <SidePanelList
+                        isOpen={showSidePanel}
+                        onClose={() => setShowSidePanel(false)}
+                        title={title}
+                        items={[...items]}
+                        itemHeight={60}
+                        isDaylight={isDaylight}
+                        renderItem={(item, index, style) => (
+                            <CollectionListItem
+                                key={`${item.id}-${index}`}
+                                item={item}
+                                index={index}
+                                style={style}
+                                isActive={false}
+                                onClick={() => {
+                                    onSelectItem(item, index);
+                                    setShowSidePanel(false);
+                                }}
+                            />
+                        )}
+                    />
+                </>
             )}
         </motion.section>
     );
