@@ -115,16 +115,24 @@
     overflow: hidden;
 }
 
-[data-vertical-home] .vertical-tree {
+[data-vertical-home] .vertical-tree-mask {
     position: absolute;
     inset: 0;
     z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 92%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 92%, transparent 100%);
+}
+
+[data-vertical-home] .vertical-tree {
+    position: absolute;
+    inset: 0;
     margin: 0;
     padding: 0;
     list-style: none;
     pointer-events: none;
-    mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 92%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 92%, transparent 100%);
+    will-change: transform, opacity;
 }
 
 [data-vertical-home] .vertical-branch {
