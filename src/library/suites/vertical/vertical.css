@@ -117,28 +117,23 @@
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 92%, transparent 100%);
 }
 
-[data-vertical-home] .vertical-tree-rail {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    will-change: transform;
-}
-
 [data-vertical-home] .vertical-tree {
-    position: relative;
-    width: 100%;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
     margin: 0;
-    padding: 0 var(--vertical-gutter-right) 0 calc(var(--vertical-anchor-x) + var(--vertical-branch-shift));
+    padding: 0;
     list-style: none;
-}
-
-[data-vertical-home] .vertical-tree-gap {
     pointer-events: none;
 }
 
 [data-vertical-home] .vertical-branch {
-    position: relative;
+    position: absolute;
+    top: 0;
+    left: calc(var(--vertical-anchor-x) + var(--vertical-branch-shift));
+    right: var(--vertical-gutter-right);
+    pointer-events: auto;
+    will-change: transform, opacity;
 }
 
 [data-vertical-home] .vertical-branch-label {

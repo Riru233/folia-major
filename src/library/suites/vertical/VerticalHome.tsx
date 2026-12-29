@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion, useMotionValue } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
     Clock3,
     Compass,
@@ -34,6 +34,7 @@ import { useExploreFeedStore } from '../../../stores/useExploreFeedStore';
 import { useThemeSettingsStore } from '../../../stores/useThemeSettingsStore';
 import { resolveSearchSource, useSearchNavigationStore } from '../../../stores/useSearchNavigationStore';
 import { useIsBottomLayoutCompact } from '../../../stores/useBottomDockStore';
+import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import { hasBlockingWindow } from '../../../utils/keyboardTargets';
 import { useGlass } from '@/shinoinject/useGlass';
 import VerticalHeader from './VerticalHeader';
@@ -51,6 +52,8 @@ import './vertical.css';
 const WHEEL_STEP_LOCK_MS = 220;
 const KEY_REPEAT_LOCK_MS = 120;
 const PANEL_GAP = 4;
+const PANEL_BOTTOM_INSET = 8;
+const DEFAULT_ROW_HEIGHT = 80;
 const ICON_SIZE = 44;
 const ICON_STROKE = 1.35;
 
@@ -203,6 +206,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     const { t, i18n } = useTranslation();
     const isDaylight = useThemeSettingsStore(useShallow(state => state.isDaylight));
     const isCompact = useIsBottomLayoutCompact();
+    const calm = useReducedMotionFor('uiMicroMotion');
     const {
         searchQuery,
         setSearchQuery,
@@ -292,58 +296,50 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         return urls;
     }, [exploreFeed, ownExploreSections]);
 
-    // ---------- 纵向轨道：内容固定正中，一级分类绕着横向条弹簧滑行 ----------
+    // ---------- 纵向分类布局：水平栏固定正中，每个一级标题独立按目标 y 平滑上下滑动 ----------
     const stageRef = useRef<HTMLDivElement>(null);
-    const railRef = useRef<HTMLDivElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
     const branchRefs = useRef(new Map<string, HTMLButtonElement>());
     const wheelStepAt = useRef(0);
     const horizontalWheelStepAt = useRef(0);
     const keyRepeatAt = useRef(0);
+    const prevBranchKeyRef = useRef(activeBranchKey);
+    const [stageHeight, setStageHeight] = useState(0);
     const [panelHeight, setPanelHeight] = useState(0);
+    const [rowHeight, setRowHeight] = useState(DEFAULT_ROW_HEIGHT);
     const [branchDirection, setBranchDirection] = useState<1 | -1>(1);
-    const railY = useMotionValue(0);
+    const [animateBranches, setAnimateBranches] = useState(false);
 
     useLayoutEffect(() => {
         const panel = panelRef.current;
-        if (!panel) return;
+        const stage = stageRef.current;
+        if (!panel || !stage) return;
         const sync = () => {
-            const next = panel.offsetHeight;
-            setPanelHeight(prev => (prev === next ? prev : next));
+            const nextPanel = panel.offsetHeight;
+            const nextStage = stage.clientHeight;
+            const firstBranch = branchRefs.current.values().next().value;
+            const nextRow = firstBranch && firstBranch.offsetHeight > 0 ? firstBranch.offsetHeight : DEFAULT_ROW_HEIGHT;
+            setPanelHeight(prev => (prev === nextPanel ? prev : nextPanel));
+            setStageHeight(prev => (prev === nextStage ? prev : nextStage));
+            setRowHeight(prev => (prev === nextRow ? prev : nextRow));
         };
         sync();
         const observer = new ResizeObserver(sync);
         observer.observe(panel);
+        observer.observe(stage);
         return () => observer.disconnect();
     }, []);
 
-    const measureRail = useCallback(() => {
-        const stage = stageRef.current;
-        const rail = railRef.current;
-        const node = branchRefs.current.get(activeBranchKey);
-        if (!stage || !rail || !node || panelHeight <= 0) return;
-        let top = 0;
-        let current: HTMLElement | null = node;
-        while (current && current !== rail) {
-            top += current.offsetTop;
-            current = current.offsetParent as HTMLElement | null;
+    useLayoutEffect(() => {
+        if (prevBranchKeyRef.current !== activeBranchKey) {
+            prevBranchKeyRef.current = activeBranchKey;
+            setAnimateBranches(true);
         }
-        const bottom = top + node.offsetHeight;
-        const panelTop = stage.clientHeight / 2 - panelHeight / 2;
-        railY.set(panelTop - PANEL_GAP - bottom);
-    }, [activeBranchKey, panelHeight, railY]);
+    }, [activeBranchKey]);
 
-    useLayoutEffect(() => {
-        measureRail();
-    }, [measureRail, branches.length]);
-
-    useLayoutEffect(() => {
-        const stage = stageRef.current;
-        if (!stage) return;
-        const observer = new ResizeObserver(() => measureRail());
-        observer.observe(stage);
-        return () => observer.disconnect();
-    }, [measureRail]);
+    const layoutReady = stageHeight > 0 && panelHeight > 0;
+    const panelTop = stageHeight / 2 - panelHeight / 2;
+    const panelBottom = stageHeight / 2 + panelHeight / 2;
 
     const selectBranch = useCallback((branch: VerticalBranch, explicitDirection?: 1 | -1) => {
         if (!branch.target || branch.disabledReason) return;
@@ -664,54 +660,62 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                 className="vertical-tree-stage"
                 data-vertical-tree
             >
-                <motion.div
-                    ref={railRef}
-                    className="vertical-tree-rail"
-                    style={{ y: railY }}
+                <ul
+                    className="vertical-tree"
+                    aria-label={t('libraryVertical.navLabel')}
+                    style={{ visibility: layoutReady ? 'visible' : 'hidden' }}
                 >
-                    <ul className="vertical-tree" aria-label={t('libraryVertical.navLabel')}>
-                        {branches.map(branch => {
-                            const active = branch.key === activeBranchKey;
-                            return (
-                                <React.Fragment key={branch.key}>
-                                    <li
-                                        className="vertical-branch"
-                                        data-branch={branch.key}
-                                        data-open={active || undefined}
-                                    >
-                                        <button
-                                            type="button"
-                                            ref={node => {
-                                                if (node) branchRefs.current.set(branch.key, node);
-                                                else branchRefs.current.delete(branch.key);
-                                            }}
-                                            data-vertical-branch={branch.key}
-                                            data-active={active || undefined}
-                                            aria-expanded={active}
-                                            disabled={Boolean(branch.disabledReason)}
-                                            title={branch.disabledReason || branch.label}
-                                            className="vertical-branch-label"
-                                            style={{
-                                                transform: active ? 'translateX(-18px)' : 'scale(0.9)',
-                                                opacity: active ? 1 : 0.36,
-                                            }}
-                                            onClick={() => selectBranch(branch)}
-                                        >
-                                            {branch.label}
-                                        </button>
-                                    </li>
-                                    {active && (
-                                        <li
-                                            className="vertical-tree-gap"
-                                            aria-hidden="true"
-                                            style={{ height: panelHeight + PANEL_GAP * 2 }}
-                                        />
-                                    )}
-                                </React.Fragment>
-                            );
-                        })}
-                    </ul>
-                </motion.div>
+                    {branches.map((branch, index) => {
+                        const active = branch.key === activeBranchKey;
+                        const targetY = index <= activeBranchIndex
+                            ? panelTop - PANEL_GAP - (activeBranchIndex - index + 1) * rowHeight
+                            : panelBottom - PANEL_BOTTOM_INSET + (index - activeBranchIndex - 1) * rowHeight;
+                        return (
+                            <motion.li
+                                key={branch.key}
+                                className="vertical-branch"
+                                data-branch={branch.key}
+                                data-open={active || undefined}
+                                initial={false}
+                                animate={{ y: targetY }}
+                                transition={calm || !animateBranches ? { duration: 0 } : {
+                                    type: 'spring',
+                                    stiffness: 300,
+                                    damping: 32,
+                                    mass: 0.9,
+                                }}
+                            >
+                                <motion.button
+                                    type="button"
+                                    ref={node => {
+                                        if (node) branchRefs.current.set(branch.key, node);
+                                        else branchRefs.current.delete(branch.key);
+                                    }}
+                                    data-vertical-branch={branch.key}
+                                    data-active={active || undefined}
+                                    aria-expanded={active}
+                                    disabled={Boolean(branch.disabledReason)}
+                                    title={branch.disabledReason || branch.label}
+                                    className="vertical-branch-label"
+                                    initial={false}
+                                    animate={{
+                                        x: active ? -18 : 10,
+                                        opacity: active ? 1 : 0.36,
+                                        scale: active ? 1 : 0.9,
+                                    }}
+                                    transition={calm || !animateBranches ? { duration: 0 } : {
+                                        x: { type: 'spring', stiffness: 320, damping: 32, mass: 0.85 },
+                                        scale: { type: 'spring', stiffness: 320, damping: 32, mass: 0.85 },
+                                        opacity: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
+                                    }}
+                                    onClick={() => selectBranch(branch)}
+                                >
+                                    {branch.label}
+                                </motion.button>
+                            </motion.li>
+                        );
+                    })}
+                </ul>
 
                 <div ref={panelRef} className="vertical-tree-panel" data-vertical-panel>
                     <div className="vertical-panel-body">
