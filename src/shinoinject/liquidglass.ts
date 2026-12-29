@@ -259,13 +259,34 @@ export const readStoredLiquidGlassEffects = (): LiquidGlassEffects => ({
   jelly: readStoredFlag(LIQUID_GLASS_EFFECT_KEYS.jelly),
 });
 Object.assign(global, readStoredLiquidGlassParams());
+/** 四个角的圆角半径（px），顺序与 CSS border-radius 一致：左上、右上、右下、左下。 */
+type CornerRadii = readonly [number, number, number, number];
+const cornerRadiusAt = (radii: CornerRadii, x: number, y: number) => {
+  if (y < 0) return x < 0 ? radii[0] : radii[1];
+  return x < 0 ? radii[3] : radii[2];
+};
+// 每个角单独读 computed style：border-radius 的简写可能只给一个值，也可能四角不同。
+// 这里只取水平半径（第一个数），与旧实现一样不处理椭圆圆角。
+const cornerRadiiFromStyle = (cs: CSSStyleDeclaration, w: number, h: number): CornerRadii => {
+  const clampRadius = (value: string) => {
+    const radius = parseFloat(value) || 0;
+    return Math.max(0, Math.min(radius, w / 2, h / 2));
+  };
+  return [
+    clampRadius(cs.borderTopLeftRadius),
+    clampRadius(cs.borderTopRightRadius),
+    clampRadius(cs.borderBottomRightRadius),
+    clampRadius(cs.borderBottomLeftRadius),
+  ] as const;
+};
 const roundedRectSDF = (
   x: number,
   y: number,
   hw: number,
   hh: number,
-  r: number,
+  radii: CornerRadii,
 ) => {
+  const r = cornerRadiusAt(radii, x, y);
   const qx = Math.abs(x) - hw + r,
     qy = Math.abs(y) - hh + r;
   return (
@@ -285,7 +306,8 @@ const REFRACT_FOCUS_RATIO = 0.5;
 // 圆角弧区沿「点到弧心」的方向 → 顶点上是斜向折射（45° 附近正好是 45° 斜向）。
 // 不用「指向元素中心」的向量：那个向量在直边靠近顶点时会带上切向分量，把直边也扭成斜的。
 // 取样深度的上限另有算（要「到弧心的距离」，不是这里的 h），见 buildDisplacementMap。
-const roundedRectNormal = (x: number, y: number, hw: number, hh: number, r: number) => {
+const roundedRectNormal = (x: number, y: number, hw: number, hh: number, radii: CornerRadii) => {
+  const r = cornerRadiusAt(radii, x, y);
   const qx = Math.abs(x) - hw + r,
     qy = Math.abs(y) - hh + r;
   const sx = x < 0 ? -1 : 1,
@@ -375,7 +397,7 @@ const buildDisplacementMap = (
   h: number,
   bw: number, // 位移图实际分辨率（长边封顶，≤ 元素尺寸）
   bh: number,
-  radius: number,
+  radii: CornerRadii,
   bezel: number, // 折射面距离（px）：边框往内这么宽是折射带，带内边界之外是平面
   depth: number, // 取样深度（px）= 折射面距离 × 玻璃厚度：边框处取到这么深的内部内容，到带内边界回到 bezel
   gamma: number,
@@ -406,14 +428,15 @@ const buildDisplacementMap = (
     for (let x = 0; x < bw; x++) {
       const cx = (x + 0.5) * stepX - hw,
         cy = (y + 0.5) * stepY - hh;
-      const d = roundedRectSDF(cx, cy, hw, hh, radius);
+      const r = cornerRadiusAt(radii, cx, cy);
+      const d = roundedRectSDF(cx, cy, hw, hh, radii);
       // t = 到边框的距离（px），m：边框处 1、折射带内边界处 0，gamma 越大压扁越集中在边框。
       const t = clamp(-d, 0, bezel);
       const m = Math.pow(1 - t / bezel, gamma);
       // 取样点距离 = bezel + (s0 − bezel)·m：边框处取到 s0（更深的内容），到带内边界平滑回到 bezel 本身
       // —— 折射带里显示的就是 [bezel, s0] 这段内容压扁后的样子。
       // 方向取圆角矩形法线的反面：直边纯垂直、顶点斜向；放大镜与 data-zoom 仍是整体的径向位移。
-      const [nx, ny] = roundedRectNormal(cx, cy, hw, hh, radius);
+      const [nx, ny] = roundedRectNormal(cx, cy, hw, hh, radii);
       // 取样深度的上限：取样线在圆角处收敛到弧心，越过它就翻到另一侧、两侧取样线对折，
       // 顶点上会出现一圈打卷的「眼睛」。所以按「到最近弧心的距离」的一半封顶 —— 直边上离弧心远
       // （cap 很大，厚度说了算），进圆角后 cap 迅速收到 0.5×圆角半径，正好是圆的曲率半径给出的
@@ -422,8 +445,8 @@ const buildDisplacementMap = (
       // 于是小元素上取样深度永远被压回带内边界本身，玻璃厚度整条滑杆都没有反应。
       // 封的是「取样距离」而不是「位移」：位移封顶后 s = t + disp 会先增后减，反而折出一道弧。
       // 下限压在 bezel：圆角比折射带还小时（小圆角），取样点不会跑到边框外面去。
-      const centerX = (cx < 0 ? -1 : 1) * (hw - radius),
-        centerY = (cy < 0 ? -1 : 1) * (hh - radius);
+      const centerX = (cx < 0 ? -1 : 1) * (hw - r),
+        centerY = (cy < 0 ? -1 : 1) * (hh - r);
       const toCenter = Math.hypot(cx - centerX, cy - centerY);
       const cap = Math.min(Math.min(w, h) / 2, REFRACT_FOCUS_RATIO * Math.max(toCenter, bezel));
       const s0 = Math.max(bezel, Math.min(depth, cap));
@@ -453,8 +476,29 @@ const buildDisplacementMap = (
 // 白色渐变边框：画成元素内的最顶层叠层，不占元素自己的 border，也不再被元素背景和内容盖住。
 // 横向渐变 —— 左 / 右边是 #fff6，顶部和底部的中间是 #fff；圆角跟着元素走，
 // 描边往里缩半像素，免得外半圈被滤镜区域（元素矩形）裁掉。
-const buildGlassEdgeUrl = (w: number, h: number, radius: number) => {
-  const r = Math.max(0, radius - 0.5);
+const buildGlassEdgeUrl = (w: number, h: number, radii: CornerRadii) => {
+  const inset = 0.5;
+  const x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
+  const clampCorner = (radius: number) => Math.max(
+    0,
+    Math.min(radius - inset, (x1 - x0) / 2, (y1 - y0) / 2),
+  );
+  const [tl, tr, br, bl] = radii.map(clampCorner) as unknown as CornerRadii;
+  const arc = (radius: number, x: number, y: number) => (
+    radius > 0 ? `A ${radius} ${radius} 0 0 1 ${x} ${y}` : `L ${x} ${y}`
+  );
+  const d = [
+    `M ${x0 + tl} ${y0}`,
+    `L ${x1 - tr} ${y0}`,
+    arc(tr, x1, y0 + tr),
+    `L ${x1} ${y1 - br}`,
+    arc(br, x1 - br, y1),
+    `L ${x0 + bl} ${y1}`,
+    arc(bl, x0, y1 - bl),
+    `L ${x0} ${y0 + tl}`,
+    arc(tl, x0 + tl, y0),
+    'Z',
+  ].join(' ');
   const svg =
     `<svg xmlns="${SVGNS}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
     '<defs><linearGradient id="e" x1="0" y1="0" x2="1" y2="0">' +
@@ -463,8 +507,7 @@ const buildGlassEdgeUrl = (w: number, h: number, radius: number) => {
     '<stop offset="0.9" stop-color="#fffa"/>' +
     '<stop offset="1" stop-color="#fff2"/>' +
     '</linearGradient></defs>' +
-    `<rect x="0.5" y="0.5" width="${w - 1}" height="${h - 1}" rx="${r}" ry="${r}" ` +
-    'fill="none" stroke="url(#e)" stroke-width="1"/></svg>';
+    `<path d="${d}" fill="none" stroke="url(#e)" stroke-width="1"/></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 };
 
@@ -491,9 +534,8 @@ const syncGlassEdgeLayer = (el: HTMLElement) => {
   );
   const w = el.clientWidth || Math.round(el.offsetWidth);
   const h = el.clientHeight || Math.round(el.offsetHeight);
-  let radius = parseFloat(cs.borderRadius) || 0;
-  radius = Math.max(0, Math.min(radius, w / 2, h / 2) - border);
-  const url = buildGlassEdgeUrl(w, h, radius);
+  const radii = cornerRadiiFromStyle(cs, w, h).map(radius => Math.max(0, radius - border)) as unknown as CornerRadii;
+  const url = buildGlassEdgeUrl(w, h, radii);
   if (edgeLayerUrls.get(el) === url) return;
   edgeLayerUrls.set(el, url);
   layer.style.backgroundImage = `url("${url}")`;
@@ -640,6 +682,7 @@ export const makeGlass = (el: HTMLElement) => {
       const w = Math.round(el.offsetWidth),
         h = Math.round(el.offsetHeight);
       if (!w || !h) return;
+      const radii = cornerRadiiFromStyle(getComputedStyle(el), w, h);
       const { filter: curFilter, feImage: curFeImage, feDisp: curFeDisp } = this;
       // 每元素覆盖 data-glass-strength 优先于全局；折射强度 = 两者相乘（1 = 边框处取到完整深度），故进指纹。
       const effGlobalStrength = this.strengthOverride ?? global.strength;
@@ -657,9 +700,6 @@ export const makeGlass = (el: HTMLElement) => {
       const effLens = this.lenOverride ?? 1;
       const lensOn = effLens !== 1;
       if (curFilter && curFeImage && curFeDisp) {
-        const cs = getComputedStyle(el);
-        let radius = parseFloat(cs.borderRadius) || 0;
-        radius = Math.min(radius, w / 2, h / 2);
         curFilter.setAttribute("width", String(w));
         curFilter.setAttribute("height", String(h));
         curFeImage.setAttribute("width", String(w));
@@ -689,7 +729,7 @@ export const makeGlass = (el: HTMLElement) => {
             gh,
             Math.max(1, Math.round(gw * k)),
             Math.max(1, Math.round(gh * k)),
-            radius / divisor,
+            radii.map(radius => radius / divisor) as unknown as CornerRadii,
             bezel / divisor,
             depth / divisor,
             effGamma,
@@ -709,7 +749,7 @@ export const makeGlass = (el: HTMLElement) => {
       }
       this.builtW = w;
       this.builtH = h;
-      this.builtKey = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}|${global.precision}`;
+      this.builtKey = `${w}x${h}|${radii.join(',')}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}|${global.precision}`;
       this.builtAt = performance.now();
     },
     // 长宽变化的节流入口：窗口内只排一次尾补（窗口到期才成图），窗口已过则同步成图。
@@ -769,7 +809,8 @@ export const makeGlass = (el: HTMLElement) => {
       // 白色渐变边框独立挂在最顶层，不受折射开关影响。
       syncGlassEdgeLayer(el);
       if (!effective || !curFilter || !curFeImage || !curFeDisp) return;
-      const key = `${w}x${h}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}|${global.precision}`;
+      const radii = cornerRadiiFromStyle(getComputedStyle(el), w, h);
+      const key = `${w}x${h}|${radii.join(',')}|${this.strength}|${this.zoom}|${effGlobalStrength}|${bendPx}|${effThickness}|${effGamma}|${effLens}|${global.precision}`;
       if (key === this.builtKey) return; // 尺寸与建图参数都没变，无事可做
       // 贵的那步（逐像素成图 + PNG 编码）由 rebuild 自己按折射开关跳过，这里不再拦。
       // 尺寸变了 → 节流重建（modal 动画 resize 不再每帧逐像素画）；同尺寸只是参数变 → 即时重建。

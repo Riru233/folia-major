@@ -10,6 +10,7 @@ import { makeContributorOrder } from './contributorPuzzle';
 import ContributorWall from './ContributorWall';
 import { useAvatarDoublePress } from './useAvatarDoublePress';
 import './contributors.css';
+import { useGlass } from '@/shinoinject/useGlass';
 
 // Each copy on the repeating wall shares the same person and the same lit state.
 // CONTRIBUTORS.md requests 100px thumbnails. All copies of a person share the same source at each screen density.
@@ -98,6 +99,7 @@ export default function ContributorsPage({ onClose }: { onClose: () => void }) {
         setFound(0);
         setPicked(null);
     };
+    useGlass();
     return (
         <main className="contributor-scene" aria-label={t('help.contributors')}>
             <div className="relative min-h-0 flex-1 overflow-hidden">
@@ -113,7 +115,7 @@ export default function ContributorsPage({ onClose }: { onClose: () => void }) {
                 )}
             </div>
             <header className="contributor-hud">
-                <button type="button" className="contributor-brand" aria-label={t('help.contributorList')}
+                <button data-glass data-glass-bg-global="false" type="button" className="contributor-brand" aria-label={t('help.contributorList')}
                     aria-haspopup="dialog" title={t('help.contributorList')} onClick={() => setShowRoster(true)}>
                     <Sparkles size={25} className="text-[#bffbe0]" />
                     <span>
@@ -131,7 +133,7 @@ export default function ContributorsPage({ onClose }: { onClose: () => void }) {
                     className="pointer-events-auto grid size-10 place-items-center rounded-full border border-white/25 bg-black/45 backdrop-blur-lg hover:bg-black/70"><X size={19} /></button>
             </header>
             <footer className="contributor-console">
-                <div className="contributor-prompt" aria-live="polite">
+                <div data-glass data-glass-bg-global="false" className="contributor-prompt" aria-live="polite" style={{background: '#0a1828cf'} }>
                     {target !== undefined ? (
                         <>
                             <button key={target} type="button" data-testid="contributor-target" data-index={target} className="contributor-target"

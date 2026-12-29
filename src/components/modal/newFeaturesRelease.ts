@@ -31,10 +31,7 @@ type NewFeaturesRelease = {
 
 
 export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
-    i18nKey: 'releaseNotes.v27_1_1',
+    i18nKey: 'releaseNotes.v27_1_2',
     features: [
-        { id: 'homeGridCardSize', icon: LayoutGrid },
-        { id: 'immersivePolaroidCover', icon: Image },
-        { id: 'macosTitlebarAdaptation', icon: AppWindow },
     ],
 };
