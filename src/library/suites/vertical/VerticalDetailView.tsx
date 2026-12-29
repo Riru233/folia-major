@@ -55,6 +55,7 @@ const OVERSCAN = 420;
 const METRICS: WallMetrics = { cellSize: CELL_SIZE, gap: GAP };
 const CAMERA_HOME = { x: 34, y: 80 };
 const ENTRANCE_WINDOW_MS = 760;
+const SIDE_PANEL_FOLD_MS = 220;
 
 const getWallScale = (width: number) => (width < 640 ? 0.56 : width < 1100 ? 0.68 : 0.8);
 
@@ -309,6 +310,31 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     const calm = useReducedMotionFor('uiMicroMotion');
     const lowerBackButton = useWindowButtonsAtTopLeft();
     const [showSidePanel, setShowSidePanel] = useState(false);
+    const pendingBackTimerRef = useRef<number | null>(null);
+
+    useEffect(() => () => {
+        if (pendingBackTimerRef.current !== null) {
+            window.clearTimeout(pendingBackTimerRef.current);
+            pendingBackTimerRef.current = null;
+        }
+    }, []);
+
+    const handleBack = useCallback(() => {
+        if (pendingBackTimerRef.current !== null) return;
+        if (showSidePanel) {
+            setShowSidePanel(false);
+            if (calm) {
+                onBack();
+                return;
+            }
+            pendingBackTimerRef.current = window.setTimeout(() => {
+                pendingBackTimerRef.current = null;
+                onBack();
+            }, SIDE_PANEL_FOLD_MS);
+            return;
+        }
+        onBack();
+    }, [calm, onBack, showSidePanel]);
 
     useGlass();
 
@@ -377,7 +403,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                         data-glass-jelly
                         data-glass-bend="5"
                         data-vertical-detail-back
-                        onClick={onBack}
+                        onClick={handleBack}
                         title={t('ui.back')}
                         aria-label={t('ui.back')}
                         className={`pointer-events-auto relative ${lowerBackButton ? 'top-7' : ''} flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95`}
