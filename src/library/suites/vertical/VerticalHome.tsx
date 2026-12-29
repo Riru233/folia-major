@@ -1091,8 +1091,8 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         >
             <motion.div
                 initial={false}
-                animate={detailOpen ? { scale: 1.05, opacity: 0 } : { scale: 1, opacity: 1 }}
-                transition={calm ? { duration: 0 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                animate={{ opacity: detailOpen ? 0 : 1 }}
+                transition={calm ? { duration: 0 } : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 style={{ pointerEvents: detailOpen ? 'none' : undefined }}
             >
                 <VerticalHeader
