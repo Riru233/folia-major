@@ -160,7 +160,7 @@ export default function ContributorsPage({ onClose }: { onClose: () => void }) {
                         </>
                     )}
                 </div>
-                <div className="contributor-feedback" role="status">
+                <div data-glass data-glass-bg-global="false" className="contributor-feedback" role="status">
                     {picked === null ? (
                         <><Move size={15} className="shrink-0" />{t('help.contributorHint')}</>
                     ) : (

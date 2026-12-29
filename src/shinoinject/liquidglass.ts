@@ -268,16 +268,31 @@ const cornerRadiusAt = (radii: CornerRadii, x: number, y: number) => {
 // 每个角单独读 computed style：border-radius 的简写可能只给一个值，也可能四角不同。
 // 这里只取水平半径（第一个数），与旧实现一样不处理椭圆圆角。
 const cornerRadiiFromStyle = (cs: CSSStyleDeclaration, w: number, h: number): CornerRadii => {
-  const clampRadius = (value: string) => {
-    const radius = parseFloat(value) || 0;
-    return Math.max(0, Math.min(radius, w / 2, h / 2));
+  const parseRadius = (value: string) => {
+    const radius = parseFloat(value);
+    return Number.isFinite(radius) ? Math.max(0, radius) : 0;
   };
-  return [
-    clampRadius(cs.borderTopLeftRadius),
-    clampRadius(cs.borderTopRightRadius),
-    clampRadius(cs.borderBottomRightRadius),
-    clampRadius(cs.borderBottomLeftRadius),
-  ] as const;
+  let radii: CornerRadii = [
+    parseRadius(cs.borderTopLeftRadius),
+    parseRadius(cs.borderTopRightRadius),
+    parseRadius(cs.borderBottomRightRadius),
+    parseRadius(cs.borderBottomLeftRadius),
+  ];
+  // CSS 规定相邻两角的半径之和超过边长时，四个角按同一比例缩小。
+  // 四角不同时不能各自按 w/2 / h/2 硬截：例如宽 100 的 60px 40px 0 0 是合法的。
+  const top = radii[0] + radii[1];
+  const right = radii[1] + radii[2];
+  const bottom = radii[2] + radii[3];
+  const left = radii[3] + radii[0];
+  const scale = Math.min(
+    1,
+    top > 0 ? w / top : 1,
+    right > 0 ? h / right : 1,
+    bottom > 0 ? w / bottom : 1,
+    left > 0 ? h / left : 1,
+  );
+  if (scale < 1) radii = radii.map(radius => radius * scale) as unknown as CornerRadii;
+  return radii;
 };
 const roundedRectSDF = (
   x: number,
@@ -358,6 +373,7 @@ const GLASS_LEN_MAX = 4;
 
 type Glass = {
   el: HTMLElement;
+  observer: ResizeObserver;
   // 画不了位移图的平台不建扭曲滤镜，这三个为空；update 据此跳过位移图并写纯 blur 的 backdrop。
   filter: SVGFilterElement | null;
   feImage: SVGFEImageElement | null;
@@ -479,10 +495,7 @@ const buildDisplacementMap = (
 const buildGlassEdgeUrl = (w: number, h: number, radii: CornerRadii) => {
   const inset = 0.5;
   const x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
-  const clampCorner = (radius: number) => Math.max(
-    0,
-    Math.min(radius - inset, (x1 - x0) / 2, (y1 - y0) / 2),
-  );
+  const clampCorner = (radius: number) => Math.max(0, radius - inset);
   const [tl, tr, br, bl] = radii.map(clampCorner) as unknown as CornerRadii;
   const arc = (radius: number, x: number, y: number) => (
     radius > 0 ? `A ${radius} ${radius} 0 0 1 ${x} ${y}` : `L ${x} ${y}`
