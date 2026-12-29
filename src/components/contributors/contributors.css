@@ -110,8 +110,7 @@
     align-items: center;
     max-width: 100%;
     pointer-events: auto;
-    border: 1px solid #ffffff42;
-    box-shadow: 0 10px 36px #01091c66;
+    background: #0a1828cf;
 }
 .contributor-prompt {
     gap: 21px;

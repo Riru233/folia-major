@@ -129,11 +129,11 @@ export default function ContributorsPage({ onClose }: { onClose: () => void }) {
                         </span>
                     </span>
                 </button>
-                <button type="button" aria-label={t('ui.close')} onClick={onClose}
-                    className="pointer-events-auto grid size-10 place-items-center rounded-full border border-white/25 bg-black/45 backdrop-blur-lg hover:bg-black/70"><X size={19} /></button>
+                <button data-glass data-glass-bg-global="false" data-glass-bend="5" type="button" aria-label={t('ui.close')} onClick={onClose}
+                    className="pointer-events-auto grid size-12 place-items-center rounded-full border border-white/25 bg-black/45 hover:bg-black/70"><X size={19} /></button>
             </header>
             <footer className="contributor-console">
-                <div data-glass data-glass-bg-global="false" className="contributor-prompt" aria-live="polite" style={{background: '#0a1828cf'} }>
+                <div data-glass data-glass-bg-global="false" className="contributor-prompt" aria-live="polite">
                     {target !== undefined ? (
                         <>
                             <button key={target} type="button" data-testid="contributor-target" data-index={target} className="contributor-target"
@@ -160,7 +160,7 @@ export default function ContributorsPage({ onClose }: { onClose: () => void }) {
                         </>
                     )}
                 </div>
-                <div data-glass data-glass-bg-global="false" className="contributor-feedback" role="status">
+                <div data-glass data-glass-bg-global="false" data-glass-bend="5" className="contributor-feedback" role="status">
                     {picked === null ? (
                         <><Move size={15} className="shrink-0" />{t('help.contributorHint')}</>
                     ) : (
