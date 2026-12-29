@@ -69,15 +69,14 @@ describe('effective library suite', () => {
             { id: 'grid', labelKey: 'libraryTui.rendererGrid' },
             { id: 'bravais', labelKey: 'libraryBravais.suiteName' },
             { id: 'tui', labelKey: 'libraryTui.rendererTui' },
+            { id: 'vertical', labelKey: 'libraryVertical.suiteName' },
         ]);
         expect(listLibrarySuiteOptions()).toBe(listLibrarySuiteOptions());
     });
 
-    // 2026-11-06 用户：垂直样式还在测试阶段，设置里先不出现。registry 照常收它（DEV 浮层与构建变量仍能选到），
-    // 只是不进设置项与命令面板的选项。
-    it('keeps the vertical suite registered but out of the options', () => {
+    it('exposes the vertical suite in both registry and published options', () => {
         expect(listLibrarySuites().map(suite => suite.id)).toContain('vertical');
-        expect(listLibrarySuiteOptions().map(option => option.id)).not.toContain('vertical');
+        expect(listLibrarySuiteOptions().map(option => option.id)).toContain('vertical');
         expect(resolveActiveLibrarySuiteId('vertical')).toBe('vertical');
     });
 });
@@ -199,6 +198,10 @@ describe('whether there is a choice', () => {
                     return { ...actual, default: { ...(actual.default as object), available: false } };
                 });
             }
+            vi.doMock('@/library/suites/vertical/entry', async importOriginal => {
+                const actual = await importOriginal<Record<string, unknown>>();
+                return { ...actual, default: { ...(actual.default as object), preview: true } };
+            });
             const registry = await import('@/library/registry');
             const choice = await import('@/library/app/librarySuiteChoice');
             expect(registry.listLibrarySuites().map(suite => suite.id)).toEqual(['grid', 'vertical']);
@@ -207,6 +210,7 @@ describe('whether there is a choice', () => {
             expect(choice.hasSelectableLibrarySuite()).toBe(false);
             vi.doUnmock('@/library/suites/bravais/entry');
             vi.doUnmock('@/library/suites/tui/entry');
+            vi.doUnmock('@/library/suites/vertical/entry');
         });
     });
 });

@@ -31,8 +31,6 @@ const HOME_ACTIONS: readonly LibraryHomeActionId[] = [
 const vertical: LibrarySuiteManifest = {
     id: 'vertical',
     labelKey: 'libraryVertical.suiteName',
-    // 测试阶段：设置项与命令面板的界面列表里先不出现（DEV 浮层与构建变量照常能选到）。
-    preview: true,
     surfaces: {
         home: { component: VerticalHome, actions: HOME_ACTIONS },
     },
