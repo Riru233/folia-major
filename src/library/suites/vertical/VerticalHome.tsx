@@ -1089,13 +1089,19 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
             className={`relative flex h-full w-full flex-col overflow-hidden font-sans ${mainBg} ${bottomPadding}`}
             data-vertical-home
             data-daylight={isDaylight || undefined}
+            data-detail-open={detailOpen || undefined}
             data-ponder-page-scope="none"
         >
             <motion.div
+                className="relative"
                 initial={false}
                 animate={detailOpen ? { scale: 1.05, opacity: 0 } : { scale: 1, opacity: 1 }}
                 transition={calm ? { duration: 0 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                style={{ transformOrigin: '50% 50vh', pointerEvents: detailOpen ? 'none' : undefined }}
+                style={{
+                    zIndex: detailOpen ? 10 : 40,
+                    transformOrigin: '50% 50vh',
+                    pointerEvents: detailOpen ? 'none' : undefined,
+                }}
             >
                 <VerticalHeader
                     isDaylight={isDaylight}
@@ -1120,7 +1126,10 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                 ref={stageRef}
                 className="vertical-tree-stage"
                 data-vertical-tree
-                style={{ pointerEvents: detailOpen ? 'none' : undefined }}
+                style={{
+                    zIndex: detailOpen ? 10 : 35,
+                    pointerEvents: detailOpen ? 'none' : undefined,
+                }}
             >
                 <motion.div
                     className="vertical-tree-mask"
