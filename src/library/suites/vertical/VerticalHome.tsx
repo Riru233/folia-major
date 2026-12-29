@@ -1093,7 +1093,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                 initial={false}
                 animate={detailOpen ? { scale: 1.05, opacity: 0 } : { scale: 1, opacity: 1 }}
                 transition={calm ? { duration: 0 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                style={{ pointerEvents: detailOpen ? 'none' : undefined }}
+                style={{ transformOrigin: '50% 50vh', pointerEvents: detailOpen ? 'none' : undefined }}
             >
                 <VerticalHeader
                     isDaylight={isDaylight}
@@ -1122,6 +1122,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
             >
                 <motion.div
                     className="vertical-tree-mask"
+                    style={{ transformOrigin: 'center center' }}
                     initial={false}
                     animate={detailOpen ? { scale: 1.12, y: -12, opacity: 0 } : { scale: 1, y: 0, opacity: 1 }}
                     transition={calm ? { duration: 0 } : {
@@ -1162,6 +1163,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                 <div ref={panelRef} className="vertical-tree-panel" data-vertical-panel>
                     <motion.div
                         className="vertical-panel-body"
+                        style={{ transformOrigin: 'center center' }}
                         initial={false}
                         animate={detailOpen ? { scale: 1.18, opacity: 0 } : { scale: 1, opacity: 1 }}
                         transition={calm ? { duration: 0 } : {

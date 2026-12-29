@@ -197,40 +197,43 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                 }}
             />
 
-            {/* 顶部栏（对齐 GridMap.tsx）：液态玻璃返回圆钮 + 标题与副标题，进场放大淡入、返回缩小淡出。 */}
-            <motion.header
-                className="absolute left-6 top-9 z-30 flex origin-left items-center gap-3"
+            {/* 顶部栏（对齐 GridMap.tsx）：挂在全屏 inset-0 容器内以页面正中为缩放锚点，进场放大淡入、返回缩小淡出。 */}
+            <motion.div
+                className="pointer-events-none absolute inset-0 z-30"
+                style={{ transformOrigin: 'center center' }}
                 initial={calm ? false : { scale: 0.88, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={calm ? { opacity: 0 } : { scale: 0.88, opacity: 0 }}
                 transition={calm ? { duration: 0 } : HEADER_SCALE_TRANSITION}
             >
-                <button
-                    type="button"
-                    data-glass
-                    data-glass-light
-                    data-glass-jelly
-                    data-glass-bend="5"
-                    data-vertical-detail-back
-                    onClick={onBack}
-                    title={t('ui.back')}
-                    aria-label={t('ui.back')}
-                    className={`relative ${lowerBackButton ? 'top-7' : ''} flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95`}
-                    style={{ color: 'var(--text-primary)' }}
-                >
-                    <ChevronLeft size={20} />
-                </button>
-                <div className="pointer-events-none flex h-12 min-w-0 flex-col justify-center">
-                    <h2 className="truncate text-lg font-normal tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                        {title}
-                    </h2>
-                    {subtitle && (
-                        <p className="mt-0.5 max-w-[min(40rem,calc(100vw-8rem))] truncate text-xs leading-relaxed opacity-55">
-                            {subtitle}
-                        </p>
-                    )}
-                </div>
-            </motion.header>
+                <header className="absolute left-6 top-9 flex items-center gap-3">
+                    <button
+                        type="button"
+                        data-glass
+                        data-glass-light
+                        data-glass-jelly
+                        data-glass-bend="5"
+                        data-vertical-detail-back
+                        onClick={onBack}
+                        title={t('ui.back')}
+                        aria-label={t('ui.back')}
+                        className={`pointer-events-auto relative ${lowerBackButton ? 'top-7' : ''} flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95`}
+                        style={{ color: 'var(--text-primary)' }}
+                    >
+                        <ChevronLeft size={20} />
+                    </button>
+                    <div className="pointer-events-none flex h-12 min-w-0 flex-col justify-center">
+                        <h2 className="truncate text-lg font-normal tracking-tight" style={{ color: 'var(--text-primary)' }}>
+                            {title}
+                        </h2>
+                        {subtitle && (
+                            <p className="mt-0.5 max-w-[min(40rem,calc(100vw-8rem))] truncate text-xs leading-relaxed opacity-55">
+                                {subtitle}
+                            </p>
+                        )}
+                    </div>
+                </header>
+            </motion.div>
 
             {state === 'explore' && explore ? (
                 <motion.div
