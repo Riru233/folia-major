@@ -42,9 +42,14 @@ interface VerticalDetailViewProps {
     };
 }
 
-const DETAIL_FADE_TRANSITION = {
-    duration: 0.24,
-    ease: [0.22, 1, 0.36, 1] as const,
+const HEADER_SCALE_TRANSITION = {
+    scale: { type: 'spring' as const, stiffness: 300, damping: 28, mass: 0.85 },
+    opacity: { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const },
+};
+
+const CONTENT_SCALE_TRANSITION = {
+    scale: { type: 'spring' as const, stiffness: 280, damping: 30, mass: 0.9 },
+    opacity: { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const },
 };
 
 const TILE_ENTER_SPRING = {
@@ -174,22 +179,32 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
             className="vertical-detail"
             data-vertical-detail
             aria-label={title}
-            initial={calm ? false : { opacity: 0 }}
+            initial={false}
             animate={{ opacity: 1 }}
-            exit={calm ? { opacity: 0 } : { opacity: 0 }}
-            transition={calm ? { duration: 0 } : DETAIL_FADE_TRANSITION}
+            exit={{ opacity: 1 }}
+            transition={calm ? { duration: 0 } : { duration: 0.28 }}
         >
-            {/* 顶部渐隐遮罩（对齐 GridMap.tsx）：卡片滚到页头下方时标题与返回按钮依然清晰可读。 */}
-            <div
+            {/* 顶部渐隐遮罩（对齐 GridMap.tsx）：仅做纯淡入淡出，不参与缩放。 */}
+            <motion.div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[130px]"
+                initial={calm ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={calm ? { duration: 0 } : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 style={{
                     background: `linear-gradient(to bottom, ${scrimColor}, transparent)`,
                 }}
             />
 
-            {/* 顶部栏（对齐 GridMap.tsx）：液态玻璃返回圆钮 + 标题与副标题。 */}
-            <header className="absolute left-6 top-9 z-30 flex items-center gap-3">
+            {/* 顶部栏（对齐 GridMap.tsx）：液态玻璃返回圆钮 + 标题与副标题，进场放大淡入、返回缩小淡出。 */}
+            <motion.header
+                className="absolute left-6 top-9 z-30 flex origin-left items-center gap-3"
+                initial={calm ? false : { scale: 0.88, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={calm ? { opacity: 0 } : { scale: 0.88, opacity: 0 }}
+                transition={calm ? { duration: 0 } : HEADER_SCALE_TRANSITION}
+            >
                 <button
                     type="button"
                     data-glass
@@ -215,10 +230,16 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                         </p>
                     )}
                 </div>
-            </header>
+            </motion.header>
 
             {state === 'explore' && explore ? (
-                <div className="relative h-full w-full">
+                <motion.div
+                    className="relative h-full w-full"
+                    initial={calm ? false : { scale: 0.92, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={calm ? { opacity: 0 } : { scale: 0.92, opacity: 0 }}
+                    transition={calm ? { duration: 0 } : CONTENT_SCALE_TRANSITION}
+                >
                     <ExploreSurface
                         key={`${explore.providerId}:${explore.accountId}`}
                         providerId={explore.providerId}
@@ -227,19 +248,38 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                         onPlaySong={explore.onPlaySong}
                         onOpenCollection={explore.onOpenCollection}
                     />
-                </div>
+                </motion.div>
             ) : state === 'loading' ? (
-                <div className="flex h-full w-full items-center justify-center" aria-busy="true">
+                <motion.div
+                    className="flex h-full w-full items-center justify-center"
+                    aria-busy="true"
+                    initial={calm ? false : { scale: 0.9, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={calm ? { opacity: 0 } : { scale: 0.9, opacity: 0 }}
+                    transition={calm ? { duration: 0 } : CONTENT_SCALE_TRANSITION}
+                >
                     <Loader2 className="animate-spin opacity-35" size={28} />
-                </div>
+                </motion.div>
             ) : state === 'guest' ? (
-                <div className="flex h-full w-full items-center justify-center pt-16">
+                <motion.div
+                    className="flex h-full w-full items-center justify-center pt-16"
+                    initial={calm ? false : { scale: 0.92, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={calm ? { opacity: 0 } : { scale: 0.92, opacity: 0 }}
+                    transition={calm ? { duration: 0 } : CONTENT_SCALE_TRANSITION}
+                >
                     <HomeLoginPanel account={account} />
-                </div>
+                </motion.div>
             ) : state === 'empty' || items.length === 0 ? (
-                <div className="flex h-full w-full items-center justify-center px-6 text-center text-sm opacity-45">
+                <motion.div
+                    className="flex h-full w-full items-center justify-center px-6 text-center text-sm opacity-45"
+                    initial={calm ? false : { scale: 0.92, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={calm ? { opacity: 0 } : { scale: 0.92, opacity: 0 }}
+                    transition={calm ? { duration: 0 } : CONTENT_SCALE_TRANSITION}
+                >
                     {emptyMessage || t('home.loadingLibrary')}
-                </div>
+                </motion.div>
             ) : (
                 <div ref={wallRef} className="vertical-wall" data-vertical-wall>
                     <div ref={gridRef} className="vertical-wall-grid">
