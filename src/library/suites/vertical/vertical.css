@@ -455,24 +455,29 @@
     position: relative;
     width: 100%;
     height: 100%;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 108px 0 128px;
-    scrollbar-width: thin;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
 }
 
-[data-vertical-home] .vertical-wall-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(clamp(152px, 14vw, 224px), 1fr));
-    gap: 3px;
-    width: 100%;
+[data-vertical-home] .vertical-wall:active {
+    cursor: grabbing;
+}
+
+[data-vertical-home] .vertical-wall-world {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    transform-origin: 0 0;
+    will-change: transform;
 }
 
 [data-vertical-home] .vertical-wall-tile {
-    position: relative;
+    position: absolute;
     display: block;
-    width: 100%;
-    aspect-ratio: 1 / 1;
     padding: 0;
     border: 0;
     overflow: hidden;

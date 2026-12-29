@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, Disc3, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,10 @@ import type { LibraryAccountController } from '../../core/account/account.contra
 import type { LibraryHomeCard } from '../../core/home/homeModel.contract';
 import ExploreSurface from '../../../components/app/home/explore/ExploreSurface';
 import HomeLoginPanel from '../../../components/login/HomeLoginPanel';
+import { getLatticeGeometry, layoutLattice, type Bounds, type WallMetrics } from '../../../components/wall/layout';
+import type { LatticeCamera } from '../../../components/wall/useWallCameraPan';
+import { useWallPointerPan } from '../../../components/wall/useWallPointerPan';
+import { formatWorldTransform } from '../../../components/wall/wallView';
 import { useWindowButtonsAtTopLeft } from '../../../hooks/useWindowButtonsAtTopLeft';
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import { getSizedCoverUrl } from '../../../utils/coverUrl';
@@ -16,9 +20,9 @@ import { useGlass } from '@/shinoinject/useGlass';
 
 // src/library/suites/vertical/VerticalDetailView.tsx
 // 垂直样式的二级分类详情层：
-// - 顶部栏参照 GridMap.tsx（顶部渐变遮罩 + 液态玻璃返回圆钮 + 标题/副标题）；
-// - 探索页直接渲染 ExploreSurface，其余分类渲染参考 Lattice 的全屏无书脊封面墙；
-// - 进场由小放大淡入，返回时缩小淡出，与首页的错位放大淡出衔接。
+// - 顶部栏参照 GridMap.tsx（顶部渐变遮罩纯淡入 + 返回圆钮与标题以页面中心为锚点放大淡入/缩小淡出）；
+// - 探索页直接渲染 ExploreSurface，其余分类复用 Lattice 队列拼贴引擎（无滚动条、X/Y 双向拖动与惯性平移、视口裁切），
+//   首次进入时卡片由视觉中心向外围边缘径向错位放大淡入。
 
 export type VerticalDetailWallState = 'wall' | 'explore' | 'loading' | 'guest' | 'empty';
 
@@ -41,6 +45,22 @@ interface VerticalDetailViewProps {
         onOpenCollection: (collection: OmniCollection) => void;
     };
 }
+
+const CELL_SIZE = 128;
+const GAP = 8;
+const OVERSCAN = 420;
+const METRICS: WallMetrics = { cellSize: CELL_SIZE, gap: GAP };
+const CAMERA_HOME = { x: 34, y: 80 };
+const ENTRANCE_WINDOW_MS = 760;
+
+const getWallScale = (width: number) => (width < 640 ? 0.56 : width < 1100 ? 0.68 : 0.8);
+
+const getWorldBounds = (camera: LatticeCamera, viewport: { width: number; height: number }): Bounds => ({
+    left: -camera.x / camera.scale,
+    top: -camera.y / camera.scale,
+    right: (viewport.width - camera.x) / camera.scale,
+    bottom: (viewport.height - camera.y) / camera.scale,
+});
 
 const HEADER_SCALE_TRANSITION = {
     scale: { type: 'spring' as const, stiffness: 300, damping: 28, mass: 0.85 },
@@ -106,6 +126,168 @@ const WallTileCover: React.FC<{ coverUrl?: string; alt: string }> = ({ coverUrl,
     );
 };
 
+const VerticalLatticeWall: React.FC<{
+    items: readonly LibraryHomeCard[];
+    calm: boolean;
+    onSelectItem: (item: LibraryHomeCard, index: number) => void;
+}> = ({ items, calm, onSelectItem }) => {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const worldRef = useRef<HTMLDivElement>(null);
+    const cameraRef = useRef<LatticeCamera>({ ...CAMERA_HOME, scale: 0.8 });
+    const viewportRef = useRef({ width: 1280, height: 720 });
+    const animationRef = useRef<{ stop: () => void } | null>(null);
+    const frameRef = useRef<number | null>(null);
+    const [bounds, setBounds] = useState<Bounds>(() => getWorldBounds(cameraRef.current, viewportRef.current));
+    const [measured, setMeasured] = useState(false);
+    const [entranceDone, setEntranceDone] = useState(calm);
+
+    const stopPan = useCallback(() => {
+        animationRef.current?.stop();
+        animationRef.current = null;
+    }, []);
+
+    const applyCamera = useCallback((next: LatticeCamera, updateBounds = false) => {
+        cameraRef.current = next;
+        if (worldRef.current) {
+            worldRef.current.style.transform = formatWorldTransform(next.x, next.y, next.scale);
+        }
+        if (!updateBounds || frameRef.current !== null) return;
+        frameRef.current = requestAnimationFrame(() => {
+            const nextBounds = getWorldBounds(cameraRef.current, viewportRef.current);
+            setBounds(prev => (
+                prev.left === nextBounds.left
+                && prev.top === nextBounds.top
+                && prev.right === nextBounds.right
+                && prev.bottom === nextBounds.bottom
+                    ? prev
+                    : nextBounds
+            ));
+            frameRef.current = null;
+        });
+    }, []);
+
+    useEffect(() => {
+        const container = containerRef.current;
+        if (!container) return;
+        const observer = new ResizeObserver(([entry]) => {
+            viewportRef.current = { width: entry.contentRect.width, height: entry.contentRect.height };
+            const scale = getWallScale(entry.contentRect.width);
+            applyCamera({ ...cameraRef.current, scale }, true);
+            setMeasured(prev => (prev ? prev : true));
+        });
+        observer.observe(container);
+        return () => {
+            observer.disconnect();
+            stopPan();
+            if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+            frameRef.current = null;
+        };
+    }, [applyCamera, stopPan]);
+
+    useEffect(() => {
+        if (!measured || entranceDone) return;
+        if (calm) {
+            setEntranceDone(true);
+            return;
+        }
+        const timer = window.setTimeout(() => setEntranceDone(true), ENTRANCE_WINDOW_MS);
+        return () => window.clearTimeout(timer);
+    }, [calm, entranceDone, measured]);
+
+    const { didDragRef, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onClickCapture } = useWallPointerPan({
+        applyCamera,
+        animationRef,
+        stopPan,
+        containerRef,
+        reducedMotion: calm,
+        overscan: OVERSCAN,
+        bounds,
+        cameraRef,
+        getWorldBounds,
+        viewportRef,
+    });
+
+    const geometry = useMemo(() => getLatticeGeometry(items.length, METRICS), [items.length]);
+    const posters = useMemo(
+        () => (measured ? layoutLattice(geometry, items.length, bounds, OVERSCAN, METRICS) : []),
+        [bounds, geometry, items.length, measured],
+    );
+
+    const viewCenterX = (bounds.left + bounds.right) / 2;
+    const viewCenterY = (bounds.top + bounds.bottom) / 2;
+
+    return (
+        <div
+            ref={containerRef}
+            className="vertical-wall"
+            data-vertical-wall
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerCancel}
+            onClickCapture={onClickCapture}
+        >
+            <div
+                ref={worldRef}
+                className="vertical-wall-world"
+                style={{ transform: formatWorldTransform(cameraRef.current.x, cameraRef.current.y, cameraRef.current.scale) }}
+            >
+                {posters.map(poster => {
+                    const item = items.at(poster.queueIndex);
+                    if (!item) return null;
+                    const tileCenterX = poster.x + poster.width / 2;
+                    const tileCenterY = poster.y + poster.height / 2;
+                    const radialDist = Math.hypot(
+                        (tileCenterX - viewCenterX) / (CELL_SIZE + GAP),
+                        (tileCenterY - viewCenterY) / (CELL_SIZE + GAP),
+                    );
+                    const staggerDelay = calm ? 0 : Math.min(radialDist * 0.036, 0.34);
+                    return (
+                        <motion.div
+                            key={poster.instanceId}
+                            role="button"
+                            tabIndex={0}
+                            className="vertical-wall-tile"
+                            data-vertical-wall-tile={item.id}
+                            title={item.name}
+                            style={{
+                                left: poster.x,
+                                top: poster.y,
+                                width: poster.width,
+                                height: poster.height,
+                            }}
+                            custom={staggerDelay}
+                            variants={TILE_VARIANTS}
+                            initial={calm || entranceDone ? false : 'hidden'}
+                            animate="visible"
+                            exit={calm ? { opacity: 0 } : 'exit'}
+                            onClick={() => {
+                                if (didDragRef.current) return;
+                                onSelectItem(item, poster.queueIndex);
+                            }}
+                            onKeyDown={event => {
+                                if (event.key === 'Enter' || event.key === ' ') {
+                                    event.preventDefault();
+                                    onSelectItem(item, poster.queueIndex);
+                                }
+                            }}
+                        >
+                            <WallTileCover coverUrl={item.coverUrl} alt={item.name} />
+                            <span className="vertical-wall-tile-scrim" aria-hidden="true" />
+                            <span className="vertical-wall-tile-meta">
+                                <span className="vertical-wall-tile-title">{item.name}</span>
+                                {item.subtitle && (
+                                    <span className="vertical-wall-tile-sub">{item.subtitle}</span>
+                                )}
+                            </span>
+                        </motion.div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+};
+
 export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     title,
     subtitle,
@@ -122,33 +304,8 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     const { t } = useTranslation();
     const calm = useReducedMotionFor('uiMicroMotion');
     const lowerBackButton = useWindowButtonsAtTopLeft();
-    const wallRef = useRef<HTMLDivElement>(null);
-    const gridRef = useRef<HTMLDivElement>(null);
-    const [gridMetrics, setGridMetrics] = useState({ cols: 6, visibleRows: 4 });
 
     useGlass();
-
-    useLayoutEffect(() => {
-        const wall = wallRef.current;
-        const grid = gridRef.current;
-        if (!wall || !grid) return;
-        const measure = () => {
-            const template = window.getComputedStyle(grid).gridTemplateColumns;
-            const cols = Math.max(1, template ? template.trim().split(/\s+/).length : 1);
-            const tileSize = Math.max(1, grid.clientWidth / cols);
-            const visibleRows = Math.max(1, Math.ceil(wall.clientHeight / tileSize));
-            setGridMetrics(prev => (
-                prev.cols === cols && prev.visibleRows === visibleRows
-                    ? prev
-                    : { cols, visibleRows }
-            ));
-        };
-        measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(wall);
-        observer.observe(grid);
-        return () => observer.disconnect();
-    }, [items.length, state]);
 
     useEffect(() => {
         if (!isInteractive) return;
@@ -170,9 +327,6 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     }, [isInteractive, onBack]);
 
     const scrimColor = isDaylight ? 'rgba(244, 244, 246, 0.82)' : 'rgba(12, 12, 16, 0.78)';
-    const totalRows = Math.max(1, Math.ceil(items.length / gridMetrics.cols));
-    const centerCol = (gridMetrics.cols - 1) / 2;
-    const centerRow = (Math.min(totalRows, gridMetrics.visibleRows) - 1) / 2;
 
     return (
         <motion.section
@@ -284,40 +438,11 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                     {emptyMessage || t('home.loadingLibrary')}
                 </motion.div>
             ) : (
-                <div ref={wallRef} className="vertical-wall" data-vertical-wall>
-                    <div ref={gridRef} className="vertical-wall-grid">
-                        {items.map((item, index) => {
-                            const col = index % gridMetrics.cols;
-                            const row = Math.floor(index / gridMetrics.cols);
-                            const radialDist = Math.hypot(col - centerCol, row - centerRow);
-                            const staggerDelay = calm ? 0 : Math.min(radialDist * 0.042, 0.36);
-                            return (
-                                <motion.button
-                                    key={item.id}
-                                    type="button"
-                                    className="vertical-wall-tile"
-                                    data-vertical-wall-tile={item.id}
-                                    title={item.name}
-                                    custom={staggerDelay}
-                                    variants={TILE_VARIANTS}
-                                    initial={calm ? false : 'hidden'}
-                                    animate="visible"
-                                    exit={calm ? { opacity: 0 } : 'exit'}
-                                    onClick={() => onSelectItem(item, index)}
-                                >
-                                    <WallTileCover coverUrl={item.coverUrl} alt={item.name} />
-                                    <span className="vertical-wall-tile-scrim" aria-hidden="true" />
-                                    <span className="vertical-wall-tile-meta">
-                                        <span className="vertical-wall-tile-title">{item.name}</span>
-                                        {item.subtitle && (
-                                            <span className="vertical-wall-tile-sub">{item.subtitle}</span>
-                                        )}
-                                    </span>
-                                </motion.button>
-                            );
-                        })}
-                    </div>
-                </div>
+                <VerticalLatticeWall
+                    items={items}
+                    calm={calm}
+                    onSelectItem={onSelectItem}
+                />
             )}
         </motion.section>
     );
