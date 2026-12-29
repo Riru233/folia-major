@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronLeft, Disc3, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -42,9 +42,41 @@ interface VerticalDetailViewProps {
     };
 }
 
-const DETAIL_TRANSITION = {
-    scale: { type: 'spring' as const, stiffness: 280, damping: 30, mass: 0.9 },
-    opacity: { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const },
+const DETAIL_FADE_TRANSITION = {
+    duration: 0.24,
+    ease: [0.22, 1, 0.36, 1] as const,
+};
+
+const TILE_ENTER_SPRING = {
+    type: 'spring' as const,
+    stiffness: 300,
+    damping: 28,
+    mass: 0.85,
+};
+
+const TILE_EXIT_TRANSITION = {
+    duration: 0.2,
+    ease: [0.22, 1, 0.36, 1] as const,
+};
+
+const TILE_VARIANTS = {
+    hidden: { scale: 0.82, opacity: 0 },
+    visible: (delay: number) => ({
+        scale: 1,
+        opacity: 1,
+        transition: {
+            scale: { ...TILE_ENTER_SPRING, delay },
+            opacity: { duration: 0.24, delay, ease: [0.22, 1, 0.36, 1] as const },
+        },
+    }),
+    exit: (delay: number) => ({
+        scale: 0.86,
+        opacity: 0,
+        transition: {
+            ...TILE_EXIT_TRANSITION,
+            delay: Math.min(delay * 0.5, 0.14),
+        },
+    }),
 };
 
 const WallTileCover: React.FC<{ coverUrl?: string; alt: string }> = ({ coverUrl, alt }) => {
@@ -85,8 +117,33 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     const { t } = useTranslation();
     const calm = useReducedMotionFor('uiMicroMotion');
     const lowerBackButton = useWindowButtonsAtTopLeft();
+    const wallRef = useRef<HTMLDivElement>(null);
+    const gridRef = useRef<HTMLDivElement>(null);
+    const [gridMetrics, setGridMetrics] = useState({ cols: 6, visibleRows: 4 });
 
     useGlass();
+
+    useLayoutEffect(() => {
+        const wall = wallRef.current;
+        const grid = gridRef.current;
+        if (!wall || !grid) return;
+        const measure = () => {
+            const template = window.getComputedStyle(grid).gridTemplateColumns;
+            const cols = Math.max(1, template ? template.trim().split(/\s+/).length : 1);
+            const tileSize = Math.max(1, grid.clientWidth / cols);
+            const visibleRows = Math.max(1, Math.ceil(wall.clientHeight / tileSize));
+            setGridMetrics(prev => (
+                prev.cols === cols && prev.visibleRows === visibleRows
+                    ? prev
+                    : { cols, visibleRows }
+            ));
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(wall);
+        observer.observe(grid);
+        return () => observer.disconnect();
+    }, [items.length, state]);
 
     useEffect(() => {
         if (!isInteractive) return;
@@ -108,16 +165,19 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     }, [isInteractive, onBack]);
 
     const scrimColor = isDaylight ? 'rgba(244, 244, 246, 0.82)' : 'rgba(12, 12, 16, 0.78)';
+    const totalRows = Math.max(1, Math.ceil(items.length / gridMetrics.cols));
+    const centerCol = (gridMetrics.cols - 1) / 2;
+    const centerRow = (Math.min(totalRows, gridMetrics.visibleRows) - 1) / 2;
 
     return (
         <motion.section
             className="vertical-detail"
             data-vertical-detail
             aria-label={title}
-            initial={calm ? false : { scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={calm ? { opacity: 0 } : { scale: 0.9, opacity: 0 }}
-            transition={calm ? { duration: 0 } : DETAIL_TRANSITION}
+            initial={calm ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={calm ? { opacity: 0 } : { opacity: 0 }}
+            transition={calm ? { duration: 0 } : DETAIL_FADE_TRANSITION}
         >
             {/* 顶部渐隐遮罩（对齐 GridMap.tsx）：卡片滚到页头下方时标题与返回按钮依然清晰可读。 */}
             <div
@@ -181,27 +241,38 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                     {emptyMessage || t('home.loadingLibrary')}
                 </div>
             ) : (
-                <div className="vertical-wall" data-vertical-wall>
-                    <div className="vertical-wall-grid">
-                        {items.map((item, index) => (
-                            <button
-                                key={item.id}
-                                type="button"
-                                className="vertical-wall-tile"
-                                data-vertical-wall-tile={item.id}
-                                title={item.name}
-                                onClick={() => onSelectItem(item, index)}
-                            >
-                                <WallTileCover coverUrl={item.coverUrl} alt={item.name} />
-                                <span className="vertical-wall-tile-scrim" aria-hidden="true" />
-                                <span className="vertical-wall-tile-meta">
-                                    <span className="vertical-wall-tile-title">{item.name}</span>
-                                    {item.subtitle && (
-                                        <span className="vertical-wall-tile-sub">{item.subtitle}</span>
-                                    )}
-                                </span>
-                            </button>
-                        ))}
+                <div ref={wallRef} className="vertical-wall" data-vertical-wall>
+                    <div ref={gridRef} className="vertical-wall-grid">
+                        {items.map((item, index) => {
+                            const col = index % gridMetrics.cols;
+                            const row = Math.floor(index / gridMetrics.cols);
+                            const radialDist = Math.hypot(col - centerCol, row - centerRow);
+                            const staggerDelay = calm ? 0 : Math.min(radialDist * 0.042, 0.36);
+                            return (
+                                <motion.button
+                                    key={item.id}
+                                    type="button"
+                                    className="vertical-wall-tile"
+                                    data-vertical-wall-tile={item.id}
+                                    title={item.name}
+                                    custom={staggerDelay}
+                                    variants={TILE_VARIANTS}
+                                    initial={calm ? false : 'hidden'}
+                                    animate="visible"
+                                    exit={calm ? { opacity: 0 } : 'exit'}
+                                    onClick={() => onSelectItem(item, index)}
+                                >
+                                    <WallTileCover coverUrl={item.coverUrl} alt={item.name} />
+                                    <span className="vertical-wall-tile-scrim" aria-hidden="true" />
+                                    <span className="vertical-wall-tile-meta">
+                                        <span className="vertical-wall-tile-title">{item.name}</span>
+                                        {item.subtitle && (
+                                            <span className="vertical-wall-tile-sub">{item.subtitle}</span>
+                                        )}
+                                    </span>
+                                </motion.button>
+                            );
+                        })}
                     </div>
                 </div>
             )}
