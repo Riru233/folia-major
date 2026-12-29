@@ -1,13 +1,14 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { getSizedCoverUrl } from '../../../utils/coverUrl';
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import { useGlass } from '@/shinoinject/useGlass';
 
 // src/library/suites/vertical/VerticalShelf.tsx
 // 垂直样式一级分类下的横向二级入口条（参照 Windows Media Center 构图 + grid 液态玻璃质感）：
-// 聚焦卡片水平位置钉死在锚点（--vertical-anchor-x，正对当前一级标题左缘），同分类内左右切换时横向轨道
-// 平滑弹簧平移；跨一级分类上下切换时，水平栏整体随方向做上下进出过渡；整条栏共用一块常驻液态玻璃底板。
+// - 液态玻璃底板用纯 CSS 钉死在 (--vertical-anchor-x, --vertical-strip-pad-top)，不依赖 JS 测量；
+// - 外层绝对定位层只负责跨一级分类时的上下进出过渡（向下切入时旧栏上移淡出、新栏自下而上进入，反之亦然）；
+// - 内层横向轨道只负责同分类内的左右弹簧平移，选中项始终稳稳落入固定玻璃槽位。
 
 export type VerticalCategoryTile = {
     id: string;
@@ -31,19 +32,15 @@ type VerticalShelfProps = {
     branchDirection?: 1 | -1;
 };
 
-type PlateMetrics = {
-    top: number;
-    width: number;
-    height: number;
-};
-
-const BRANCH_SLIDE_PX = 42;
+const BRANCH_SLIDE_PX = 44;
 
 const BRANCH_VARIANTS = {
     enter: (direction: 1 | -1) => ({ y: direction * BRANCH_SLIDE_PX, opacity: 0 }),
     center: { y: 0, opacity: 1 },
     exit: (direction: 1 | -1) => ({ y: direction * -BRANCH_SLIDE_PX, opacity: 0 }),
 };
+
+const HORIZONTAL_SPRING = { type: 'spring' as const, stiffness: 280, damping: 30, mass: 0.9 };
 
 const MosaicCell: React.FC<{ url: string }> = ({ url }) => {
     const [failed, setFailed] = useState(false);
@@ -88,76 +85,49 @@ const renderMosaic = (coverUrls: readonly string[], fallbackIcon: React.ReactNod
     );
 };
 
-interface VerticalStripTrackProps {
+interface VerticalStripLayerProps {
     tiles: readonly VerticalCategoryTile[];
     anchorRef: React.RefObject<HTMLSpanElement | null>;
     stripWidthVersion: number;
     calm: boolean;
     direction: 1 | -1;
-    onPlateMetrics: (metrics: PlateMetrics | null) => void;
 }
 
-// 单个一级分类对应的横向轨道：独立持有横向弹簧，确保上下切换退场时原轨道水平位置冻结不乱跳，
-// 新轨道从自身选中项位置顺畅滑入。
-const VerticalStripTrack: React.FC<VerticalStripTrackProps> = ({
+const VerticalStripLayer: React.FC<VerticalStripLayerProps> = ({
     tiles,
     anchorRef,
     stripWidthVersion,
     calm,
     direction,
-    onPlateMetrics,
 }) => {
-    const trackRef = useRef<HTMLDivElement>(null);
     const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
-    const activeCardRef = useRef<HTMLSpanElement | null>(null);
-    const hasPositionedRef = useRef(false);
-    const lastWidthVersionRef = useRef(stripWidthVersion);
-
     const activeId = tiles.find(tile => tile.active)?.id ?? null;
-
-    const trackXTarget = useMotionValue(0);
-    const trackXSpring = useSpring(trackXTarget, { stiffness: 280, damping: 30, mass: 0.9 });
-    const trackX = calm ? trackXTarget : trackXSpring;
-
-    const syncTrack = useCallback((jump: boolean) => {
-        const anchor = anchorRef.current;
-        const track = trackRef.current;
-        const activeButton = activeId ? buttonRefs.current.get(activeId) : null;
-        if (!anchor || !track || !activeButton) {
-            onPlateMetrics(null);
-            return;
-        }
-        const targetX = anchor.offsetLeft - activeButton.offsetLeft;
-        if (jump || calm || !hasPositionedRef.current) {
-            trackXTarget.jump(targetX);
-            trackXSpring.jump(targetX);
-            hasPositionedRef.current = true;
-        } else {
-            trackXTarget.set(targetX);
-        }
-
-        const card = activeCardRef.current;
-        if (!card) {
-            onPlateMetrics(null);
-            return;
-        }
-        onPlateMetrics({
-            top: Math.round(track.offsetTop + activeButton.offsetTop + card.offsetTop),
-            width: Math.round(card.offsetWidth),
-            height: Math.round(card.offsetHeight),
-        });
-    }, [activeId, anchorRef, calm, onPlateMetrics, trackXSpring, trackXTarget]);
+    // 只有同一分类内 activeId 真实发生切换（左右按键/点击/横向滚轮）才开水平过渡；
+    // 垂直切分支首次挂载（含 StrictMode 双重执行）和窗口缩放一律直接落位，不产生水平动画。
+    const prevActiveIdRef = useRef<string | null>(activeId);
+    const lastWidthVersionRef = useRef(stripWidthVersion);
+    const [trackState, setTrackState] = useState<{ x: number; animate: boolean } | null>(null);
 
     useLayoutEffect(() => {
+        const anchor = anchorRef.current;
+        const activeButton = activeId ? buttonRefs.current.get(activeId) : null;
+        if (!anchor || !activeButton) return;
+        const targetX = anchor.offsetLeft - activeButton.offsetLeft;
         const resized = lastWidthVersionRef.current !== stripWidthVersion;
         lastWidthVersionRef.current = stripWidthVersion;
-        syncTrack(resized);
-    }, [activeId, stripWidthVersion, tiles.length, syncTrack]);
+        const horizontalSwitched = prevActiveIdRef.current !== activeId;
+        prevActiveIdRef.current = activeId;
+        const shouldAnimate = horizontalSwitched && !resized && !calm;
+        setTrackState(prev => (
+            prev && prev.x === targetX && prev.animate === shouldAnimate
+                ? prev
+                : { x: targetX, animate: shouldAnimate }
+        ));
+    }, [activeId, anchorRef, calm, stripWidthVersion, tiles.length]);
 
     return (
         <motion.div
-            ref={trackRef}
-            className="vertical-strip-track"
+            className="vertical-strip-layer"
             custom={direction}
             variants={BRANCH_VARIANTS}
             initial={calm ? false : 'enter'}
@@ -167,45 +137,49 @@ const VerticalStripTrack: React.FC<VerticalStripTrackProps> = ({
                 y: { type: 'spring', stiffness: 320, damping: 32, mass: 0.9 },
                 opacity: { duration: 0.18, ease: [0.22, 1, 0.36, 1] },
             }}
-            style={{ x: trackX }}
         >
-            {tiles.map(tile => (
-                <button
-                    key={tile.id}
-                    ref={node => {
-                        if (node) buttonRefs.current.set(tile.id, node);
-                        else buttonRefs.current.delete(tile.id);
-                    }}
-                    type="button"
-                    role="tab"
-                    aria-selected={tile.active}
-                    data-vertical-entry={tile.id}
-                    data-active={tile.active || undefined}
-                    disabled={tile.disabled}
-                    title={tile.title || tile.label}
-                    className={`vertical-tile ${tile.active ? 'vertical-tile-focused' : 'vertical-tile-idle'}`}
-                    onClick={tile.onSelect}
-                >
-                    {tile.active ? (
-                        <motion.span
-                            ref={node => {
-                                activeCardRef.current = node;
-                            }}
-                            className="vertical-tile-card"
-                            initial={calm ? false : { opacity: 0.45, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={calm ? { duration: 0 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
-                        >
-                            {renderMosaic(tile.coverUrls ?? [], tile.icon)}
-                        </motion.span>
-                    ) : (
-                        <span className="vertical-tile-glyph" aria-hidden="true">
-                            {tile.icon}
-                        </span>
-                    )}
-                    <span className="vertical-tile-label">{tile.label}</span>
-                </button>
-            ))}
+            <motion.div
+                className="vertical-strip-track"
+                initial={false}
+                animate={{ x: trackState ? trackState.x : 0 }}
+                transition={trackState?.animate ? HORIZONTAL_SPRING : { duration: 0 }}
+                style={{ visibility: trackState ? 'visible' : 'hidden' }}
+            >
+                {tiles.map(tile => (
+                    <button
+                        key={tile.id}
+                        ref={node => {
+                            if (node) buttonRefs.current.set(tile.id, node);
+                            else buttonRefs.current.delete(tile.id);
+                        }}
+                        type="button"
+                        role="tab"
+                        aria-selected={tile.active}
+                        data-vertical-entry={tile.id}
+                        data-active={tile.active || undefined}
+                        disabled={tile.disabled}
+                        title={tile.title || tile.label}
+                        className={`vertical-tile ${tile.active ? 'vertical-tile-focused' : 'vertical-tile-idle'}`}
+                        onClick={tile.onSelect}
+                    >
+                        {tile.active ? (
+                            <motion.span
+                                className="vertical-tile-card"
+                                initial={trackState?.animate ? { opacity: 0.5, scale: 0.92 } : false}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={trackState?.animate ? { duration: 0.24, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
+                            >
+                                {renderMosaic(tile.coverUrls ?? [], tile.icon)}
+                            </motion.span>
+                        ) : (
+                            <span className="vertical-tile-glyph" aria-hidden="true">
+                                {tile.icon}
+                            </span>
+                        )}
+                        <span className="vertical-tile-label">{tile.label}</span>
+                    </button>
+                ))}
+            </motion.div>
         </motion.div>
     );
 };
@@ -222,19 +196,10 @@ const VerticalShelf: React.FC<VerticalShelfProps> = ({
     const anchorRef = useRef<HTMLSpanElement>(null);
     const lastStripWidthRef = useRef(0);
     const [stripWidthVersion, setStripWidthVersion] = useState(0);
-    const [plateMetrics, setPlateMetrics] = useState<PlateMetrics | null>(null);
+
+    const hasActive = tiles.some(tile => tile.active);
 
     useGlass();
-
-    const handlePlateMetrics = useCallback((next: PlateMetrics | null) => {
-        setPlateMetrics(prev => {
-            if (next === null) return prev === null ? prev : null;
-            if (prev && prev.top === next.top && prev.width === next.width && prev.height === next.height) {
-                return prev;
-            }
-            return next;
-        });
-    }, []);
 
     useEffect(() => {
         const strip = stripRef.current;
@@ -263,17 +228,14 @@ const VerticalShelf: React.FC<VerticalShelfProps> = ({
             {/* 固定水平锚点探针：CSS 变量 --vertical-anchor-x 决定位置，JS 只读 offsetLeft。 */}
             <span ref={anchorRef} className="vertical-strip-anchor" aria-hidden="true" />
 
-            {/* 常驻单块液态玻璃底板：水平钉死在 --vertical-anchor-x 不动，仅在初次/视口缩放时同步宽高。 */}
+            {/* 常驻单块液态玻璃底板：纯 CSS 定位与尺寸，绝不因切换层或动画偏移。 */}
             <div
                 aria-hidden="true"
                 data-glass
                 data-glass-light
                 className="vertical-tile-glass-plate"
                 style={{
-                    top: plateMetrics?.top ?? 0,
-                    width: plateMetrics?.width ?? 0,
-                    height: plateMetrics?.height ?? 0,
-                    opacity: plateMetrics ? 1 : 0,
+                    opacity: hasActive ? 1 : 0,
                     backgroundColor: cardBg,
                     color: 'var(--text-primary)',
                     boxShadow: isDaylight
@@ -282,15 +244,14 @@ const VerticalShelf: React.FC<VerticalShelfProps> = ({
                 }}
             />
 
-            <AnimatePresence mode="popLayout" initial={false} custom={branchDirection}>
-                <VerticalStripTrack
+            <AnimatePresence initial={false} custom={branchDirection}>
+                <VerticalStripLayer
                     key={branchKey}
                     tiles={tiles}
                     anchorRef={anchorRef}
                     stripWidthVersion={stripWidthVersion}
                     calm={calm}
                     direction={branchDirection}
-                    onPlateMetrics={handlePlateMetrics}
                 />
             </AnimatePresence>
         </div>
