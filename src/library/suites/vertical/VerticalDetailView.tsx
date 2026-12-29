@@ -246,6 +246,7 @@ const VerticalLatticeWall: React.FC<{
                         (tileCenterY - viewCenterY) / (CELL_SIZE + GAP),
                     );
                     const staggerDelay = calm ? 0 : Math.min(radialDist * 0.036, 0.34);
+                    const secondDesc = item.description?.trim() || item.summary?.trim() || '';
                     return (
                         <motion.div
                             key={poster.instanceId}
@@ -282,6 +283,9 @@ const VerticalLatticeWall: React.FC<{
                                 <span className="vertical-wall-tile-title">{item.name}</span>
                                 {item.subtitle && (
                                     <span className="vertical-wall-tile-sub">{item.subtitle}</span>
+                                )}
+                                {secondDesc && (
+                                    <span className="vertical-wall-tile-desc">{secondDesc}</span>
                                 )}
                             </span>
                         </motion.div>

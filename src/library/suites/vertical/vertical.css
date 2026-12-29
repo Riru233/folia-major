@@ -520,8 +520,8 @@
 [data-vertical-home] .vertical-wall-tile-scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, rgb(0 0 0 / 74%) 0%, rgb(0 0 0 / 24%) 42%, transparent 72%);
-    opacity: 0.86;
+    background: linear-gradient(to top, rgb(0 0 0 / 80%) 0%, rgb(0 0 0 / 32%) 48%, transparent 76%);
+    opacity: 0.9;
     transition: opacity 220ms ease;
     pointer-events: none;
 }
@@ -555,7 +555,17 @@
     white-space: nowrap;
     font-size: 11px;
     line-height: 1.25;
-    color: rgb(255 255 255 / 72%);
+    color: rgb(255 255 255 / 78%);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 42%);
+}
+
+[data-vertical-home] .vertical-wall-tile-desc {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10px;
+    line-height: 1.25;
+    color: rgb(255 255 255 / 62%);
     text-shadow: 0 1px 3px rgb(0 0 0 / 42%);
 }
 
