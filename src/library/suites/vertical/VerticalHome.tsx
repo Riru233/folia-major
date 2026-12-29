@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import type { LibraryHomeSurfaceProps } from '../../core/suite/suite.contract';
-import type { LibraryHomeGroupKey, LibraryHomeListState, LibraryHomeOnlineTab, LibraryHomeTabKey } from '../../core/home/homeModel.contract';
+import type { LibraryHomeCard, LibraryHomeGroupKey, LibraryHomeListState, LibraryHomeOnlineTab, LibraryHomeTabKey } from '../../core/home/homeModel.contract';
 import { useLibraryHomeSources } from '../../core/home/useLibraryHomeSources';
 import { useLibraryHomeOnline } from '../../core/home/online/useLibraryHomeOnline';
 import { useLibraryHomeLocal } from '../../core/home/useLibraryHomeLocal';
@@ -24,7 +24,7 @@ import { useLibraryHomeActions } from '../../core/home/useLibraryHomeActions';
 import { useLibraryHomeDirectory } from '../../core/home/useLibraryHomeDirectory';
 import { useLibraryHomeListRegistration, useLibraryHomeTabsRegistration } from '../../core/home/useLibraryHomeSurfaceRegistration';
 import { useLibraryHomeNavidrome } from '../../core/home/navidrome/useLibraryHomeNavidrome';
-import { isNavidromeHomeSection, type NavidromeHomeSection } from '../../core/home/navidrome/navidromeHomeModel';
+import { isNavidromeHomeSection, resolveNavidromeCollectionType, type NavidromeHomeSection } from '../../core/home/navidrome/navidromeHomeModel';
 import { isOnlineHomeTab, resolveOnlineTabUnavailableReason, translateHomeMessage } from '../../core/home/homeSources';
 import { FOLIA_HOME_SECTIONS, isFoliaHomeSection, useFoliaHomeSectionStore } from '../../core/home/foliaHomeSection';
 import { useLibraryAccountProviders } from '../../core/account/useLibraryAccount';
@@ -34,9 +34,11 @@ import { AccountPicture, PlatformMark } from '../../../components/login/Platform
 import { pillProvider, rowStatus } from '../../../components/login/platformRows';
 import { settingsTokens } from '../../../components/modal/settings/kit/kitTheme';
 import { openSettings } from '../../../stores/useSettingsModalStore';
+import { createOnlineGridViewCollection } from '../../../components/app/home/gridViewCollectionAdapters';
 import { useOwnExploreSections } from '../../../components/app/home/explore/ownSections';
 import { hasExploreWallEntries } from '../../../components/app/lattice/exploreWall';
-import { useSongNoteTagCards } from '../../../components/song-notes/useSongNoteTagCards';
+import { openSongNoteTag } from '../../../components/song-notes/songNoteNavigation';
+import { songNoteTagOfCard, useSongNoteTagCards } from '../../../components/song-notes/useSongNoteTagCards';
 import { useExploreFeedStore } from '../../../stores/useExploreFeedStore';
 import { useThemeSettingsStore } from '../../../stores/useThemeSettingsStore';
 import { resolveSearchSource, useSearchNavigationStore } from '../../../stores/useSearchNavigationStore';
@@ -46,6 +48,7 @@ import { hasBlockingWindow } from '../../../utils/keyboardTargets';
 import { useGlass } from '@/shinoinject/useGlass';
 import VerticalHeader from './VerticalHeader';
 import VerticalShelf, { type VerticalCategoryTile } from './VerticalShelf';
+import VerticalDetailView, { type VerticalDetailWallState } from './VerticalDetailView';
 import './vertical.css';
 
 // src/library/suites/vertical/VerticalHome.tsx
@@ -237,9 +240,10 @@ const VerticalNavidromeStrip: React.FC<{
     directoryKey: string;
     isDaylight: boolean;
     onOpenSettings?: () => void;
+    onOpenDetail: () => void;
     stepRef: React.RefObject<((delta: 1 | -1) => void) | null>;
     branchDirection: 1 | -1;
-}> = ({ homeResources, directoryKey, isDaylight, onOpenSettings, stepRef, branchDirection }) => {
+}> = ({ homeResources, directoryKey, isDaylight, onOpenSettings, onOpenDetail, stepRef, branchDirection }) => {
     const { t } = useTranslation();
     const navidrome = useLibraryHomeNavidrome(homeResources.navidromeOverview);
     const { config, setSection, isLoading } = navidrome;
@@ -300,6 +304,21 @@ const VerticalNavidromeStrip: React.FC<{
             }
             setSection(entry.key);
         },
+        onClick: () => {
+            if (!config && onOpenSettings) {
+                onOpenSettings();
+                return;
+            }
+            if (entry.active) onOpenDetail();
+            else setSection(entry.key);
+        },
+        onActivate: () => {
+            if (!config && onOpenSettings) {
+                onOpenSettings();
+                return;
+            }
+            onOpenDetail();
+        },
     }));
 
     return (
@@ -309,6 +328,47 @@ const VerticalNavidromeStrip: React.FC<{
             ariaLabel={t('navidrome.title')}
             branchKey="navidrome"
             branchDirection={branchDirection}
+        />
+    );
+};
+
+// 仅在打开 Navidrome 二级详情墙面时挂载，复用共享的 navidromeOverview 资源。
+const VerticalNavidromeDetail: React.FC<{
+    homeResources: LibraryHomeSurfaceProps['homeResources'];
+    account: LibraryHomeSurfaceProps['account'];
+    isDaylight: boolean;
+    isInteractive: boolean;
+    onBack: () => void;
+    onOpenGridView?: LibraryHomeSurfaceProps['onOpenGridView'];
+}> = ({ homeResources, account, isDaylight, isInteractive, onBack, onOpenGridView }) => {
+    const { t } = useTranslation();
+    const navidrome = useLibraryHomeNavidrome(homeResources.navidromeOverview);
+    const activeSection = navidrome.sections.find(entry => entry.active) ?? navidrome.sections[0];
+    const items = navidrome.cardsBySection[activeSection.key];
+    const state: VerticalDetailWallState = navidrome.isLoading && items.length === 0
+        ? 'loading'
+        : items.length === 0
+            ? 'empty'
+            : 'wall';
+
+    return (
+        <VerticalDetailView
+            title={activeSection.label}
+            subtitle={t('navidrome.title')}
+            state={state}
+            emptyMessage={t('navidrome.notConfigured')}
+            items={items}
+            onSelectItem={card => {
+                homeResources.actions.openNavidromeCard(
+                    card,
+                    resolveNavidromeCollectionType(activeSection.key, card.id),
+                    collection => onOpenGridView?.(collection),
+                );
+            }}
+            onBack={onBack}
+            isDaylight={isDaylight}
+            isInteractive={isInteractive}
+            account={account}
         />
     );
 };
@@ -325,6 +385,8 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         navidromeEnabled = false,
         onOpenSettings,
         onOpenLattice,
+        onOpenGridView,
+        onPlaySong,
         onSearchCommitted,
         currentTrack,
         theme,
@@ -374,6 +436,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         state => state.landing !== null && state.landing === userProvider?.providerId,
     );
     const [onlineUserFocused, setOnlineUserFocused] = useState(false);
+    const [detailOpen, setDetailOpen] = useState(false);
     const accountMarkStyle = useMemo(() => ({
         ...settingsTokens(isDaylight, theme),
         '--login-edge': isDaylight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(24, 24, 28, 0.9)',
@@ -577,24 +640,40 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     // ---------- 构造当前一级分类下的横向二级入口 ----------
     const activeTiles = useMemo<VerticalCategoryTile[]>(() => {
         if (activeBranchKey === 'folia') {
-            return FOLIA_HOME_SECTIONS.map(section => ({
-                id: section.key,
-                label: t(section.labelKey),
-                icon: FOLIA_TILE_ICONS[section.key],
-                active: section.key === foliaSection,
-                coverUrls: collectCovers(section.key === 'tags' ? tagCards : folia.cards),
-                onSelect: () => setFoliaSection(section.key),
-            }));
+            return FOLIA_HOME_SECTIONS.map(section => {
+                const isActive = section.key === foliaSection;
+                return {
+                    id: section.key,
+                    label: t(section.labelKey),
+                    icon: FOLIA_TILE_ICONS[section.key],
+                    active: isActive,
+                    coverUrls: collectCovers(section.key === 'tags' ? tagCards : folia.cards),
+                    onSelect: () => setFoliaSection(section.key),
+                    onClick: () => {
+                        if (isActive) setDetailOpen(true);
+                        else setFoliaSection(section.key);
+                    },
+                    onActivate: () => setDetailOpen(true),
+                };
+            });
         }
         if (activeBranchKey === 'local') {
-            return local.sections.map(section => ({
-                id: section.key,
-                label: section.label,
-                icon: LOCAL_TILE_ICONS[section.key],
-                active: section.key === local.activeSection.key,
-                coverUrls: collectCovers(section.cards),
-                onSelect: () => setLocalMusicState(previous => ({ ...previous, activeRow: section.row })),
-            }));
+            return local.sections.map(section => {
+                const isActive = section.key === local.activeSection.key;
+                return {
+                    id: section.key,
+                    label: section.label,
+                    icon: LOCAL_TILE_ICONS[section.key],
+                    active: isActive,
+                    coverUrls: collectCovers(section.cards),
+                    onSelect: () => setLocalMusicState(previous => ({ ...previous, activeRow: section.row })),
+                    onClick: () => {
+                        if (isActive) setDetailOpen(true);
+                        else setLocalMusicState(previous => ({ ...previous, activeRow: section.row }));
+                    },
+                    onActivate: () => setDetailOpen(true),
+                };
+            });
         }
         if (activeBranchKey === 'online') {
             const onlineTabMap = new Map((onlineGroup?.tabs ?? []).map(entry => [entry.key, entry]));
@@ -611,11 +690,12 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     : def.key === 'explore'
                         ? exploreCoverUrls
                         : (tab === def.key ? collectCovers(onlineList.items) : []);
+                const isActive = !onlineUserFocused && tab === def.key;
                 return {
                     id: def.key,
                     label: resolved ? resolved.label : t(def.labelKey),
                     icon: def.icon,
-                    active: !onlineUserFocused && tab === def.key,
+                    active: isActive,
                     disabled: Boolean(disabledReason),
                     title: disabledReason,
                     coverUrls: covers,
@@ -624,6 +704,18 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             setOnlineUserFocused(false);
                             setTab(def.key);
                         }
+                    },
+                    onClick: () => {
+                        if (disabledReason) return;
+                        if (isActive) {
+                            setDetailOpen(true);
+                        } else {
+                            setOnlineUserFocused(false);
+                            setTab(def.key);
+                        }
+                    },
+                    onActivate: () => {
+                        if (!disabledReason) setDetailOpen(true);
                     },
                 };
             });
@@ -695,10 +787,10 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         }
     }, [activeBranchKey, activeTiles]);
 
-    // 滚轮同时支持纵向切一级分类、横向/Shift+滚轮切二级入口。
+    // 滚轮同时支持纵向切一级分类、横向/Shift+滚轮切二级入口（打开二级详情墙面时交还给墙面滚动）。
     useEffect(() => {
         const stage = stageRef.current;
-        if (!stage || !isInteractive) return;
+        if (!stage || !isInteractive || detailOpen) return;
         const onWheel = (event: WheelEvent) => {
             const horizontalIntent = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
             if (horizontalIntent) {
@@ -720,11 +812,11 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         };
         stage.addEventListener('wheel', onWheel, { passive: false });
         return () => stage.removeEventListener('wheel', onWheel);
-    }, [isInteractive, stepBranch, stepHorizontalTile]);
+    }, [detailOpen, isInteractive, stepBranch, stepHorizontalTile]);
 
     // 全局上下左右按键导航：进入首页即可直接用方向键在纵向一级分类与横向二级入口间灵活移动。
     useEffect(() => {
-        if (!isInteractive) return;
+        if (!isInteractive || detailOpen) return;
         const onKeyDown = (event: KeyboardEvent) => {
             if (hasBlockingWindow()) return;
             if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -765,7 +857,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [activeTiles, isInteractive, stepBranch, stepHorizontalTile]);
+    }, [activeTiles, detailOpen, isInteractive, stepBranch, stepHorizontalTile]);
 
     // ---------- 注册首页 surface 句柄 ----------
     useLibraryHomeTabsRegistration({
@@ -871,6 +963,115 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         if (didSearch) onSearchCommitted(query, source);
     };
 
+    const activeTile = activeTiles.find(tile => tile.active);
+
+    const detailContent = useMemo<{
+        title: string;
+        subtitle?: string;
+        state: VerticalDetailWallState;
+        emptyMessage?: string;
+        items: readonly LibraryHomeCard[];
+    }>(() => {
+        const branchLabel = activeBranch?.label ?? '';
+        const tileLabel = activeTile?.label ?? branchLabel;
+        if (activeBranchKey === 'folia') {
+            const items = isFoliaTags ? tagCards : folia.cards;
+            return {
+                title: tileLabel,
+                subtitle: branchLabel,
+                state: items.length > 0 ? 'wall' : 'empty',
+                emptyMessage: t(isFoliaTags ? 'home.foliaTagsEmpty' : 'home.foliaEmpty'),
+                items,
+            };
+        }
+        if (activeBranchKey === 'local') {
+            const items = local.activeSection.cards;
+            return {
+                title: tileLabel,
+                subtitle: branchLabel,
+                state: items.length > 0 ? 'wall' : 'empty',
+                emptyMessage: t('home.loadingLibrary'),
+                items,
+            };
+        }
+        if (activeBranchKey === 'online') {
+            if (noOnlineSources) {
+                return {
+                    title: tileLabel,
+                    subtitle: branchLabel,
+                    state: 'empty',
+                    emptyMessage: t('home.noSourcesBody'),
+                    items: [],
+                };
+            }
+            if (activeAccountView === 'resolving') {
+                return { title: tileLabel, subtitle: branchLabel, state: 'loading', items: [] };
+            }
+            if (activeAccountView === 'guest') {
+                return { title: tileLabel, subtitle: branchLabel, state: 'guest', items: [] };
+            }
+            if (activeAccountView === 'accountless') {
+                return {
+                    title: tileLabel,
+                    subtitle: branchLabel,
+                    state: 'empty',
+                    emptyMessage: t('home.accountless', { provider: online.providerLabel }),
+                    items: [],
+                };
+            }
+            if (tab === 'explore' && online.canUseExplore) {
+                return { title: tileLabel, subtitle: branchLabel, state: 'explore', items: [] };
+            }
+            const items = onlineList.items;
+            return {
+                title: tileLabel,
+                subtitle: branchLabel,
+                state: onlineList.isLoading && items.length === 0 ? 'loading' : items.length > 0 ? 'wall' : 'empty',
+                emptyMessage: onlineList.emptyMessage,
+                items,
+            };
+        }
+        return { title: tileLabel, subtitle: branchLabel, state: 'empty', items: [] };
+    }, [
+        activeAccountView,
+        activeBranch?.label,
+        activeBranchKey,
+        activeTile?.label,
+        folia.cards,
+        isFoliaTags,
+        local.activeSection.cards,
+        noOnlineSources,
+        online.canUseExplore,
+        online.providerLabel,
+        onlineList.emptyMessage,
+        onlineList.isLoading,
+        onlineList.items,
+        t,
+        tab,
+        tagCards,
+    ]);
+
+    const handleSelectDetailItem = useCallback((item: LibraryHomeCard, index: number) => {
+        if (activeBranchKey === 'folia') {
+            if (isFoliaTags) {
+                const tagKey = songNoteTagOfCard(tagCards[index] ?? {});
+                if (tagKey) openSongNoteTag(tagKey);
+                return;
+            }
+            const groupItem = folia.groups.at(index);
+            if (groupItem) homeActions.openLocalGroup(groupItem, collection => onOpenGridView(collection));
+            return;
+        }
+        if (activeBranchKey === 'local') {
+            const groupItem = local.activeSection.groups.at(index);
+            if (groupItem) homeActions.openLocalGroup(groupItem, collection => onOpenGridView(collection));
+            return;
+        }
+        if (activeBranchKey === 'online') {
+            void homeActions.openOnlineCard(item, activeProviderId, collection => onOpenGridView(collection));
+        }
+    }, [activeBranchKey, activeProviderId, folia.groups, homeActions, isFoliaTags, local.activeSection.groups, onOpenGridView, tagCards]);
+
     useGlass();
 
     const mainBg = isDaylight ? 'bg-white/40' : 'bg-black/20';
@@ -888,30 +1089,47 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
             data-daylight={isDaylight || undefined}
             data-ponder-page-scope="none"
         >
-            <VerticalHeader
-                isDaylight={isDaylight}
-                theme={theme}
-                showLattice={Boolean(onOpenLattice && (currentTrack || hasExploreWall))}
-                onOpenSettings={() => onOpenSettings?.('help')}
-                onOpenLattice={onOpenLattice ? () => onOpenLattice(opensExploreWall ? 'explore' : 'queue') : undefined}
-                scanProgress={homeActionState.scan}
-                scanProgressPercent={scanProgressPercent}
-                searchInputRef={searchInputRef}
-                searchQuery={searchQuery}
-                onSearchQueryChange={setSearchQuery}
-                searchPlaceholder={searchPlaceholder}
-                isSearching={isSearching}
-                onSubmitSearch={event => {
-                    void handleSearch(event);
-                }}
-            />
+            <motion.div
+                initial={false}
+                animate={detailOpen ? { scale: 1.05, opacity: 0 } : { scale: 1, opacity: 1 }}
+                transition={calm ? { duration: 0 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                style={{ pointerEvents: detailOpen ? 'none' : undefined }}
+            >
+                <VerticalHeader
+                    isDaylight={isDaylight}
+                    theme={theme}
+                    showLattice={Boolean(onOpenLattice && (currentTrack || hasExploreWall))}
+                    onOpenSettings={() => onOpenSettings?.('help')}
+                    onOpenLattice={onOpenLattice ? () => onOpenLattice(opensExploreWall ? 'explore' : 'queue') : undefined}
+                    scanProgress={homeActionState.scan}
+                    scanProgressPercent={scanProgressPercent}
+                    searchInputRef={searchInputRef}
+                    searchQuery={searchQuery}
+                    onSearchQueryChange={setSearchQuery}
+                    searchPlaceholder={searchPlaceholder}
+                    isSearching={isSearching}
+                    onSubmitSearch={event => {
+                        void handleSearch(event);
+                    }}
+                />
+            </motion.div>
 
             <div
                 ref={stageRef}
                 className="vertical-tree-stage"
                 data-vertical-tree
+                style={{ pointerEvents: detailOpen ? 'none' : undefined }}
             >
-                <div className="vertical-tree-mask">
+                <motion.div
+                    className="vertical-tree-mask"
+                    initial={false}
+                    animate={detailOpen ? { scale: 1.12, y: -12, opacity: 0 } : { scale: 1, y: 0, opacity: 1 }}
+                    transition={calm ? { duration: 0 } : {
+                        duration: 0.3,
+                        delay: detailOpen ? 0.03 : 0.04,
+                        ease: [0.22, 1, 0.36, 1],
+                    }}
+                >
                     <AnimatePresence initial={false} custom={wrapMotion}>
                         <motion.ul
                             key={branchCycle}
@@ -939,16 +1157,26 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             />
                         </motion.ul>
                     </AnimatePresence>
-                </div>
+                </motion.div>
 
                 <div ref={panelRef} className="vertical-tree-panel" data-vertical-panel>
-                    <div className="vertical-panel-body">
+                    <motion.div
+                        className="vertical-panel-body"
+                        initial={false}
+                        animate={detailOpen ? { scale: 1.18, opacity: 0 } : { scale: 1, opacity: 1 }}
+                        transition={calm ? { duration: 0 } : {
+                            duration: 0.28,
+                            delay: detailOpen ? 0 : 0.02,
+                            ease: [0.22, 1, 0.36, 1],
+                        }}
+                    >
                         {activeBranchKey === 'navidrome' ? (
                             <VerticalNavidromeStrip
                                 homeResources={homeResources}
                                 directoryKey={directoryKey}
                                 isDaylight={isDaylight}
                                 onOpenSettings={() => onOpenSettings?.('help')}
+                                onOpenDetail={() => setDetailOpen(true)}
                                 stepRef={navidromeStepRef}
                                 branchDirection={branchDirection}
                             />
@@ -961,9 +1189,46 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                                 branchDirection={branchDirection}
                             />
                         )}
-                    </div>
+                    </motion.div>
                 </div>
             </div>
+
+            <AnimatePresence>
+                {detailOpen && (
+                    activeBranchKey === 'navidrome' ? (
+                        <VerticalNavidromeDetail
+                            key="detail-navidrome"
+                            homeResources={homeResources}
+                            account={account}
+                            isDaylight={isDaylight}
+                            isInteractive={isInteractive}
+                            onBack={() => setDetailOpen(false)}
+                            onOpenGridView={onOpenGridView}
+                        />
+                    ) : (
+                        <VerticalDetailView
+                            key={`detail-${activeBranchKey}-${activeTile?.id ?? tab}`}
+                            title={detailContent.title}
+                            subtitle={detailContent.subtitle}
+                            state={detailContent.state}
+                            emptyMessage={detailContent.emptyMessage}
+                            items={detailContent.items}
+                            onSelectItem={handleSelectDetailItem}
+                            onBack={() => setDetailOpen(false)}
+                            isDaylight={isDaylight}
+                            isInteractive={isInteractive}
+                            account={account}
+                            explore={{
+                                providerId: activeProviderId,
+                                accountId: exploreAccountId,
+                                scope: `${exploreAccountId}:${i18n.language}`,
+                                onPlaySong: (song, queue) => onPlaySong(song, queue, false),
+                                onOpenCollection: collection => onOpenGridView(createOnlineGridViewCollection(collection, activeProviderId)),
+                            }}
+                        />
+                    )
+                )}
+            </AnimatePresence>
         </div>
     );
 };
