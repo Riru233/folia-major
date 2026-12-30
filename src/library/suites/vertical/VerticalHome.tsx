@@ -61,6 +61,7 @@ import { useGlass } from '@/shinoinject/useGlass';
 import VerticalHeader from './VerticalHeader';
 import VerticalShelf, { type VerticalCategoryTile } from './VerticalShelf';
 import VerticalDetailView, { type VerticalDetailAction, type VerticalDetailWallState } from './VerticalDetailView';
+import { getBlossomDetailOpen, setBlossomDetailOpen } from './blossomSessionMemory';
 import './vertical.css';
 
 // src/library/suites/vertical/VerticalHome.tsx
@@ -408,6 +409,7 @@ const VerticalNavidromeDetail: React.FC<{
             isDaylight={isDaylight}
             isInteractive={isInteractive}
             receded={receded}
+            sessionKey={`level1:navidrome:${activeSection.key}`}
             account={account}
         />
     );
@@ -477,7 +479,17 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         state => state.landing !== null && state.landing === userProvider?.providerId,
     );
     const [onlineUserFocused, setOnlineUserFocused] = useState(false);
-    const [detailOpen, setDetailOpen] = useState(false);
+    const [detailOpen, setDetailOpenState] = useState(() => getBlossomDetailOpen());
+    const [detailOpenSeq, setDetailOpenSeq] = useState(0);
+    const openDetail = useCallback(() => {
+        setBlossomDetailOpen(true);
+        setDetailOpenSeq(seq => seq + 1);
+        setDetailOpenState(true);
+    }, []);
+    const closeDetail = useCallback(() => {
+        setBlossomDetailOpen(false);
+        setDetailOpenState(false);
+    }, []);
     const hasOpenCollection = useCollectionNavigationStore(state => Boolean(getActiveGridViewCollection(state.snapshot)));
     const accountMarkStyle = useMemo(() => ({
         ...settingsTokens(isDaylight, theme),
@@ -692,10 +704,10 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     coverUrls: collectCovers(section.key === 'tags' ? tagCards : folia.cards),
                     onSelect: () => setFoliaSection(section.key),
                     onClick: () => {
-                        if (isActive) setDetailOpen(true);
+                        if (isActive) openDetail();
                         else setFoliaSection(section.key);
                     },
-                    onActivate: () => setDetailOpen(true),
+                    onActivate: openDetail,
                 };
             });
         }
@@ -710,10 +722,10 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     coverUrls: collectCovers(section.cards),
                     onSelect: () => setLocalMusicState(previous => ({ ...previous, activeRow: section.row })),
                     onClick: () => {
-                        if (isActive) setDetailOpen(true);
+                        if (isActive) openDetail();
                         else setLocalMusicState(previous => ({ ...previous, activeRow: section.row }));
                     },
-                    onActivate: () => setDetailOpen(true),
+                    onActivate: openDetail,
                 };
             });
         }
@@ -750,14 +762,14 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     onClick: () => {
                         if (disabledReason) return;
                         if (isActive) {
-                            setDetailOpen(true);
+                            openDetail();
                         } else {
                             setOnlineUserFocused(false);
                             setTab(def.key);
                         }
                     },
                     onActivate: () => {
-                        if (!disabledReason) setDetailOpen(true);
+                        if (!disabledReason) openDetail();
                     },
                 };
             });
@@ -800,6 +812,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         onlineGroup?.tabs,
         onlineList.items,
         onlineUserFocused,
+        openDetail,
         openOnlineUserWindow,
         renderOnlineUserVisual,
         setFoliaSection,
@@ -1155,6 +1168,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
 
     const mainBg = isDaylight ? 'bg-white/40' : 'bg-black/20';
     const bottomPadding = currentTrack ? (isCompact ? 'pb-28' : 'pb-32') : '';
+    const hideHomeLayer = detailOpen || hasOpenCollection;
     const searchPlaceholder = activeBranchKey === 'local'
         ? t('home.searchLocal')
         : activeBranchKey === 'navidrome'
@@ -1166,18 +1180,19 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
             className={`relative flex h-full w-full flex-col overflow-hidden font-sans ${mainBg} ${bottomPadding}`}
             data-vertical-home
             data-daylight={isDaylight || undefined}
-            data-detail-open={detailOpen || undefined}
+            data-detail-open={hideHomeLayer || undefined}
             data-ponder-page-scope="none"
         >
             <motion.div
                 className="relative"
                 initial={false}
-                animate={detailOpen ? { scale: 1.05, opacity: 0 } : { scale: 1, opacity: 1 }}
+                animate={hideHomeLayer ? { scale: 1.05, opacity: 0 } : { scale: 1, opacity: 1 }}
                 transition={calm ? { duration: 0 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
                 style={{
-                    zIndex: detailOpen ? 10 : 40,
+                    zIndex: hideHomeLayer ? 10 : 40,
                     transformOrigin: '50% 50vh',
-                    pointerEvents: detailOpen ? 'none' : undefined,
+                    pointerEvents: hideHomeLayer ? 'none' : undefined,
+                    visibility: hasOpenCollection ? 'hidden' : 'visible',
                 }}
             >
                 <VerticalHeader
@@ -1204,18 +1219,19 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                 className="vertical-tree-stage"
                 data-vertical-tree
                 style={{
-                    zIndex: detailOpen ? 10 : 35,
-                    pointerEvents: detailOpen ? 'none' : undefined,
+                    zIndex: hideHomeLayer ? 10 : 35,
+                    pointerEvents: hideHomeLayer ? 'none' : undefined,
+                    visibility: hasOpenCollection ? 'hidden' : 'visible',
                 }}
             >
                 <motion.div
                     className="vertical-tree-mask"
                     style={{ transformOrigin: 'center center' }}
                     initial={false}
-                    animate={detailOpen ? { scale: 1.12, y: -12, opacity: 0 } : { scale: 1, y: 0, opacity: 1 }}
+                    animate={hideHomeLayer ? { scale: 1.12, y: -12, opacity: 0 } : { scale: 1, y: 0, opacity: 1 }}
                     transition={calm ? { duration: 0 } : {
                         duration: 0.3,
-                        delay: detailOpen ? 0.03 : 0.04,
+                        delay: hideHomeLayer ? 0.03 : 0.04,
                         ease: [0.22, 1, 0.36, 1],
                     }}
                 >
@@ -1253,10 +1269,10 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                         className="vertical-panel-body"
                         style={{ transformOrigin: 'center center' }}
                         initial={false}
-                        animate={detailOpen ? { scale: 1.18, opacity: 0 } : { scale: 1, opacity: 1 }}
+                        animate={hideHomeLayer ? { scale: 1.18, opacity: 0 } : { scale: 1, opacity: 1 }}
                         transition={calm ? { duration: 0 } : {
                             duration: 0.28,
-                            delay: detailOpen ? 0 : 0.02,
+                            delay: hideHomeLayer ? 0 : 0.02,
                             ease: [0.22, 1, 0.36, 1],
                         }}
                     >
@@ -1266,7 +1282,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                                 directoryKey={directoryKey}
                                 isDaylight={isDaylight}
                                 onOpenSettings={() => onOpenSettings?.('help')}
-                                onOpenDetail={() => setDetailOpen(true)}
+                                onOpenDetail={openDetail}
                                 stepRef={navidromeStepRef}
                                 branchDirection={branchDirection}
                             />
@@ -1287,19 +1303,19 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                 {detailOpen && (
                     activeBranchKey === 'navidrome' ? (
                         <VerticalNavidromeDetail
-                            key="detail-navidrome"
+                            key={`detail-${detailOpenSeq}-navidrome`}
                             homeResources={homeResources}
                             account={account}
                             theme={theme}
                             isDaylight={isDaylight}
                             isInteractive={isInteractive}
                             receded={hasOpenCollection}
-                            onBack={() => setDetailOpen(false)}
+                            onBack={closeDetail}
                             onOpenGridView={onOpenGridView}
                         />
                     ) : (
                         <VerticalDetailView
-                            key={`detail-${activeBranchKey}-${activeTile?.id ?? tab}`}
+                            key={`detail-${detailOpenSeq}-${activeBranchKey}-${activeTile?.id ?? tab}`}
                             title={detailContent.title}
                             subtitle={detailContent.subtitle}
                             state={detailContent.state}
@@ -1307,11 +1323,12 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             items={detailContent.items}
                             actions={detailActions}
                             onSelectItem={handleSelectDetailItem}
-                            onBack={() => setDetailOpen(false)}
+                            onBack={closeDetail}
                             theme={theme}
                             isDaylight={isDaylight}
                             isInteractive={isInteractive}
                             receded={hasOpenCollection}
+                            sessionKey={`level1:${activeBranchKey}:${activeTile?.id ?? tab}`}
                             account={account}
                             explore={{
                                 providerId: activeProviderId,

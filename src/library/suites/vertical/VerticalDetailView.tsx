@@ -20,6 +20,7 @@ import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import { getSizedCoverUrl } from '../../../utils/coverUrl';
 import { hasBlockingWindow } from '../../../utils/keyboardTargets';
 import { useGlass } from '@/shinoinject/useGlass';
+import { getBlossomWallMemory, saveBlossomWallMemory } from './blossomSessionMemory';
 
 // src/library/suites/vertical/VerticalDetailView.tsx
 // 垂直样式的二级分类详情层：
@@ -60,6 +61,8 @@ interface VerticalDetailViewProps {
     exitOrder?: 'edge-to-center' | 'center-to-edge';
     /** 进场延迟偏移（秒），用于二级页面接力一级页面放大淡出。 */
     enterDelayOffset?: number;
+    /** 墙面会话记忆键：跨播放页往返保留相机位置与当前选中磁贴。 */
+    sessionKey?: string;
     explore?: {
         providerId: OmniProviderId;
         accountId: string;
@@ -187,18 +190,24 @@ const VerticalLatticeWall: React.FC<{
     exiting: boolean;
     exitOrder: 'edge-to-center' | 'center-to-edge';
     enterDelayOffset: number;
+    sessionKey?: string;
     onSelectItem: (item: LibraryHomeCard, index: number) => void;
-}> = ({ items, calm, isInteractive, receded, exiting, exitOrder, enterDelayOffset, onSelectItem }) => {
+}> = ({ items, calm, isInteractive, receded, exiting, exitOrder, enterDelayOffset, sessionKey, onSelectItem }) => {
+    const savedMemory = sessionKey ? getBlossomWallMemory(sessionKey) : undefined;
     const containerRef = useRef<HTMLDivElement>(null);
     const worldRef = useRef<HTMLDivElement>(null);
-    const cameraRef = useRef<LatticeCamera>({ ...CAMERA_HOME, scale: 0.8 });
+    const cameraRef = useRef<LatticeCamera>({
+        x: savedMemory?.x ?? CAMERA_HOME.x,
+        y: savedMemory?.y ?? CAMERA_HOME.y,
+        scale: 0.8,
+    });
     const viewportRef = useRef({ width: 1280, height: 720 });
     const frameRef = useRef<number | null>(null);
     const [bounds, setBounds] = useState<Bounds>(() => getWorldBounds(cameraRef.current, viewportRef.current));
     const [measured, setMeasured] = useState(false);
-    const [entranceDone, setEntranceDone] = useState(calm);
-    const [focusedInstance, setFocusedInstance] = useState<QueueInstance | null>(null);
-    const focusedRef = useRef<QueueInstance | null>(null);
+    const [entranceDone, setEntranceDone] = useState(calm || Boolean(savedMemory));
+    const [focusedInstance, setFocusedInstance] = useState<QueueInstance | null>(() => savedMemory?.focusedInstance ?? null);
+    const focusedRef = useRef<QueueInstance | null>(savedMemory?.focusedInstance ?? null);
     const isPresent = useIsPresent();
     const isPresentRef = useRef(isPresent);
     isPresentRef.current = isPresent;
@@ -206,6 +215,9 @@ const VerticalLatticeWall: React.FC<{
     const applyCamera = useCallback((next: LatticeCamera, updateBounds = false) => {
         if (!isPresentRef.current) return;
         cameraRef.current = next;
+        if (sessionKey) {
+            saveBlossomWallMemory(sessionKey, { x: next.x, y: next.y });
+        }
         if (worldRef.current) {
             worldRef.current.style.transform = formatWorldTransform(next.x, next.y, next.scale);
         }
@@ -222,7 +234,7 @@ const VerticalLatticeWall: React.FC<{
             ));
             frameRef.current = null;
         });
-    }, []);
+    }, [sessionKey]);
 
     const reserveBounds = useCallback((camera: LatticeCamera) => {
         const destination = getWorldBounds(camera, viewportRef.current);
@@ -333,6 +345,7 @@ const VerticalLatticeWall: React.FC<{
                 if (!next) return;
                 focusedRef.current = next;
                 setFocusedInstance(next);
+                if (sessionKey) saveBlossomWallMemory(sessionKey, { focusedInstance: next });
                 panTo(next);
                 return;
             }
@@ -347,7 +360,7 @@ const VerticalLatticeWall: React.FC<{
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [geometry, isInteractive, items, onSelectItem, panTo]);
+    }, [geometry, isInteractive, items, onSelectItem, panTo, sessionKey]);
 
     const viewCenterX = (bounds.left + bounds.right) / 2;
     const viewCenterY = (bounds.top + bounds.bottom) / 2;
@@ -417,11 +430,17 @@ const VerticalLatticeWall: React.FC<{
                             exit={calm ? { opacity: 0 } : 'exit'}
                             onClick={() => {
                                 if (didDragRef.current) return;
+                                focusedRef.current = poster;
+                                setFocusedInstance(poster);
+                                if (sessionKey) saveBlossomWallMemory(sessionKey, { focusedInstance: poster });
                                 onSelectItem(item, poster.queueIndex);
                             }}
                             onKeyDown={event => {
                                 if (event.key === 'Enter' || event.key === ' ') {
                                     event.preventDefault();
+                                    focusedRef.current = poster;
+                                    setFocusedInstance(poster);
+                                    if (sessionKey) saveBlossomWallMemory(sessionKey, { focusedInstance: poster });
                                     onSelectItem(item, poster.queueIndex);
                                 }
                             }}
@@ -491,6 +510,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     exiting = false,
     exitOrder = 'edge-to-center',
     enterDelayOffset = 0,
+    sessionKey,
     explore,
 }) => {
     const { t } = useTranslation();
@@ -779,6 +799,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                     exiting={exiting}
                     exitOrder={exitOrder}
                     enterDelayOffset={enterDelayOffset}
+                    sessionKey={sessionKey}
                     onSelectItem={onSelectItem}
                 />
             )}

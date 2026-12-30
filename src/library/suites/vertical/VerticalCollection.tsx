@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import type { LibraryCollectionSurfaceProps } from '../../core/suite/suite.contract';
 import type { LibraryHomeCard } from '../../core/home/homeModel.contract';
 import { useCollectionResourceState } from '../../core/collection/resource/useCollectionResourceState';
+import { collectionKey } from '../../core/collection/collectionIdentity';
 import { useCollectionView } from '../../core/collection/useCollectionView';
 import { useCollectionMutationSnapshot } from '../../core/collection/mutations/useCollectionMutations';
 import { useLocalTrackSortStore } from '../../core/directory/useLocalTrackSortStore';
 import { getSongAlbumLabel, getSongArtistLabel, getSongCoverUrl } from '../../../services/onlineMusic/songMetadata';
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import VerticalDetailView, { type VerticalDetailWallState } from './VerticalDetailView';
+import { forgetBlossomWallMemory } from './blossomSessionMemory';
 import './vertical.css';
 
 const COLLECTION_EXIT_MS = 280;
@@ -33,6 +35,7 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     const calm = useReducedMotionFor('uiMicroMotion');
     const [leaving, setLeaving] = useState(false);
     const leaveTimerRef = useRef<number | null>(null);
+    const sessionKey = collectionKey(collection);
     const { snapshot } = useCollectionResourceState(resource);
 
     useEffect(() => () => {
@@ -44,6 +47,7 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
 
     const handleBack = useCallback(() => {
         if (leaving) return;
+        forgetBlossomWallMemory(sessionKey);
         if (calm) {
             onBack();
             return;
@@ -53,7 +57,7 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
             leaveTimerRef.current = null;
             onBack();
         }, COLLECTION_EXIT_MS);
-    }, [calm, leaving, onBack]);
+    }, [calm, leaving, onBack, sessionKey]);
     const tracks = useMemo(() => snapshot?.tracks ?? [], [snapshot?.tracks]);
     const supportsLocalTrackSorting = collection.source === 'local' && collection.type === 'folder';
     const sortField = useLocalTrackSortStore(state => state.field);
@@ -119,6 +123,7 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
                 exiting={leaving}
                 exitOrder="center-to-edge"
                 enterDelayOffset={0.08}
+                sessionKey={sessionKey}
             />
         </div>
     );
