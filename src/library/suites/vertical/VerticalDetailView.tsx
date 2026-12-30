@@ -312,9 +312,9 @@ const VerticalLatticeWall: React.FC<{
     postersRef.current = posters;
 
     useEffect(() => {
-        if (!isInteractive || items.length === 0) return;
+        if (!isInteractive || !isPresent || items.length === 0) return;
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.altKey || event.ctrlKey || event.metaKey || hasBlockingWindow()) return;
+            if (!isPresentRef.current || event.altKey || event.ctrlKey || event.metaKey || hasBlockingWindow()) return;
             const target = event.target;
             if (
                 target instanceof HTMLElement
@@ -360,7 +360,7 @@ const VerticalLatticeWall: React.FC<{
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [geometry, isInteractive, items, onSelectItem, panTo, sessionKey]);
+    }, [geometry, isInteractive, isPresent, items, onSelectItem, panTo, sessionKey]);
 
     const viewCenterX = (bounds.left + bounds.right) / 2;
     const viewCenterY = (bounds.top + bounds.bottom) / 2;
@@ -515,6 +515,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
 }) => {
     const { t } = useTranslation();
     const calm = useReducedMotionFor('uiMicroMotion');
+    const isPresent = useIsPresent();
     const lowerBackButton = useWindowButtonsAtTopLeft();
     const [showSidePanel, setShowSidePanel] = useState(false);
     const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
@@ -558,7 +559,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     useGlass();
 
     useEffect(() => {
-        if (!isInteractive) return;
+        if (!isInteractive || !isPresent || receded || exiting) return;
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key !== 'Escape' || event.repeat || hasBlockingWindow()) return;
             const target = event.target;
@@ -582,7 +583,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [actionsMenuOpen, isInteractive, onBack, showSidePanel]);
+    }, [actionsMenuOpen, exiting, isInteractive, isPresent, onBack, receded, showSidePanel]);
 
     const scrimColor = isDaylight ? 'rgba(244, 244, 246, 0.82)' : 'rgba(12, 12, 16, 0.78)';
 
@@ -794,7 +795,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                 <VerticalLatticeWall
                     items={items}
                     calm={calm}
-                    isInteractive={isInteractive && !showSidePanel && !receded && !exiting}
+                    isInteractive={isInteractive && isPresent && !showSidePanel && !receded && !exiting}
                     receded={receded}
                     exiting={exiting}
                     exitOrder={exitOrder}
