@@ -59,7 +59,7 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     const handleSelectTrack = useCallback((_card: LibraryHomeCard, index: number) => {
         const song = view.displayTracks.at(index);
         if (!song) return;
-        playback.play(song, view.trackClickQueue);
+        playback.playTrack(song, view.trackClickQueue);
     }, [playback, view.displayTracks, view.trackClickQueue]);
 
     const state: VerticalDetailWallState = isLoading
