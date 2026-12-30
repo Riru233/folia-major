@@ -490,7 +490,7 @@ export default {
     }
   },
   "libraryVertical": {
-    "suiteName": "垂直样式",
+    "suiteName": "绽放",
     "navLabel": "书库分区",
     "exploreAll": "全部",
     "needsSignIn": "登录 {{name}} 后显示",

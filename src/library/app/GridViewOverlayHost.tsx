@@ -241,7 +241,7 @@ const GridViewOverlayHost: React.FC<GridViewOverlayHostProps> = ({
         stageSuiteId: stage?.suiteId ?? null,
         layerSuiteId: transitionOwner.suiteId,
     });
-    const keepHomeBackdrop = transitionOwner.suiteId === 'vertical';
+    const keepHomeBackdrop = transitionOwner.suiteId === 'blossom';
     const layerPresentation = keepHomeBackdrop
         ? { showBackdrop: false, hideHome: false }
         : rawLayerPresentation;

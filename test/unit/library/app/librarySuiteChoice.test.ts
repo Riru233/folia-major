@@ -67,17 +67,17 @@ describe('effective library suite', () => {
     it('lists the published suites as options, default first', () => {
         expect(listLibrarySuiteOptions()).toEqual([
             { id: 'grid', labelKey: 'libraryTui.rendererGrid' },
+            { id: 'blossom', labelKey: 'libraryVertical.suiteName' },
             { id: 'bravais', labelKey: 'libraryBravais.suiteName' },
             { id: 'tui', labelKey: 'libraryTui.rendererTui' },
-            { id: 'vertical', labelKey: 'libraryVertical.suiteName' },
         ]);
         expect(listLibrarySuiteOptions()).toBe(listLibrarySuiteOptions());
     });
 
-    it('exposes the vertical suite in both registry and published options', () => {
-        expect(listLibrarySuites().map(suite => suite.id)).toContain('vertical');
-        expect(listLibrarySuiteOptions().map(option => option.id)).toContain('vertical');
-        expect(resolveActiveLibrarySuiteId('vertical')).toBe('vertical');
+    it('exposes the blossom suite in both registry and published options', () => {
+        expect(listLibrarySuites().map(suite => suite.id)).toContain('blossom');
+        expect(listLibrarySuiteOptions().map(option => option.id)).toContain('blossom');
+        expect(resolveActiveLibrarySuiteId('blossom')).toBe('blossom');
     });
 });
 
@@ -204,7 +204,7 @@ describe('whether there is a choice', () => {
             });
             const registry = await import('@/library/registry');
             const choice = await import('@/library/app/librarySuiteChoice');
-            expect(registry.listLibrarySuites().map(suite => suite.id)).toEqual(['grid', 'vertical']);
+            expect(registry.listLibrarySuites().map(suite => suite.id)).toEqual(['grid', 'blossom']);
             expect(registry.hasLibrarySuiteChoice()).toBe(true);
             expect(choice.listLibrarySuiteOptions().map(option => option.id)).toEqual(['grid']);
             expect(choice.hasSelectableLibrarySuite()).toBe(false);

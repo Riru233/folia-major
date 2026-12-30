@@ -36,8 +36,8 @@ const HOME_ACTIONS: readonly LibraryHomeActionId[] = [
     'home-refresh-navidrome',
 ];
 
-const vertical: LibrarySuiteManifest = {
-    id: 'vertical',
+const blossom: LibrarySuiteManifest = {
+    id: 'blossom',
     labelKey: 'libraryVertical.suiteName',
     surfaces: {
         home: { component: VerticalHome, actions: HOME_ACTIONS },
@@ -45,4 +45,4 @@ const vertical: LibrarySuiteManifest = {
     },
 };
 
-export default vertical;
+export default blossom;

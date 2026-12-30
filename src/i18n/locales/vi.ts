@@ -490,7 +490,7 @@ export default {
     }
   },
   "libraryVertical": {
-    "suiteName": "Menu dọc",
+    "suiteName": "Blossom",
     "navLabel": "Mục thư viện",
     "exploreAll": "Tất cả",
     "needsSignIn": "Đăng nhập {{name}} để xem",

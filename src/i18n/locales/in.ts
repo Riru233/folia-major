@@ -490,7 +490,7 @@ export default {
     }
   },
   "libraryVertical": {
-    "suiteName": "Menu vertikal",
+    "suiteName": "Blossom",
     "navLabel": "Bagian pustaka",
     "exploreAll": "Semua",
     "needsSignIn": "Masuk ke {{name}} untuk melihat ini",

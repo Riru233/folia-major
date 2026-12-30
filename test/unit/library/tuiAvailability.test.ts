@@ -28,8 +28,8 @@ describe('TUI development validation availability', () => {
         expect(Object.keys(tui.surfaces).sort()).toEqual(enabled ? ['account', 'artist', 'collection', 'home'] : []);
         // bravais（B6 起）与垂直样式都不受 TUI 的开关影响，始终在。
         expect(registry.listLibrarySuites().map(suite => suite.id)).toEqual(enabled
-            ? ['grid', 'bravais', 'tui', 'vertical']
-            : ['grid', 'bravais', 'vertical']);
+            ? ['grid', 'blossom', 'bravais', 'tui']
+            : ['grid', 'blossom', 'bravais']);
         expect(registry.hasLibrarySuite('tui')).toBe(enabled);
 
         for (const surface of ['home', 'collection', 'artist'] as const) {

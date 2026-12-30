@@ -490,7 +490,7 @@ export default {
     }
   },
   "libraryVertical": {
-    "suiteName": "Vertical menu",
+    "suiteName": "Blossom",
     "navLabel": "Library sections",
     "exploreAll": "All",
     "needsSignIn": "Sign in to {{name}} to see this",
