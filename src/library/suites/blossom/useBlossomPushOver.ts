@@ -8,7 +8,7 @@ import { clearBlossomPushedOver, markBlossomPushedOver } from './blossomSessionM
 // 过一小段再真正调用宿主的压栈，新一层的入场接力在它之后。压栈异步失败（目录引用解析不出）时，
 // 本层没被卸载，超时后自动复位，不会停在透明态。
 
-const PUSH_OVER_DELAY_MS = 200;
+const PUSH_OVER_DELAY_MS = 280;
 const PUSH_OVER_SETTLE_RESET_MS = 400;
 
 export const useBlossomPushOver = (sessionKey: string | undefined, calm: boolean) => {
