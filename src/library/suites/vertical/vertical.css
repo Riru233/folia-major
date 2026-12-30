@@ -576,18 +576,21 @@
 }
 
 [data-vertical-home] .vertical-wall-tile:hover .vertical-wall-tile-img,
-[data-vertical-home] .vertical-wall-tile:focus-visible .vertical-wall-tile-img {
+[data-vertical-home] .vertical-wall-tile:focus-visible .vertical-wall-tile-img,
+[data-vertical-home] .vertical-wall-tile[data-focused] .vertical-wall-tile-img {
     transform: scale(1.05);
 }
 
 [data-vertical-home] .vertical-wall-tile:hover .vertical-wall-tile-scrim,
-[data-vertical-home] .vertical-wall-tile:focus-visible .vertical-wall-tile-scrim {
+[data-vertical-home] .vertical-wall-tile:focus-visible .vertical-wall-tile-scrim,
+[data-vertical-home] .vertical-wall-tile[data-focused] .vertical-wall-tile-scrim {
     opacity: 1;
 }
 
-[data-vertical-home] .vertical-wall-tile:focus-visible {
-    outline: 2px solid var(--text-accent, #fff);
-    outline-offset: -2px;
+[data-vertical-home] .vertical-wall-tile:focus-visible,
+[data-vertical-home] .vertical-wall-tile[data-focused] {
+    outline: 3px solid var(--text-accent, #fff);
+    outline-offset: -3px;
     z-index: 2;
 }
 

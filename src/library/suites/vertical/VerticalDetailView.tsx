@@ -10,9 +10,10 @@ import ExploreSurface from '../../../components/app/home/explore/ExploreSurface'
 import HomeLoginPanel from '../../../components/login/HomeLoginPanel';
 import { GridListSearchButton } from '../../../components/shared/GridListSearchButton';
 import { CollectionListItem, SidePanelList } from '../../../components/shared/SidePanelList';
-import { getLatticeGeometry, layoutLattice, type Bounds, type WallMetrics } from '../../../components/wall/layout';
-import type { LatticeCamera } from '../../../components/wall/useWallCameraPan';
+import { getLatticeGeometry, layoutLattice, locateStepCandidates, type Bounds, type QueueInstance, type WallMetrics } from '../../../components/wall/layout';
+import { useWallCameraPan, type LatticeCamera } from '../../../components/wall/useWallCameraPan';
 import { useWallPointerPan } from '../../../components/wall/useWallPointerPan';
+import { findNearestInstance, pickAdjacentInstance, type WallDirection } from '../../../components/wall/wallNavigation';
 import { formatWorldTransform } from '../../../components/wall/wallView';
 import { useWindowButtonsAtTopLeft } from '../../../hooks/useWindowButtonsAtTopLeft';
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
@@ -52,10 +53,18 @@ interface VerticalDetailViewProps {
 const CELL_SIZE = 128;
 const GAP = 8;
 const OVERSCAN = 420;
+const MAX_RESERVED_VIEWPORTS = 3;
 const METRICS: WallMetrics = { cellSize: CELL_SIZE, gap: GAP };
 const CAMERA_HOME = { x: 34, y: 80 };
 const ENTRANCE_WINDOW_MS = 760;
 const SIDE_PANEL_FOLD_MS = 220;
+
+const ARROW_DIRECTIONS: Record<string, WallDirection | undefined> = {
+    ArrowUp: 'up',
+    ArrowDown: 'down',
+    ArrowLeft: 'left',
+    ArrowRight: 'right',
+};
 
 const getWallScale = (width: number) => (width < 640 ? 0.56 : width < 1100 ? 0.68 : 0.8);
 
@@ -133,22 +142,19 @@ const WallTileCover: React.FC<{ coverUrl?: string; alt: string }> = ({ coverUrl,
 const VerticalLatticeWall: React.FC<{
     items: readonly LibraryHomeCard[];
     calm: boolean;
+    isInteractive: boolean;
     onSelectItem: (item: LibraryHomeCard, index: number) => void;
-}> = ({ items, calm, onSelectItem }) => {
+}> = ({ items, calm, isInteractive, onSelectItem }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const worldRef = useRef<HTMLDivElement>(null);
     const cameraRef = useRef<LatticeCamera>({ ...CAMERA_HOME, scale: 0.8 });
     const viewportRef = useRef({ width: 1280, height: 720 });
-    const animationRef = useRef<{ stop: () => void } | null>(null);
     const frameRef = useRef<number | null>(null);
     const [bounds, setBounds] = useState<Bounds>(() => getWorldBounds(cameraRef.current, viewportRef.current));
     const [measured, setMeasured] = useState(false);
     const [entranceDone, setEntranceDone] = useState(calm);
-
-    const stopPan = useCallback(() => {
-        animationRef.current?.stop();
-        animationRef.current = null;
-    }, []);
+    const [focusedInstance, setFocusedInstance] = useState<QueueInstance | null>(null);
+    const focusedRef = useRef<QueueInstance | null>(null);
 
     const applyCamera = useCallback((next: LatticeCamera, updateBounds = false) => {
         cameraRef.current = next;
@@ -169,6 +175,32 @@ const VerticalLatticeWall: React.FC<{
             frameRef.current = null;
         });
     }, []);
+
+    const reserveBounds = useCallback((camera: LatticeCamera) => {
+        const destination = getWorldBounds(camera, viewportRef.current);
+        setBounds(current => {
+            const covered = destination.left >= current.left && destination.right <= current.right
+                && destination.top >= current.top && destination.bottom <= current.bottom;
+            if (covered) return current;
+            const merged = {
+                left: Math.min(current.left, destination.left),
+                right: Math.max(current.right, destination.right),
+                top: Math.min(current.top, destination.top),
+                bottom: Math.max(current.bottom, destination.bottom),
+            };
+            const mergedArea = (merged.right - merged.left) * (merged.bottom - merged.top);
+            const destinationArea = (destination.right - destination.left) * (destination.bottom - destination.top);
+            return mergedArea > destinationArea * MAX_RESERVED_VIEWPORTS ? destination : merged;
+        });
+    }, []);
+
+    const { panTo, stopPan, animationRef } = useWallCameraPan({
+        cameraRef,
+        viewportRef,
+        reducedMotion: calm,
+        applyCamera,
+        reserveBounds,
+    });
 
     useEffect(() => {
         const container = containerRef.current;
@@ -216,6 +248,58 @@ const VerticalLatticeWall: React.FC<{
         () => (measured ? layoutLattice(geometry, items.length, bounds, OVERSCAN, METRICS) : []),
         [bounds, geometry, items.length, measured],
     );
+    const postersRef = useRef(posters);
+    postersRef.current = posters;
+
+    useEffect(() => {
+        if (!isInteractive || items.length === 0) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.altKey || event.ctrlKey || event.metaKey || hasBlockingWindow()) return;
+            const target = event.target;
+            if (
+                target instanceof HTMLElement
+                && (target.isContentEditable || Boolean(target.closest('input, textarea, select')))
+            ) {
+                return;
+            }
+            const direction = ARROW_DIRECTIONS[event.key];
+            if (direction) {
+                event.preventDefault();
+                event.stopPropagation();
+                const current = focusedRef.current;
+                const viewBounds = getWorldBounds(cameraRef.current, viewportRef.current);
+                const center = {
+                    x: (viewBounds.left + viewBounds.right) / 2,
+                    y: (viewBounds.top + viewBounds.bottom) / 2,
+                };
+                const seed = current ?? findNearestInstance(postersRef.current, center);
+                if (!seed) return;
+                const next = current
+                    ? pickAdjacentInstance(
+                        seed,
+                        direction,
+                        locateStepCandidates(geometry, items.length, seed, METRICS),
+                        METRICS,
+                    )
+                    : seed;
+                if (!next) return;
+                focusedRef.current = next;
+                setFocusedInstance(next);
+                panTo(next);
+                return;
+            }
+            if ((event.key === 'Enter' || event.key === ' ') && focusedRef.current) {
+                if (target instanceof HTMLElement && target.closest('button, a')) return;
+                const selected = items.at(focusedRef.current.queueIndex);
+                if (!selected) return;
+                event.preventDefault();
+                event.stopPropagation();
+                onSelectItem(selected, focusedRef.current.queueIndex);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [geometry, isInteractive, items, onSelectItem, panTo]);
 
     const viewCenterX = (bounds.left + bounds.right) / 2;
     const viewCenterY = (bounds.top + bounds.bottom) / 2;
@@ -252,6 +336,7 @@ const VerticalLatticeWall: React.FC<{
                     const secondaryDesc = summaryText && summaryText !== primaryDesc
                         ? summaryText
                         : (descText && descText !== primaryDesc ? descText : '');
+                    const isFocused = focusedInstance?.instanceId === poster.instanceId;
                     return (
                         <motion.div
                             key={poster.instanceId}
@@ -259,6 +344,7 @@ const VerticalLatticeWall: React.FC<{
                             tabIndex={0}
                             className="vertical-wall-tile"
                             data-vertical-wall-tile={item.id}
+                            data-focused={isFocused || undefined}
                             title={item.name}
                             style={{
                                 left: poster.x,
@@ -485,6 +571,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                 <VerticalLatticeWall
                     items={items}
                     calm={calm}
+                    isInteractive={isInteractive && !showSidePanel}
                     onSelectItem={onSelectItem}
                 />
             )}
