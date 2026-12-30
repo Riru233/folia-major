@@ -236,11 +236,15 @@ const GridViewOverlayHost: React.FC<GridViewOverlayHostProps> = ({
     // 生效 suite 的 stage（B1；grid / TUI 没有，未知 id 回退 grid 也没有）。当前层由带 stage 的 suite 渲染时，
     // 画面归 stage：不垫背景板、不藏首页。当前层回退到 grid 时与没有 stage 一样。
     const stage = resolveLibraryStage(suiteId);
-    const layerPresentation = resolveLibraryLayerPresentation({
+    const rawLayerPresentation = resolveLibraryLayerPresentation({
         hasOpenLayer: Boolean(selectedCollection),
         stageSuiteId: stage?.suiteId ?? null,
         layerSuiteId: transitionOwner.suiteId,
     });
+    const keepHomeBackdrop = transitionOwner.suiteId === 'vertical';
+    const layerPresentation = keepHomeBackdrop
+        ? { showBackdrop: false, hideHome: false }
+        : rawLayerPresentation;
     const stageNavigation = useMemo(() => toNavigationContext(collectionSnapshot), [collectionSnapshot]);
     // What is under a page: the home grid and the Explore page (`children`). Home put up while
     // the poster wall is being left for a page has that page over it from its first frame, and
