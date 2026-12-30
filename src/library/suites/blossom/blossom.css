@@ -493,6 +493,7 @@
     text-align: left;
     cursor: pointer;
     user-select: none;
+    will-change: transform, opacity;
 }
 
 [data-blossom-home][data-daylight] .blossom-wall-tile {

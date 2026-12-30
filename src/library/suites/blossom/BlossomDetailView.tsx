@@ -130,22 +130,30 @@ const TILE_EXIT_TRANSITION = {
     ease: [0.22, 1, 0.36, 1] as const,
 };
 
+const TILE_RESTORE_EASE = [0.22, 1, 0.36, 1] as const;
+
 type TileMotionCustom = {
     enterDelay: number;
     exitDelay: number;
     recedeDelay: number;
+    restoreFromReceded: boolean;
 };
 
 const TILE_VARIANTS = {
     hidden: { scale: 0.82, opacity: 0 },
     recededInitial: { scale: 1.18, opacity: 0 },
-    visible: ({ enterDelay }: TileMotionCustom) => ({
+    visible: ({ enterDelay, restoreFromReceded }: TileMotionCustom) => ({
         scale: 1,
         opacity: 1,
-        transition: {
-            scale: { ...TILE_ENTER_SPRING, delay: enterDelay },
-            opacity: { duration: 0.24, delay: enterDelay, ease: [0.22, 1, 0.36, 1] as const },
-        },
+        transition: restoreFromReceded
+            ? {
+                scale: { duration: 0.34, delay: enterDelay, ease: TILE_RESTORE_EASE },
+                opacity: { duration: 0.26, delay: enterDelay, ease: TILE_RESTORE_EASE },
+            }
+            : {
+                scale: { ...TILE_ENTER_SPRING, delay: enterDelay },
+                opacity: { duration: 0.24, delay: enterDelay, ease: TILE_RESTORE_EASE },
+            },
     }),
     receded: ({ recedeDelay }: TileMotionCustom) => ({
         scale: 1.18,
@@ -213,6 +221,7 @@ const BlossomLatticeWall: React.FC<{
     const frameRef = useRef<number | null>(null);
     const [bounds, setBounds] = useState<Bounds>(() => getWorldBounds(cameraRef.current, viewportRef.current));
     const [measured, setMeasured] = useState(false);
+    const measuredRef = useRef(false);
     // 被更深一层压住后返回：恢复相机与选中，但仍播放由放大态缩小复原的错位入场动画。
     const [entranceDone, setEntranceDone] = useState(() => (
         calm || (Boolean(savedMemory) && !returnedFromPushOver)
@@ -279,8 +288,23 @@ const BlossomLatticeWall: React.FC<{
         const observer = new ResizeObserver(([entry]) => {
             viewportRef.current = { width: entry.contentRect.width, height: entry.contentRect.height };
             const scale = getWallScale(entry.contentRect.width);
+            if (!measuredRef.current) {
+                measuredRef.current = true;
+                const nextCamera = { ...cameraRef.current, scale };
+                applyCamera(nextCamera, false);
+                const nextBounds = getWorldBounds(nextCamera, viewportRef.current);
+                setBounds(prev => (
+                    prev.left === nextBounds.left
+                    && prev.top === nextBounds.top
+                    && prev.right === nextBounds.right
+                    && prev.bottom === nextBounds.bottom
+                        ? prev
+                        : nextBounds
+                ));
+                setMeasured(true);
+                return;
+            }
             applyCamera({ ...cameraRef.current, scale }, true);
-            setMeasured(prev => (prev ? prev : true));
         });
         observer.observe(container);
         return () => {
@@ -402,14 +426,16 @@ const BlossomLatticeWall: React.FC<{
                         (tileCenterY - viewCenterY) / (CELL_SIZE + GAP),
                     );
                     const baseDelay = calm ? 0 : Math.min(radialDist * 0.036, 0.34);
+                    const effectiveEnterOffset = returnedFromPushOver ? 0 : enterDelayOffset;
                     const motionCustom: TileMotionCustom = {
-                        enterDelay: calm ? 0 : baseDelay + enterDelayOffset,
+                        enterDelay: calm ? 0 : baseDelay + effectiveEnterOffset,
                         recedeDelay: calm ? 0 : Math.min(radialDist * 0.03, 0.24),
                         exitDelay: calm
                             ? 0
                             : exitOrder === 'center-to-edge'
                                 ? Math.min(radialDist * 0.03, 0.24)
                                 : Math.max(0, 0.24 - baseDelay * 0.7),
+                        restoreFromReceded: returnedFromPushOver,
                     };
                     const tileAnimateState = exiting ? 'exit' : receded ? 'receded' : 'visible';
                     const descText = item.description?.trim() || '';
@@ -665,7 +691,11 @@ export const BlossomDetailView: React.FC<BlossomDetailViewProps> = ({
                         ? { scale: 1.08, opacity: 0 }
                         : { scale: 1, opacity: 1 }}
                 exit={calm ? { opacity: 0 } : { scale: 0.88, opacity: 0 }}
-                transition={calm ? { duration: 0 } : HEADER_SCALE_TRANSITION}
+                transition={calm
+                    ? { duration: 0 }
+                    : returnedFromPushOver
+                        ? { scale: { duration: 0.3, ease: TILE_RESTORE_EASE }, opacity: { duration: 0.24, ease: TILE_RESTORE_EASE } }
+                        : HEADER_SCALE_TRANSITION}
             >
                 <header className="absolute left-6 top-9 flex items-center gap-3">
                     <button
