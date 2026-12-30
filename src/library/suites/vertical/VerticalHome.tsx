@@ -1145,6 +1145,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     }, [activeBranchKey, folia.reorderableCount, homeActionState, homeActions, isFoliaTags, t]);
 
     const handleSelectDetailItem = useCallback((item: LibraryHomeCard, index: number) => {
+        if (hasOpenCollection) return;
         if (activeBranchKey === 'folia') {
             if (isFoliaTags) {
                 const tagKey = songNoteTagOfCard(tagCards[index] ?? {});
@@ -1163,7 +1164,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         if (activeBranchKey === 'online') {
             void homeActions.openOnlineCard(item, activeProviderId, collection => onOpenGridView(collection));
         }
-    }, [activeBranchKey, activeProviderId, folia.groups, homeActions, isFoliaTags, local.activeSection.groups, onOpenGridView, tagCards]);
+    }, [activeBranchKey, activeProviderId, folia.groups, hasOpenCollection, homeActions, isFoliaTags, local.activeSection.groups, onOpenGridView, tagCards]);
 
     useGlass();
 

@@ -13,7 +13,7 @@ import VerticalDetailView, { type VerticalDetailWallState } from './VerticalDeta
 import { forgetBlossomWallMemory } from './blossomSessionMemory';
 import './vertical.css';
 
-const COLLECTION_EXIT_MS = 280;
+const COLLECTION_EXIT_MS = 200;
 
 // src/library/suites/vertical/VerticalCollection.tsx
 // 垂直样式的歌单/集合详情页（collection surface）：
@@ -53,9 +53,16 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
             window.clearTimeout(leaveTimerRef.current);
             leaveTimerRef.current = null;
         }
+        leavingRef.current = false;
     }, []);
 
-    // 切到播放页等非交互态时，取消尚未执行的延迟返回并复位 leaving，避免返回后页面停在透明退场态。
+    // 切换集合或切到播放页等非交互态时，取消尚未执行的延迟返回并复位 leaving，避免快速反复横跳时页面停在透明退场态。
+    useEffect(() => {
+        if (leavingRef.current) {
+            cancelPendingBack();
+        }
+    }, [cancelPendingBack, sessionKey]);
+
     useEffect(() => {
         if (!isInteractive && leavingRef.current) {
             cancelPendingBack();
