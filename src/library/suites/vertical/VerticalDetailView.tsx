@@ -75,6 +75,13 @@ const getWorldBounds = (camera: LatticeCamera, viewport: { width: number; height
     bottom: (viewport.height - camera.y) / camera.scale,
 });
 
+const FOCUS_RING_SPRING = {
+    type: 'spring' as const,
+    stiffness: 360,
+    damping: 32,
+    mass: 0.8,
+};
+
 const HEADER_SCALE_TRANSITION = {
     scale: { type: 'spring' as const, stiffness: 300, damping: 28, mass: 0.85 },
     opacity: { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const },
@@ -382,6 +389,35 @@ const VerticalLatticeWall: React.FC<{
                         </motion.div>
                     );
                 })}
+                {focusedInstance && (
+                    <motion.div
+                        aria-hidden="true"
+                        className="vertical-wall-focus-ring"
+                        data-vertical-wall-focus-ring
+                        initial={calm ? false : {
+                            x: focusedInstance.x,
+                            y: focusedInstance.y,
+                            width: focusedInstance.width,
+                            height: focusedInstance.height,
+                            opacity: 0,
+                        }}
+                        animate={{
+                            x: focusedInstance.x,
+                            y: focusedInstance.y,
+                            width: focusedInstance.width,
+                            height: focusedInstance.height,
+                            opacity: 1,
+                        }}
+                        exit={{ opacity: 0 }}
+                        transition={calm ? { duration: 0 } : {
+                            x: FOCUS_RING_SPRING,
+                            y: FOCUS_RING_SPRING,
+                            width: FOCUS_RING_SPRING,
+                            height: FOCUS_RING_SPRING,
+                            opacity: { duration: 0.18, ease: [0.22, 1, 0.36, 1] },
+                        }}
+                    />
+                )}
             </div>
         </div>
     );
