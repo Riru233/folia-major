@@ -31,6 +31,21 @@ export const saveBlossomWallMemory = (sessionKey: string, patch: Partial<Blossom
     });
 };
 
+// 这一层被更深一层压住（歌曲拼贴 ↔ 歌手页 / 专辑页）：压住的层会被宿主卸载，返回时重新挂载；
+// 带着标记的层恢复相机与选中磁贴，但仍播放由中心向外围的入场动画。
+const pushedOverKeys = new Set<string>();
+
+export const markBlossomPushedOver = (sessionKey: string): void => {
+    pushedOverKeys.add(sessionKey);
+};
+
+export const wasBlossomPushedOver = (sessionKey: string): boolean => pushedOverKeys.has(sessionKey);
+
+export const clearBlossomPushedOver = (sessionKey: string): void => {
+    pushedOverKeys.delete(sessionKey);
+};
+
 export const forgetBlossomWallMemory = (sessionKey: string): void => {
+    pushedOverKeys.delete(sessionKey);
     wallMemories.delete(sessionKey);
 };

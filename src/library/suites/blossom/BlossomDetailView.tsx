@@ -20,7 +20,7 @@ import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import { getSizedCoverUrl } from '../../../utils/coverUrl';
 import { hasBlockingWindow } from '../../../utils/keyboardTargets';
 import { useGlass } from '@/shinoinject/useGlass';
-import { getBlossomWallMemory, saveBlossomWallMemory } from './blossomSessionMemory';
+import { clearBlossomPushedOver, getBlossomWallMemory, saveBlossomWallMemory, wasBlossomPushedOver } from './blossomSessionMemory';
 
 // src/library/suites/blossom/BlossomDetailView.tsx
 // Blossom 样式的二级分类详情层：
@@ -211,7 +211,14 @@ const BlossomLatticeWall: React.FC<{
     const frameRef = useRef<number | null>(null);
     const [bounds, setBounds] = useState<Bounds>(() => getWorldBounds(cameraRef.current, viewportRef.current));
     const [measured, setMeasured] = useState(false);
-    const [entranceDone, setEntranceDone] = useState(calm || Boolean(savedMemory));
+    // 被更深一层压住后返回：恢复相机与选中，但仍播放入场动画（与一级拼贴从二级返回时的复原淡入一致）。
+    const [entranceDone, setEntranceDone] = useState(() => (
+        calm || (Boolean(savedMemory) && !(sessionKey && wasBlossomPushedOver(sessionKey)))
+    ));
+
+    useEffect(() => {
+        if (sessionKey) clearBlossomPushedOver(sessionKey);
+    }, [sessionKey]);
     const [focusedInstance, setFocusedInstance] = useState<QueueInstance | null>(() => savedMemory?.focusedInstance ?? null);
     const focusedRef = useRef<QueueInstance | null>(savedMemory?.focusedInstance ?? null);
     const isPresent = useIsPresent();

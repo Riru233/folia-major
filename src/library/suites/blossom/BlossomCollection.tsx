@@ -14,6 +14,7 @@ import { resolveTrackAlbumLink, resolveTrackArtistLinks } from '../../core/share
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import BlossomDetailView, { type BlossomDetailWallState } from './BlossomDetailView';
 import { forgetBlossomWallMemory } from './blossomSessionMemory';
+import { useBlossomPushOver } from './useBlossomPushOver';
 import './blossom.css';
 
 const COLLECTION_EXIT_MS = 200;
@@ -44,6 +45,7 @@ const BlossomCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     const leaveTimerRef = useRef<number | null>(null);
     const sessionKey = collectionKey(collection);
     const { snapshot } = useCollectionResourceState(resource);
+    const { pushing, pushOver } = useBlossomPushOver(sessionKey, calm);
 
     const cancelPendingBack = useCallback(() => {
         if (leaveTimerRef.current !== null) {
@@ -137,7 +139,7 @@ const BlossomCollection: React.FC<LibraryCollectionSurfaceProps> = ({
         const artistLinks = resolveTrackArtistLinks(song, canResolveSongCatalogRef);
         if (!artistLinks.some(link => link.targetId !== undefined)) return undefined;
         return artistLinks.map((link, linkIndex) => (
-            <React.Fragment key={`${link.artist.id ?? link.artist.name}-${linkIndex}`}>
+            <React.Fragment key={`${link.artist.id}-${linkIndex}`}>
                 {linkIndex > 0 ? ', ' : ''}
                 {link.targetId !== undefined ? (
                     <button
@@ -147,7 +149,8 @@ const BlossomCollection: React.FC<LibraryCollectionSurfaceProps> = ({
                         onClick={event => {
                             event.stopPropagation();
                             if (leavingRef.current || link.targetId === undefined) return;
-                            onOpenArtist(link.targetId, { ...link.artist }, song);
+                            const targetId = link.targetId;
+                            pushOver(() => onOpenArtist(targetId, { ...link.artist }, song));
                         }}
                         onKeyDown={event => {
                             if (event.key === 'Enter' || event.key === ' ') {
@@ -162,7 +165,7 @@ const BlossomCollection: React.FC<LibraryCollectionSurfaceProps> = ({
                 )}
             </React.Fragment>
         ));
-    }, [onOpenArtist, view.displayTracks]);
+    }, [onOpenArtist, pushOver, view.displayTracks]);
 
     const renderTileDesc = useCallback((_card: LibraryHomeCard, index: number): React.ReactNode => {
         const song = view.displayTracks.at(index);
@@ -179,7 +182,7 @@ const BlossomCollection: React.FC<LibraryCollectionSurfaceProps> = ({
                 onClick={event => {
                     event.stopPropagation();
                     if (leavingRef.current) return;
-                    onOpenAlbum(albumLink.targetId, { ...albumLink.album }, song);
+                    pushOver(() => onOpenAlbum(albumLink.targetId, { ...albumLink.album }, song));
                 }}
                 onKeyDown={event => {
                     if (event.key === 'Enter' || event.key === ' ') {
@@ -190,7 +193,7 @@ const BlossomCollection: React.FC<LibraryCollectionSurfaceProps> = ({
                 {albumLabel}
             </button>
         );
-    }, [onOpenAlbum, view.displayTracks]);
+    }, [onOpenAlbum, pushOver, view.displayTracks]);
 
     const state: BlossomDetailWallState = isLoading
         ? 'loading'
@@ -221,8 +224,9 @@ const BlossomCollection: React.FC<LibraryCollectionSurfaceProps> = ({
                 onBack={handleBack}
                 theme={theme}
                 isDaylight={isDaylight}
-                isInteractive={isInteractive && !leaving}
+                isInteractive={isInteractive && !leaving && !pushing}
                 exiting={leaving}
+                receded={pushing}
                 exitOrder="center-to-edge"
                 enterDelayOffset={0.08}
                 sessionKey={sessionKey}
