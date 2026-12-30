@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useIsPresent } from 'framer-motion';
 import { clearBlossomPushedOver, markBlossomPushedOver } from './blossomSessionMemory';
 
 // src/library/suites/blossom/useBlossomPushOver.ts
@@ -14,6 +15,9 @@ export const useBlossomPushOver = (sessionKey: string | undefined, calm: boolean
     const [pushing, setPushing] = useState(false);
     const pushingRef = useRef(false);
     const mountedRef = useRef(true);
+    const isPresent = useIsPresent();
+    const isPresentRef = useRef(isPresent);
+    isPresentRef.current = isPresent;
     const delayTimerRef = useRef<number | null>(null);
     const resetTimerRef = useRef<number | null>(null);
 
@@ -46,10 +50,10 @@ export const useBlossomPushOver = (sessionKey: string | undefined, calm: boolean
     }, [sessionKey]);
 
     const scheduleResetIfStillMounted = useCallback(() => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || !isPresentRef.current) return;
         resetTimerRef.current = window.setTimeout(() => {
             resetTimerRef.current = null;
-            if (mountedRef.current) reset();
+            if (mountedRef.current && isPresentRef.current) reset();
         }, PUSH_OVER_SETTLE_RESET_MS);
     }, [reset]);
 
