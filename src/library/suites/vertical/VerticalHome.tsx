@@ -61,7 +61,7 @@ import { useGlass } from '@/shinoinject/useGlass';
 import VerticalHeader from './VerticalHeader';
 import VerticalShelf, { type VerticalCategoryTile } from './VerticalShelf';
 import VerticalDetailView, { type VerticalDetailAction, type VerticalDetailWallState } from './VerticalDetailView';
-import { getBlossomDetailOpen, setBlossomDetailOpen } from './blossomSessionMemory';
+import { forgetBlossomWallMemory, getBlossomDetailOpen, setBlossomDetailOpen } from './blossomSessionMemory';
 import './vertical.css';
 
 // src/library/suites/vertical/VerticalHome.tsx
@@ -486,7 +486,8 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         setDetailOpenSeq(seq => seq + 1);
         setDetailOpenState(true);
     }, []);
-    const closeDetail = useCallback(() => {
+    const closeDetail = useCallback((sessionKey?: string) => {
+        if (sessionKey) forgetBlossomWallMemory(sessionKey);
         setBlossomDetailOpen(false);
         setDetailOpenState(false);
     }, []);
@@ -1323,7 +1324,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             items={detailContent.items}
                             actions={detailActions}
                             onSelectItem={handleSelectDetailItem}
-                            onBack={closeDetail}
+                            onBack={() => closeDetail(`level1:${activeBranchKey}:${activeTile?.id ?? tab}`)}
                             theme={theme}
                             isDaylight={isDaylight}
                             isInteractive={isInteractive}
