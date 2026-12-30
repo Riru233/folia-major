@@ -468,7 +468,7 @@ const BlossomLatticeWall: React.FC<{
                             variants={TILE_VARIANTS}
                             initial={calm || entranceDone ? false : returnedFromPushOver ? 'recededInitial' : 'hidden'}
                             animate={tileAnimateState}
-                            exit={calm ? { opacity: 0 } : 'exit'}
+                            exit={calm ? { opacity: 0 } : receded ? 'receded' : 'exit'}
                             onClick={() => {
                                 if (didDragRef.current) return;
                                 focusedRef.current = poster;
@@ -690,7 +690,7 @@ export const BlossomDetailView: React.FC<BlossomDetailViewProps> = ({
                     : receded
                         ? { scale: 1.08, opacity: 0 }
                         : { scale: 1, opacity: 1 }}
-                exit={calm ? { opacity: 0 } : { scale: 0.88, opacity: 0 }}
+                exit={calm ? { opacity: 0 } : receded ? { scale: 1.08, opacity: 0 } : { scale: 0.88, opacity: 0 }}
                 transition={calm
                     ? { duration: 0 }
                     : returnedFromPushOver
