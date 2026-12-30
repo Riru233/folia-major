@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
 import { ChevronLeft, Disc3, Loader2, MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { SongResult, Theme } from '../../../types';
@@ -199,8 +199,12 @@ const VerticalLatticeWall: React.FC<{
     const [entranceDone, setEntranceDone] = useState(calm);
     const [focusedInstance, setFocusedInstance] = useState<QueueInstance | null>(null);
     const focusedRef = useRef<QueueInstance | null>(null);
+    const isPresent = useIsPresent();
+    const isPresentRef = useRef(isPresent);
+    isPresentRef.current = isPresent;
 
     const applyCamera = useCallback((next: LatticeCamera, updateBounds = false) => {
+        if (!isPresentRef.current) return;
         cameraRef.current = next;
         if (worldRef.current) {
             worldRef.current.style.transform = formatWorldTransform(next.x, next.y, next.scale);
@@ -436,7 +440,7 @@ const VerticalLatticeWall: React.FC<{
                         </motion.div>
                     );
                 })}
-                {focusedInstance && (
+                {focusedInstance && isPresent && !exiting && !receded && (
                     <motion.div
                         aria-hidden="true"
                         className="vertical-wall-focus-ring"
@@ -455,7 +459,7 @@ const VerticalLatticeWall: React.FC<{
                             height: focusedInstance.height,
                             opacity: 1,
                         }}
-                        exit={{ opacity: 0 }}
+                        exit={{ opacity: 0, transition: { duration: 0.12 } }}
                         transition={calm ? { duration: 0 } : {
                             x: FOCUS_RING_SPRING,
                             y: FOCUS_RING_SPRING,
@@ -569,8 +573,8 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
             aria-label={title}
             initial={false}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 1 }}
-            transition={calm ? { duration: 0 } : { duration: 0.44 }}
+            exit={{ opacity: 0 }}
+            transition={calm ? { duration: 0 } : { duration: 0.36, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
         >
             {/* 顶部渐隐遮罩（对齐 GridMap.tsx）：仅做纯淡入淡出，不参与缩放。 */}
             <motion.div
