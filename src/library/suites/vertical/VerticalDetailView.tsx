@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
-import { ChevronLeft, Disc3, Loader2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ChevronLeft, Disc3, Loader2, MoreHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { SongResult, Theme } from '../../../types';
 import type { OmniCollection, OmniProviderId } from '../../../types/onlineMusic';
@@ -29,12 +29,23 @@ import { useGlass } from '@/shinoinject/useGlass';
 
 export type VerticalDetailWallState = 'wall' | 'explore' | 'loading' | 'guest' | 'empty';
 
+export type VerticalDetailAction = {
+    id: string;
+    label: string;
+    icon?: React.ReactNode;
+    disabled?: boolean;
+    title?: string;
+    onClick: () => void;
+};
+
 interface VerticalDetailViewProps {
     title: string;
     subtitle?: string;
     state: VerticalDetailWallState;
     emptyMessage?: string;
     items: readonly LibraryHomeCard[];
+    /** 一级详情页右上角操作（以 grid 为准，不含“全部”）：<= 2 个直接展示，> 2 个收进弹出列表。 */
+    actions?: readonly VerticalDetailAction[];
     onSelectItem: (item: LibraryHomeCard, index: number) => void;
     onBack: () => void;
     theme: Theme;
@@ -465,6 +476,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     state,
     emptyMessage,
     items,
+    actions,
     onSelectItem,
     onBack,
     theme,
@@ -481,7 +493,19 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     const calm = useReducedMotionFor('uiMicroMotion');
     const lowerBackButton = useWindowButtonsAtTopLeft();
     const [showSidePanel, setShowSidePanel] = useState(false);
+    const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+    const actionsMenuRef = useRef<HTMLDivElement>(null);
     const pendingBackTimerRef = useRef<number | null>(null);
+
+    useEffect(() => {
+        if (!actionsMenuOpen) return;
+        const onPointerDown = (event: PointerEvent) => {
+            if (event.target instanceof Node && actionsMenuRef.current?.contains(event.target)) return;
+            setActionsMenuOpen(false);
+        };
+        document.addEventListener('pointerdown', onPointerDown, true);
+        return () => document.removeEventListener('pointerdown', onPointerDown, true);
+    }, [actionsMenuOpen]);
 
     useEffect(() => () => {
         if (pendingBackTimerRef.current !== null) {
@@ -522,6 +546,10 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
             }
             event.preventDefault();
             event.stopPropagation();
+            if (actionsMenuOpen) {
+                setActionsMenuOpen(false);
+                return;
+            }
             if (showSidePanel) {
                 setShowSidePanel(false);
                 return;
@@ -530,7 +558,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [isInteractive, onBack, showSidePanel]);
+    }, [actionsMenuOpen, isInteractive, onBack, showSidePanel]);
 
     const scrimColor = isDaylight ? 'rgba(244, 244, 246, 0.82)' : 'rgba(12, 12, 16, 0.78)';
 
@@ -597,6 +625,97 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                         )}
                     </div>
                 </header>
+
+                {actions && actions.length > 0 && (
+                    <div
+                        ref={actionsMenuRef}
+                        className="pointer-events-auto absolute right-6 top-9 flex items-center gap-2"
+                    >
+                        {actions.length <= 2 ? (
+                            actions.map(action => (
+                                <button
+                                    key={action.id}
+                                    type="button"
+                                    data-glass
+                                    data-glass-light
+                                    data-glass-jelly
+                                    data-glass-bend="5"
+                                    data-vertical-detail-action={action.id}
+                                    disabled={action.disabled}
+                                    title={action.title || action.label}
+                                    onClick={action.onClick}
+                                    className="flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium shadow-lg transition-transform hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                                    style={{
+                                        backgroundColor: isDaylight ? 'rgba(215, 215, 215, 0.42)' : 'rgba(40, 40, 40, 0.42)',
+                                        color: 'var(--text-primary)',
+                                    }}
+                                >
+                                    {action.icon}
+                                    <span className="whitespace-nowrap">{action.label}</span>
+                                </button>
+                            ))
+                        ) : (
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    data-glass
+                                    data-glass-light
+                                    data-glass-jelly
+                                    data-glass-bend="5"
+                                    data-vertical-detail-actions-toggle
+                                    aria-expanded={actionsMenuOpen}
+                                    aria-label={t('ui.options')}
+                                    title={t('ui.options')}
+                                    onClick={() => setActionsMenuOpen(prev => !prev)}
+                                    className="flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95"
+                                    style={{
+                                        backgroundColor: isDaylight ? 'rgba(215, 215, 215, 0.42)' : 'rgba(40, 40, 40, 0.42)',
+                                        color: 'var(--text-primary)',
+                                    }}
+                                >
+                                    <MoreHorizontal size={18} />
+                                </button>
+                                <AnimatePresence>
+                                    {actionsMenuOpen && (
+                                        <motion.div
+                                            role="menu"
+                                            data-glass
+                                            data-glass-light
+                                            initial={calm ? false : { opacity: 0, y: -6, scale: 0.96 }}
+                                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                                            exit={calm ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.96 }}
+                                            transition={calm ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                                            className="absolute right-0 top-full z-40 mt-2 min-w-[168px] rounded-2xl p-1.5 shadow-2xl"
+                                            style={{
+                                                backgroundColor: isDaylight ? 'rgba(235, 235, 238, 0.72)' : 'rgba(28, 28, 32, 0.76)',
+                                                color: 'var(--text-primary)',
+                                            }}
+                                        >
+                                            {actions.map(action => (
+                                                <button
+                                                    key={action.id}
+                                                    type="button"
+                                                    role="menuitem"
+                                                    data-vertical-detail-action={action.id}
+                                                    disabled={action.disabled}
+                                                    title={action.title || action.label}
+                                                    onClick={() => {
+                                                        setActionsMenuOpen(false);
+                                                        action.onClick();
+                                                    }}
+                                                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors hover:bg-black/10 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-white/10"
+                                                >
+                                                    <span className="shrink-0 opacity-75">{action.icon}</span>
+                                                    <span className="truncate">{action.label}</span>
+                                                </button>
+                                            ))}
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+                        )}
+                    </div>
+                )}
             </motion.div>
 
             {state === 'explore' && explore ? (

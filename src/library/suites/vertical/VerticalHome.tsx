@@ -2,14 +2,21 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
 import {
+    ArrowUpDown,
     Clock3,
     Compass,
     Disc3,
+    FileUp,
     FolderOpen,
+    FolderPlus,
     Hash,
     ListMusic,
+    ListPlus,
+    Loader2,
     Mic2,
+    NotebookPen,
     Radio,
+    RefreshCw,
     Sparkles,
     User,
 } from 'lucide-react';
@@ -27,6 +34,8 @@ import { useLibraryHomeNavidrome } from '../../core/home/navidrome/useLibraryHom
 import { isNavidromeHomeSection, resolveNavidromeCollectionType, type NavidromeHomeSection } from '../../core/home/navidrome/navidromeHomeModel';
 import { isOnlineHomeTab, resolveOnlineTabUnavailableReason, translateHomeMessage } from '../../core/home/homeSources';
 import { FOLIA_HOME_SECTIONS, isFoliaHomeSection, useFoliaHomeSectionStore } from '../../core/home/foliaHomeSection';
+import { resolveFoliaHomeActions, type FoliaHomeActionId } from '../../core/home/foliaHomeModel';
+import { resolveLocalHomeActions, type LocalHomeActionId } from '../../core/home/localHomeModel';
 import { useLibraryAccountProviders } from '../../core/account/useLibraryAccount';
 import { providerDisplayName } from '../../../i18n/providerName';
 import { openLoginWindow, useLoginWindowStore } from '../../../components/login/loginWindowStore';
@@ -34,6 +43,8 @@ import { AccountPicture, PlatformMark } from '../../../components/login/Platform
 import { pillProvider, rowStatus } from '../../../components/login/platformRows';
 import { settingsTokens } from '../../../components/modal/settings/kit/kitTheme';
 import { openSettings } from '../../../stores/useSettingsModalStore';
+import { openFoliaPlaylistDialog } from '../../../components/folia-playlists/foliaPlaylistDialogStore';
+import { useScratchpadStore } from '../../../stores/useScratchpadStore';
 import { createOnlineGridViewCollection } from '../../../components/app/home/gridViewCollectionAdapters';
 import { useOwnExploreSections } from '../../../components/app/home/explore/ownSections';
 import { hasExploreWallEntries } from '../../../components/app/lattice/exploreWall';
@@ -49,7 +60,7 @@ import { hasBlockingWindow } from '../../../utils/keyboardTargets';
 import { useGlass } from '@/shinoinject/useGlass';
 import VerticalHeader from './VerticalHeader';
 import VerticalShelf, { type VerticalCategoryTile } from './VerticalShelf';
-import VerticalDetailView, { type VerticalDetailWallState } from './VerticalDetailView';
+import VerticalDetailView, { type VerticalDetailAction, type VerticalDetailWallState } from './VerticalDetailView';
 import './vertical.css';
 
 // src/library/suites/vertical/VerticalHome.tsx
@@ -92,6 +103,18 @@ const NAVIDROME_TILE_ICONS: Record<NavidromeHomeSection, React.ReactNode> = {
     'recently-played': <Clock3 size={ICON_SIZE} strokeWidth={ICON_STROKE} />,
     playlists: <ListMusic size={ICON_SIZE} strokeWidth={ICON_STROKE} />,
     artists: <User size={ICON_SIZE} strokeWidth={ICON_STROKE} />,
+};
+
+const FOLIA_ACTION_ICONS: Record<FoliaHomeActionId, React.ReactNode> = {
+    'folia-new-playlist': <ListPlus size={14} />,
+    'folia-reorder-playlists': <ArrowUpDown size={14} />,
+    'folia-import-playlist': <FileUp size={14} />,
+    'folia-open-scratchpad': <NotebookPen size={14} />,
+};
+
+const LOCAL_ACTION_ICONS: Record<LocalHomeActionId, React.ReactNode> = {
+    'import-folder': <FolderPlus size={14} />,
+    'refresh-folders': <RefreshCw size={14} />,
 };
 
 type VerticalBranch = {
@@ -354,6 +377,17 @@ const VerticalNavidromeDetail: React.FC<{
             ? 'empty'
             : 'wall';
 
+    const actions: VerticalDetailAction[] = navidrome.actions.map(action => ({
+        id: action.id,
+        label: t(action.labelKey) || action.fallbackLabel || '',
+        icon: action.pending ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />,
+        disabled: action.disabled,
+        title: t(action.titleKey ?? action.labelKey) || action.fallbackLabel,
+        onClick: () => {
+            void navidrome.refresh();
+        },
+    }));
+
     return (
         <VerticalDetailView
             title={activeSection.label}
@@ -361,6 +395,7 @@ const VerticalNavidromeDetail: React.FC<{
             state={state}
             emptyMessage={t('navidrome.notConfigured')}
             items={items}
+            actions={actions}
             onSelectItem={card => {
                 homeResources.actions.openNavidromeCard(
                     card,
@@ -416,6 +451,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         submitSearch: state.submitSearch,
     })));
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const playlistFileInputRef = useRef<HTMLInputElement>(null);
     const navidromeStepRef = useRef<((delta: 1 | -1) => void) | null>(null);
 
     const homeSources = useLibraryHomeSources({
@@ -1057,6 +1093,43 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         tagCards,
     ]);
 
+    const detailActions = useMemo<VerticalDetailAction[]>(() => {
+        if (activeBranchKey === 'folia') {
+            return resolveFoliaHomeActions({
+                reorderableCount: folia.reorderableCount,
+                importingPlaylist: homeActionState.importingPlaylist,
+            })
+                .filter(action => !isFoliaTags || action.id === 'folia-open-scratchpad')
+                .map(action => ({
+                    id: action.id,
+                    label: t(action.labelKey),
+                    icon: action.pending ? <Loader2 size={14} className="animate-spin" /> : FOLIA_ACTION_ICONS[action.id],
+                    disabled: action.disabled,
+                    title: t(action.titleKey ?? action.labelKey),
+                    onClick: () => {
+                        if (action.id === 'folia-new-playlist') openFoliaPlaylistDialog('create');
+                        else if (action.id === 'folia-reorder-playlists') openFoliaPlaylistDialog('reorder');
+                        else if (action.id === 'folia-import-playlist') playlistFileInputRef.current?.click();
+                        else useScratchpadStore.getState().setOpen(true);
+                    },
+                }));
+        }
+        if (activeBranchKey === 'local') {
+            return resolveLocalHomeActions(homeActionState).map(action => ({
+                id: action.id,
+                label: t(action.labelKey),
+                icon: action.pending ? <Loader2 size={14} className="animate-spin" /> : LOCAL_ACTION_ICONS[action.id],
+                disabled: action.disabled,
+                title: t(action.titleKey ?? action.labelKey),
+                onClick: () => {
+                    if (action.id === 'import-folder') void homeActions.importFolder();
+                    else void homeActions.refreshFolders();
+                },
+            }));
+        }
+        return [];
+    }, [activeBranchKey, folia.reorderableCount, homeActionState, homeActions, isFoliaTags, t]);
+
     const handleSelectDetailItem = useCallback((item: LibraryHomeCard, index: number) => {
         if (activeBranchKey === 'folia') {
             if (isFoliaTags) {
@@ -1232,6 +1305,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             state={detailContent.state}
                             emptyMessage={detailContent.emptyMessage}
                             items={detailContent.items}
+                            actions={detailActions}
                             onSelectItem={handleSelectDetailItem}
                             onBack={() => setDetailOpen(false)}
                             theme={theme}
@@ -1250,6 +1324,18 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     )
                 )}
             </AnimatePresence>
+
+            <input
+                ref={playlistFileInputRef}
+                type="file"
+                accept=".m3u,.m3u8,.pls,.json"
+                className="hidden"
+                onChange={event => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (file) void homeActions.importPlaylistFile(file);
+                }}
+            />
         </div>
     );
 };
