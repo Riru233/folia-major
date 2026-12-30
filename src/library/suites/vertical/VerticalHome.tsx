@@ -41,6 +41,7 @@ import { openSongNoteTag } from '../../../components/song-notes/songNoteNavigati
 import { songNoteTagOfCard, useSongNoteTagCards } from '../../../components/song-notes/useSongNoteTagCards';
 import { useExploreFeedStore } from '../../../stores/useExploreFeedStore';
 import { useThemeSettingsStore } from '../../../stores/useThemeSettingsStore';
+import { getActiveGridViewCollection, useCollectionNavigationStore } from '../../../stores/useCollectionNavigationStore';
 import { resolveSearchSource, useSearchNavigationStore } from '../../../stores/useSearchNavigationStore';
 import { useIsBottomLayoutCompact } from '../../../stores/useBottomDockStore';
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
@@ -339,9 +340,10 @@ const VerticalNavidromeDetail: React.FC<{
     theme: LibraryHomeSurfaceProps['theme'];
     isDaylight: boolean;
     isInteractive: boolean;
+    receded?: boolean;
     onBack: () => void;
     onOpenGridView?: LibraryHomeSurfaceProps['onOpenGridView'];
-}> = ({ homeResources, account, theme, isDaylight, isInteractive, onBack, onOpenGridView }) => {
+}> = ({ homeResources, account, theme, isDaylight, isInteractive, receded = false, onBack, onOpenGridView }) => {
     const { t } = useTranslation();
     const navidrome = useLibraryHomeNavidrome(homeResources.navidromeOverview);
     const activeSection = navidrome.sections.find(entry => entry.active) ?? navidrome.sections[0];
@@ -370,6 +372,7 @@ const VerticalNavidromeDetail: React.FC<{
             theme={theme}
             isDaylight={isDaylight}
             isInteractive={isInteractive}
+            receded={receded}
             account={account}
         />
     );
@@ -439,6 +442,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     );
     const [onlineUserFocused, setOnlineUserFocused] = useState(false);
     const [detailOpen, setDetailOpen] = useState(false);
+    const hasOpenCollection = useCollectionNavigationStore(state => Boolean(getActiveGridViewCollection(state.snapshot)));
     const accountMarkStyle = useMemo(() => ({
         ...settingsTokens(isDaylight, theme),
         '--login-edge': isDaylight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(24, 24, 28, 0.9)',
@@ -1216,6 +1220,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             theme={theme}
                             isDaylight={isDaylight}
                             isInteractive={isInteractive}
+                            receded={hasOpenCollection}
                             onBack={() => setDetailOpen(false)}
                             onOpenGridView={onOpenGridView}
                         />
@@ -1232,6 +1237,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             theme={theme}
                             isDaylight={isDaylight}
                             isInteractive={isInteractive}
+                            receded={hasOpenCollection}
                             account={account}
                             explore={{
                                 providerId: activeProviderId,

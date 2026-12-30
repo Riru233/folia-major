@@ -41,6 +41,14 @@ interface VerticalDetailViewProps {
     isDaylight: boolean;
     isInteractive: boolean;
     account?: LibraryAccountController;
+    /** 上层已打开二级歌单详情页时为 true：本层拼贴从中心向外围放大淡出，关闭后从中心向外围复原淡入。 */
+    receded?: boolean;
+    /** 二级歌单详情页触发返回时主动播放退场收缩动画。 */
+    exiting?: boolean;
+    /** 退场收缩顺序：返回首页用 edge-to-center，二级返回一级用 center-to-edge。 */
+    exitOrder?: 'edge-to-center' | 'center-to-edge';
+    /** 进场延迟偏移（秒），用于二级页面接力一级页面放大淡出。 */
+    enterDelayOffset?: number;
     explore?: {
         providerId: OmniProviderId;
         accountId: string;
@@ -104,22 +112,36 @@ const TILE_EXIT_TRANSITION = {
     ease: [0.22, 1, 0.36, 1] as const,
 };
 
+type TileMotionCustom = {
+    enterDelay: number;
+    exitDelay: number;
+    recedeDelay: number;
+};
+
 const TILE_VARIANTS = {
     hidden: { scale: 0.82, opacity: 0 },
-    visible: (delay: number) => ({
+    visible: ({ enterDelay }: TileMotionCustom) => ({
         scale: 1,
         opacity: 1,
         transition: {
-            scale: { ...TILE_ENTER_SPRING, delay },
-            opacity: { duration: 0.24, delay, ease: [0.22, 1, 0.36, 1] as const },
+            scale: { ...TILE_ENTER_SPRING, delay: enterDelay },
+            opacity: { duration: 0.24, delay: enterDelay, ease: [0.22, 1, 0.36, 1] as const },
         },
     }),
-    exit: (delay: number) => ({
+    receded: ({ recedeDelay }: TileMotionCustom) => ({
+        scale: 1.18,
+        opacity: 0,
+        transition: {
+            scale: { duration: 0.28, delay: recedeDelay, ease: [0.22, 1, 0.36, 1] as const },
+            opacity: { duration: 0.22, delay: recedeDelay, ease: [0.22, 1, 0.36, 1] as const },
+        },
+    }),
+    exit: ({ exitDelay }: TileMotionCustom) => ({
         scale: 0.84,
         opacity: 0,
         transition: {
             ...TILE_EXIT_TRANSITION,
-            delay: Math.max(0, 0.24 - delay * 0.7),
+            delay: exitDelay,
         },
     }),
 };
@@ -150,8 +172,12 @@ const VerticalLatticeWall: React.FC<{
     items: readonly LibraryHomeCard[];
     calm: boolean;
     isInteractive: boolean;
+    receded: boolean;
+    exiting: boolean;
+    exitOrder: 'edge-to-center' | 'center-to-edge';
+    enterDelayOffset: number;
     onSelectItem: (item: LibraryHomeCard, index: number) => void;
-}> = ({ items, calm, isInteractive, onSelectItem }) => {
+}> = ({ items, calm, isInteractive, receded, exiting, exitOrder, enterDelayOffset, onSelectItem }) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const worldRef = useRef<HTMLDivElement>(null);
     const cameraRef = useRef<LatticeCamera>({ ...CAMERA_HOME, scale: 0.8 });
@@ -336,7 +362,17 @@ const VerticalLatticeWall: React.FC<{
                         (tileCenterX - viewCenterX) / (CELL_SIZE + GAP),
                         (tileCenterY - viewCenterY) / (CELL_SIZE + GAP),
                     );
-                    const staggerDelay = calm ? 0 : Math.min(radialDist * 0.036, 0.34);
+                    const baseDelay = calm ? 0 : Math.min(radialDist * 0.036, 0.34);
+                    const motionCustom: TileMotionCustom = {
+                        enterDelay: calm ? 0 : baseDelay + enterDelayOffset,
+                        recedeDelay: calm ? 0 : Math.min(radialDist * 0.03, 0.24),
+                        exitDelay: calm
+                            ? 0
+                            : exitOrder === 'center-to-edge'
+                                ? Math.min(radialDist * 0.03, 0.24)
+                                : Math.max(0, 0.24 - baseDelay * 0.7),
+                    };
+                    const tileAnimateState = exiting ? 'exit' : receded ? 'receded' : 'visible';
                     const descText = item.description?.trim() || '';
                     const summaryText = item.summary?.trim() || '';
                     const primaryDesc = item.type === 'playlist' ? (summaryText || descText) : (descText || summaryText);
@@ -359,10 +395,10 @@ const VerticalLatticeWall: React.FC<{
                                 width: poster.width,
                                 height: poster.height,
                             }}
-                            custom={staggerDelay}
+                            custom={motionCustom}
                             variants={TILE_VARIANTS}
                             initial={calm || entranceDone ? false : 'hidden'}
-                            animate="visible"
+                            animate={tileAnimateState}
                             exit={calm ? { opacity: 0 } : 'exit'}
                             onClick={() => {
                                 if (didDragRef.current) return;
@@ -435,6 +471,10 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     isDaylight,
     isInteractive,
     account,
+    receded = false,
+    exiting = false,
+    exitOrder = 'edge-to-center',
+    enterDelayOffset = 0,
     explore,
 }) => {
     const { t } = useTranslation();
@@ -509,7 +549,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[130px]"
                 initial={calm ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
+                animate={{ opacity: receded || exiting ? 0 : 1 }}
                 exit={{ opacity: 0 }}
                 transition={calm ? { duration: 0 } : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 style={{
@@ -522,7 +562,11 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                 className="pointer-events-none absolute inset-0 z-30"
                 style={{ transformOrigin: 'center center' }}
                 initial={calm ? false : { scale: 0.88, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
+                animate={exiting
+                    ? { scale: 0.88, opacity: 0 }
+                    : receded
+                        ? { scale: 1.08, opacity: 0 }
+                        : { scale: 1, opacity: 1 }}
                 exit={calm ? { opacity: 0 } : { scale: 0.88, opacity: 0 }}
                 transition={calm ? { duration: 0 } : HEADER_SCALE_TRANSITION}
             >
@@ -607,7 +651,11 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                 <VerticalLatticeWall
                     items={items}
                     calm={calm}
-                    isInteractive={isInteractive && !showSidePanel}
+                    isInteractive={isInteractive && !showSidePanel && !receded && !exiting}
+                    receded={receded}
+                    exiting={exiting}
+                    exitOrder={exitOrder}
+                    enterDelayOffset={enterDelayOffset}
                     onSelectItem={onSelectItem}
                 />
             )}

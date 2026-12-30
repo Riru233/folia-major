@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LibraryCollectionSurfaceProps } from '../../core/suite/suite.contract';
 import type { LibraryHomeCard } from '../../core/home/homeModel.contract';
@@ -7,9 +7,11 @@ import { useCollectionView } from '../../core/collection/useCollectionView';
 import { useCollectionMutationSnapshot } from '../../core/collection/mutations/useCollectionMutations';
 import { useLocalTrackSortStore } from '../../core/directory/useLocalTrackSortStore';
 import { getSongAlbumLabel, getSongArtistLabel, getSongCoverUrl } from '../../../services/onlineMusic/songMetadata';
-import { useIsBottomLayoutCompact } from '../../../stores/useBottomDockStore';
+import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import VerticalDetailView, { type VerticalDetailWallState } from './VerticalDetailView';
 import './vertical.css';
+
+const COLLECTION_EXIT_MS = 280;
 
 // src/library/suites/vertical/VerticalCollection.tsx
 // 垂直样式的歌单/集合详情页（collection surface）：
@@ -28,8 +30,30 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     onBack,
 }) => {
     const { t } = useTranslation();
-    const isCompact = useIsBottomLayoutCompact();
+    const calm = useReducedMotionFor('uiMicroMotion');
+    const [leaving, setLeaving] = useState(false);
+    const leaveTimerRef = useRef<number | null>(null);
     const { snapshot } = useCollectionResourceState(resource);
+
+    useEffect(() => () => {
+        if (leaveTimerRef.current !== null) {
+            window.clearTimeout(leaveTimerRef.current);
+            leaveTimerRef.current = null;
+        }
+    }, []);
+
+    const handleBack = useCallback(() => {
+        if (leaving) return;
+        if (calm) {
+            onBack();
+            return;
+        }
+        setLeaving(true);
+        leaveTimerRef.current = window.setTimeout(() => {
+            leaveTimerRef.current = null;
+            onBack();
+        }, COLLECTION_EXIT_MS);
+    }, [calm, leaving, onBack]);
     const tracks = useMemo(() => snapshot?.tracks ?? [], [snapshot?.tracks]);
     const supportsLocalTrackSorting = collection.source === 'local' && collection.type === 'folder';
     const sortField = useLocalTrackSortStore(state => state.field);
@@ -72,13 +96,11 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
         ? `${view.displayTracks.length} ${t('playlist.tracks')}`
         : undefined;
 
-    const mainBg = isDaylight ? 'bg-white/40' : 'bg-black/20';
-    const bottomPadding = isCompact ? 'pb-28' : 'pb-32';
-
     return (
         <div
-            className={`relative flex h-full w-full flex-col overflow-hidden font-sans ${mainBg} ${bottomPadding}`}
+            className="fixed inset-0 z-50 flex h-full w-full flex-col overflow-hidden font-sans"
             data-vertical-home
+            data-vertical-collection
             data-daylight={isDaylight || undefined}
             data-detail-open
             data-ponder-page-scope="none"
@@ -90,10 +112,13 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
                 emptyMessage={snapshot?.error || t('home.loadingLibrary')}
                 items={cards}
                 onSelectItem={handleSelectTrack}
-                onBack={onBack}
+                onBack={handleBack}
                 theme={theme}
                 isDaylight={isDaylight}
-                isInteractive={isInteractive}
+                isInteractive={isInteractive && !leaving}
+                exiting={leaving}
+                exitOrder="center-to-edge"
+                enterDelayOffset={0.08}
             />
         </div>
     );
