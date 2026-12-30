@@ -350,7 +350,7 @@ const VerticalLatticeWall: React.FC<{
                 return;
             }
             if ((event.key === 'Enter' || event.key === ' ') && focusedRef.current) {
-                if (target instanceof HTMLElement && target.closest('button, a')) return;
+                if (target instanceof HTMLElement && target.closest('[data-vertical-detail] button, [data-vertical-detail] a')) return;
                 const selected = items.at(focusedRef.current.queueIndex);
                 if (!selected) return;
                 event.preventDefault();
@@ -519,8 +519,28 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     const lowerBackButton = useWindowButtonsAtTopLeft();
     const [showSidePanel, setShowSidePanel] = useState(false);
     const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+    const detailRef = useRef<HTMLElement>(null);
     const actionsMenuRef = useRef<HTMLDivElement>(null);
     const pendingBackTimerRef = useRef<number | null>(null);
+
+    // 详情页获得交互权时把浏览器原生焦点收回本层，避免停留在底层被隐藏的主页按钮上导致 Enter 误触。
+    useEffect(() => {
+        const detailEl = detailRef.current;
+        if (!detailEl) return;
+        if (isInteractive && isPresent && !receded && !exiting && !showSidePanel && !actionsMenuOpen && !hasBlockingWindow()) {
+            const active = document.activeElement;
+            if (active instanceof HTMLElement && !detailEl.contains(active) && !active.closest('input, textarea, select')) {
+                detailEl.focus({ preventScroll: true });
+            }
+            return;
+        }
+        if (!isPresent || exiting) {
+            const active = document.activeElement;
+            if (active instanceof HTMLElement && detailEl.contains(active)) {
+                active.blur();
+            }
+        }
+    }, [actionsMenuOpen, exiting, isInteractive, isPresent, receded, showSidePanel]);
 
     useEffect(() => {
         if (!actionsMenuOpen) return;
@@ -589,7 +609,9 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
 
     return (
         <motion.section
-            className="vertical-detail"
+            ref={detailRef}
+            tabIndex={-1}
+            className="vertical-detail focus:outline-none"
             data-vertical-detail
             aria-label={title}
             initial={false}
