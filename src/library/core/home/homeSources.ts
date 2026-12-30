@@ -125,7 +125,7 @@ export type LibraryHomeTabVisibility = {
  * 在线组里四页的顺序照旧）；隐藏的页不出现，不可用的带原因。
  * 探索只在平台有推荐页时出现（没有时不是「不可用」，是没有这一页）。
  * 福利（仓库自带整首音频的几首歌，见 app/welfareHome）只给支持这一页的 suite（网格与 bravais）：
- * 它既不是在线来源也不依赖账户，`includeWelfare` 为 false 的 suite（TUI、vertical）里不出现。
+ * 它既不是在线来源也不依赖账户，`includeWelfare` 为 false 的 suite（TUI、blossom）里不出现。
  */
 export const resolveHomeTabs = ({
     visibility,

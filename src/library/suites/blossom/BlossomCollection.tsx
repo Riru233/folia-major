@@ -9,19 +9,21 @@ import { useCollectionView } from '../../core/collection/useCollectionView';
 import { useCollectionMutationSnapshot } from '../../core/collection/mutations/useCollectionMutations';
 import { useLocalTrackSortStore } from '../../core/directory/useLocalTrackSortStore';
 import { getSongAlbumLabel, getSongArtistLabel, getSongCoverUrl } from '../../../services/onlineMusic/songMetadata';
+import { canResolveSongCatalogRef } from '../../../services/onlineMusic/catalogRefs';
+import { resolveTrackAlbumLink, resolveTrackArtistLinks } from '../../core/shared/trackLinks';
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
-import VerticalDetailView, { type VerticalDetailWallState } from './VerticalDetailView';
+import BlossomDetailView, { type BlossomDetailWallState } from './BlossomDetailView';
 import { forgetBlossomWallMemory } from './blossomSessionMemory';
-import './vertical.css';
+import './blossom.css';
 
 const COLLECTION_EXIT_MS = 200;
 
-// src/library/suites/vertical/VerticalCollection.tsx
-// 垂直样式的歌单/集合详情页（collection surface）：
-// 复用 VerticalDetailView 的 Lattice 二维拼贴墙面（无滚动条、X/Y 自由拖动、方向键平滑形变选择框、
+// src/library/suites/blossom/BlossomCollection.tsx
+// Blossom 样式的歌单/集合详情页（collection surface）：
+// 复用 BlossomDetailView 的 Lattice 二维拼贴墙面（无滚动条、X/Y 自由拖动、方向键平滑形变选择框、
 // GridMap 风格顶栏、右下角列表视图按钮与右侧列表窗），点击歌曲磁贴直接播放。
 
-const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
+const BlossomCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     collection,
     resource,
     playback,
@@ -31,6 +33,8 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     isDaylight,
     isInteractive,
     onBack,
+    onOpenAlbum,
+    onOpenArtist,
 }) => {
     const { t } = useTranslation();
     const calm = useReducedMotionFor('uiMicroMotion');
@@ -127,7 +131,68 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
         playback.playTrack(song, view.trackClickQueue);
     }, [playback, view.displayTracks, view.trackClickQueue]);
 
-    const state: VerticalDetailWallState = isLoading
+    const renderTileSub = useCallback((_card: LibraryHomeCard, index: number): React.ReactNode => {
+        const song = view.displayTracks.at(index);
+        if (!song) return undefined;
+        const artistLinks = resolveTrackArtistLinks(song, canResolveSongCatalogRef);
+        if (!artistLinks.some(link => link.targetId !== undefined)) return undefined;
+        return artistLinks.map((link, linkIndex) => (
+            <React.Fragment key={`${link.artist.id ?? link.artist.name}-${linkIndex}`}>
+                {linkIndex > 0 ? ', ' : ''}
+                {link.targetId !== undefined ? (
+                    <button
+                        type="button"
+                        className="blossom-wall-tile-link"
+                        data-blossom-link="artist"
+                        onClick={event => {
+                            event.stopPropagation();
+                            if (leavingRef.current || link.targetId === undefined) return;
+                            onOpenArtist(link.targetId, { ...link.artist }, song);
+                        }}
+                        onKeyDown={event => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                                event.stopPropagation();
+                            }
+                        }}
+                    >
+                        {link.artist.name}
+                    </button>
+                ) : (
+                    link.artist.name
+                )}
+            </React.Fragment>
+        ));
+    }, [onOpenArtist, view.displayTracks]);
+
+    const renderTileDesc = useCallback((_card: LibraryHomeCard, index: number): React.ReactNode => {
+        const song = view.displayTracks.at(index);
+        if (!song) return undefined;
+        const albumLabel = getSongAlbumLabel(song);
+        if (!albumLabel || albumLabel === getSongArtistLabel(song)) return undefined;
+        const albumLink = resolveTrackAlbumLink(song, canResolveSongCatalogRef);
+        if (!albumLink) return undefined;
+        return (
+            <button
+                type="button"
+                className="blossom-wall-tile-link"
+                data-blossom-link="album"
+                onClick={event => {
+                    event.stopPropagation();
+                    if (leavingRef.current) return;
+                    onOpenAlbum(albumLink.targetId, { ...albumLink.album }, song);
+                }}
+                onKeyDown={event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.stopPropagation();
+                    }
+                }}
+            >
+                {albumLabel}
+            </button>
+        );
+    }, [onOpenAlbum, view.displayTracks]);
+
+    const state: BlossomDetailWallState = isLoading
         ? 'loading'
         : cards.length > 0
             ? 'wall'
@@ -140,13 +205,13 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     return (
         <div
             className="fixed inset-0 z-50 flex h-full w-full flex-col overflow-hidden font-sans"
-            data-vertical-home
-            data-vertical-collection
+            data-blossom-home
+            data-blossom-collection
             data-daylight={isDaylight || undefined}
             data-detail-open
             data-ponder-page-scope="none"
         >
-            <VerticalDetailView
+            <BlossomDetailView
                 title={displayTitle}
                 subtitle={subtitle}
                 state={state}
@@ -161,9 +226,11 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
                 exitOrder="center-to-edge"
                 enterDelayOffset={0.08}
                 sessionKey={sessionKey}
+                renderTileSub={renderTileSub}
+                renderTileDesc={renderTileDesc}
             />
         </div>
     );
 };
 
-export default VerticalCollection;
+export default BlossomCollection;

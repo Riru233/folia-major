@@ -1,20 +1,22 @@
 import React from 'react';
 import type { LibraryActionId, LibraryHomeActionId, LibrarySuiteManifest } from '../../core/suite/suite.contract';
 
-// src/library/suites/vertical/entry.ts
-// 垂直 suite：一级页签竖排成 Media Center 那样的一列大标题，选中的那一项右侧就地展开该页签原本的网格内容。
+// src/library/suites/blossom/entry.ts
+// Blossom suite：一级页签竖排成 Media Center 那样的一列大标题，选中的那一项右侧就地展开该页签原本的网格内容。
 // 只做首页——集合页、歌手页与账户没声明，registry 照常回退默认 suite（grid）；内容层复用 grid 的
-// DesktopGrid3DSurface / LocalGrid3DView / NavidromeGrid3DView 与应用的探索页，垂直自己的只有导航这一层。
+// DesktopGrid3DSurface / LocalGrid3DView / NavidromeGrid3DView 与应用的探索页，Blossom 自己的只有导航这一层。
 // 本文件只能静态 import react（test/unit/library/suiteEntries.test.ts）：组件一律 React.lazy。
 
-const VerticalHome = React.lazy(() => import('./VerticalHome'));
-const VerticalCollection = React.lazy(() => import('./VerticalCollection'));
+const BlossomHome = React.lazy(() => import('./BlossomHome'));
+const BlossomCollection = React.lazy(() => import('./BlossomCollection'));
 
 const COLLECTION_ACTIONS: readonly LibraryActionId[] = [
     'play',
     'enqueue',
     'play-scope',
     'enqueue-scope',
+    'open-album',
+    'open-artist',
 ];
 
 // 首页动作与 grid 同一份：右侧内容就是 grid 的几个列表与目录树，目录面（GridMap）与本地列表上的导入 / 刷新都还在。
@@ -38,10 +40,10 @@ const HOME_ACTIONS: readonly LibraryHomeActionId[] = [
 
 const blossom: LibrarySuiteManifest = {
     id: 'blossom',
-    labelKey: 'libraryVertical.suiteName',
+    labelKey: 'libraryBlossom.suiteName',
     surfaces: {
-        home: { component: VerticalHome, actions: HOME_ACTIONS },
-        collection: { component: VerticalCollection, actions: COLLECTION_ACTIONS },
+        home: { component: BlossomHome, actions: HOME_ACTIONS },
+        collection: { component: BlossomCollection, actions: COLLECTION_ACTIONS },
     },
 };
 

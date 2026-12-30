@@ -489,7 +489,7 @@ export default {
       }
     }
   },
-  "libraryVertical": {
+  "libraryBlossom": {
     "suiteName": "绽放",
     "navLabel": "书库分区",
     "exploreAll": "全部",

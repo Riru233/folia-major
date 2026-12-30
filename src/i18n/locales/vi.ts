@@ -489,7 +489,7 @@ export default {
       }
     }
   },
-  "libraryVertical": {
+  "libraryBlossom": {
     "suiteName": "Blossom",
     "navLabel": "Mục thư viện",
     "exploreAll": "Tất cả",

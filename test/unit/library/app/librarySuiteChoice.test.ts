@@ -67,7 +67,7 @@ describe('effective library suite', () => {
     it('lists the published suites as options, default first', () => {
         expect(listLibrarySuiteOptions()).toEqual([
             { id: 'grid', labelKey: 'libraryTui.rendererGrid' },
-            { id: 'blossom', labelKey: 'libraryVertical.suiteName' },
+            { id: 'blossom', labelKey: 'libraryBlossom.suiteName' },
             { id: 'bravais', labelKey: 'libraryBravais.suiteName' },
             { id: 'tui', labelKey: 'libraryTui.rendererTui' },
         ]);
@@ -173,9 +173,9 @@ describe('whether there is a choice', () => {
                 const actual = await importOriginal<typeof import('@/library/suites/bravais/entry')>();
                 return { ...actual, default: { ...actual.default, available: false } };
             });
-            // 垂直样式同样在 registry 里：一并标成不可用，才是「只有 grid」的构建。
-            vi.doMock('@/library/suites/vertical/entry', async importOriginal => {
-                const actual = await importOriginal<typeof import('@/library/suites/vertical/entry')>();
+            // Blossom 样式同样在 registry 里：一并标成不可用，才是「只有 grid」的构建。
+            vi.doMock('@/library/suites/blossom/entry', async importOriginal => {
+                const actual = await importOriginal<typeof import('@/library/suites/blossom/entry')>();
                 return { ...actual, default: { ...actual.default, available: false } };
             });
             const registry = await import('@/library/registry');
@@ -185,7 +185,7 @@ describe('whether there is a choice', () => {
             // 初始选择不可用时回退网格（B0 合入时 bravais 不在 registry 里）。
             expect(registry.resolveActiveLibrarySuiteId('bravais')).toBe('grid');
             vi.doUnmock('@/library/suites/bravais/entry');
-            vi.doUnmock('@/library/suites/vertical/entry');
+            vi.doUnmock('@/library/suites/blossom/entry');
         });
 
         // 只剩 grid 与一套测试中的 suite：registry 里是两套，但设置项没得选，那一节不出现。
@@ -198,7 +198,7 @@ describe('whether there is a choice', () => {
                     return { ...actual, default: { ...(actual.default as object), available: false } };
                 });
             }
-            vi.doMock('@/library/suites/vertical/entry', async importOriginal => {
+            vi.doMock('@/library/suites/blossom/entry', async importOriginal => {
                 const actual = await importOriginal<Record<string, unknown>>();
                 return { ...actual, default: { ...(actual.default as object), preview: true } };
             });
@@ -210,7 +210,7 @@ describe('whether there is a choice', () => {
             expect(choice.hasSelectableLibrarySuite()).toBe(false);
             vi.doUnmock('@/library/suites/bravais/entry');
             vi.doUnmock('@/library/suites/tui/entry');
-            vi.doUnmock('@/library/suites/vertical/entry');
+            vi.doUnmock('@/library/suites/blossom/entry');
         });
     });
 });

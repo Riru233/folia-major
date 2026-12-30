@@ -4,13 +4,13 @@ import { getSizedCoverUrl } from '../../../utils/coverUrl';
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import { useGlass } from '@/shinoinject/useGlass';
 
-// src/library/suites/vertical/VerticalShelf.tsx
-// 垂直样式一级分类下的横向二级入口条（参照 Windows Media Center 构图 + grid 液态玻璃质感）：
-// - 液态玻璃底板用纯 CSS 钉死在 (--vertical-anchor-x, --vertical-strip-pad-top)，不依赖 JS 测量；
+// src/library/suites/blossom/BlossomShelf.tsx
+// Blossom 样式一级分类下的横向二级入口条（参照 Windows Media Center 构图 + grid 液态玻璃质感）：
+// - 液态玻璃底板用纯 CSS 钉死在 (--blossom-anchor-x, --blossom-strip-pad-top)，不依赖 JS 测量；
 // - 外层绝对定位层只负责跨一级分类时的上下进出过渡（向下切入时旧栏上移淡出、新栏自下而上进入，反之亦然）；
 // - 内层横向轨道只负责同分类内的左右弹簧平移，选中项始终稳稳落入固定玻璃槽位。
 
-export type VerticalCategoryTile = {
+export type BlossomCategoryTile = {
     id: string;
     label: string;
     icon: React.ReactNode;
@@ -30,8 +30,8 @@ export type VerticalCategoryTile = {
     onActivate?: () => void;
 };
 
-type VerticalShelfProps = {
-    tiles: readonly VerticalCategoryTile[];
+type BlossomShelfProps = {
+    tiles: readonly BlossomCategoryTile[];
     isDaylight: boolean;
     ariaLabel?: string;
     /** 所属一级分类键：切换一级分类时触发水平栏上下切换过渡。 */
@@ -52,9 +52,9 @@ const HORIZONTAL_SPRING = { type: 'spring' as const, stiffness: 280, damping: 30
 
 const MosaicCell: React.FC<{ url: string }> = ({ url }) => {
     const [failed, setFailed] = useState(false);
-    if (failed) return <span className="vertical-tile-mosaic-cell" />;
+    if (failed) return <span className="blossom-tile-mosaic-cell" />;
     return (
-        <span className="vertical-tile-mosaic-cell">
+        <span className="blossom-tile-mosaic-cell">
             <img
                 src={getSizedCoverUrl(url, 180)}
                 alt=""
@@ -71,21 +71,21 @@ const renderMosaic = (coverUrls: readonly string[], fallbackIcon: React.ReactNod
     const valid = coverUrls.filter(Boolean).slice(0, 6);
     if (valid.length === 0) {
         return (
-            <span className="vertical-tile-icon-hero" aria-hidden="true">
+            <span className="blossom-tile-icon-hero" aria-hidden="true">
                 {fallbackIcon}
             </span>
         );
     }
     const layoutClass = valid.length >= 5
-        ? 'vertical-tile-mosaic-6'
+        ? 'blossom-tile-mosaic-6'
         : valid.length >= 4
-            ? 'vertical-tile-mosaic-4'
+            ? 'blossom-tile-mosaic-4'
             : valid.length >= 2
-                ? 'vertical-tile-mosaic-2'
-                : 'vertical-tile-mosaic-1';
+                ? 'blossom-tile-mosaic-2'
+                : 'blossom-tile-mosaic-1';
     const shown = valid.length === 5 ? valid.slice(0, 4) : valid.length === 3 ? valid.slice(0, 2) : valid;
     return (
-        <span className={`vertical-tile-mosaic ${layoutClass}`} aria-hidden="true">
+        <span className={`blossom-tile-mosaic ${layoutClass}`} aria-hidden="true">
             {shown.map((url, idx) => (
                 <MosaicCell key={`${url}-${idx}`} url={url} />
             ))}
@@ -93,15 +93,15 @@ const renderMosaic = (coverUrls: readonly string[], fallbackIcon: React.ReactNod
     );
 };
 
-interface VerticalStripLayerProps {
-    tiles: readonly VerticalCategoryTile[];
+interface BlossomStripLayerProps {
+    tiles: readonly BlossomCategoryTile[];
     anchorRef: React.RefObject<HTMLSpanElement | null>;
     stripWidthVersion: number;
     calm: boolean;
     direction: 1 | -1;
 }
 
-const VerticalStripLayer: React.FC<VerticalStripLayerProps> = ({
+const BlossomStripLayer: React.FC<BlossomStripLayerProps> = ({
     tiles,
     anchorRef,
     stripWidthVersion,
@@ -111,7 +111,7 @@ const VerticalStripLayer: React.FC<VerticalStripLayerProps> = ({
     const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
     const activeId = tiles.find(tile => tile.active)?.id ?? null;
     // 只有同一分类内 activeId 真实发生切换（左右按键/点击/横向滚轮）才开水平过渡；
-    // 垂直切分支首次挂载（含 StrictMode 双重执行）和窗口缩放一律直接落位，不产生水平动画。
+    // 切分支首次挂载（含 StrictMode 双重执行）和窗口缩放一律直接落位，不产生水平动画。
     const prevActiveIdRef = useRef<string | null>(activeId);
     const lastWidthVersionRef = useRef(stripWidthVersion);
     const [trackState, setTrackState] = useState<{ x: number; animate: boolean } | null>(null);
@@ -135,7 +135,7 @@ const VerticalStripLayer: React.FC<VerticalStripLayerProps> = ({
 
     return (
         <motion.div
-            className="vertical-strip-layer"
+            className="blossom-strip-layer"
             custom={direction}
             variants={BRANCH_VARIANTS}
             initial={calm ? false : 'enter'}
@@ -147,7 +147,7 @@ const VerticalStripLayer: React.FC<VerticalStripLayerProps> = ({
             }}
         >
             <motion.div
-                className="vertical-strip-track"
+                className="blossom-strip-track"
                 initial={false}
                 animate={{ x: trackState ? trackState.x : 0 }}
                 transition={trackState?.animate ? HORIZONTAL_SPRING : { duration: 0 }}
@@ -163,11 +163,11 @@ const VerticalStripLayer: React.FC<VerticalStripLayerProps> = ({
                         type="button"
                         role="tab"
                         aria-selected={tile.active}
-                        data-vertical-entry={tile.id}
+                        data-blossom-entry={tile.id}
                         data-active={tile.active || undefined}
                         disabled={tile.disabled}
                         title={tile.title || tile.label}
-                        className={`vertical-tile ${tile.active ? 'vertical-tile-focused' : 'vertical-tile-idle'}`}
+                        className={`blossom-tile ${tile.active ? 'blossom-tile-focused' : 'blossom-tile-idle'}`}
                         onClick={event => {
                             if (tile.onClick) tile.onClick(event);
                             else tile.onSelect();
@@ -175,26 +175,26 @@ const VerticalStripLayer: React.FC<VerticalStripLayerProps> = ({
                     >
                         {tile.active ? (
                             <motion.span
-                                className="vertical-tile-card"
+                                className="blossom-tile-card"
                                 initial={trackState?.animate ? { opacity: 0.5, scale: 0.92 } : false}
                                 animate={{ opacity: 1, scale: 1 }}
                                 transition={trackState?.animate ? { duration: 0.24, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }}
                             >
                                 {tile.heroContent ? (
-                                    <span className="vertical-tile-icon-hero" aria-hidden="true">
+                                    <span className="blossom-tile-icon-hero" aria-hidden="true">
                                         {tile.heroContent}
                                     </span>
                                 ) : renderMosaic(tile.coverUrls ?? [], tile.icon)}
                             </motion.span>
                         ) : (
                             <span
-                                className={tile.glyphClassName ? `vertical-tile-glyph ${tile.glyphClassName}` : 'vertical-tile-glyph'}
+                                className={tile.glyphClassName ? `blossom-tile-glyph ${tile.glyphClassName}` : 'blossom-tile-glyph'}
                                 aria-hidden="true"
                             >
                                 {tile.icon}
                             </span>
                         )}
-                        <span className="vertical-tile-label">{tile.label}</span>
+                        <span className="blossom-tile-label">{tile.label}</span>
                     </button>
                 ))}
             </motion.div>
@@ -202,7 +202,7 @@ const VerticalStripLayer: React.FC<VerticalStripLayerProps> = ({
     );
 };
 
-const VerticalShelf: React.FC<VerticalShelfProps> = ({
+const BlossomShelf: React.FC<BlossomShelfProps> = ({
     tiles,
     isDaylight,
     ariaLabel,
@@ -236,13 +236,13 @@ const VerticalShelf: React.FC<VerticalShelfProps> = ({
     return (
         <div
             ref={stripRef}
-            className="vertical-strip"
+            className="blossom-strip"
             role="tablist"
             aria-label={ariaLabel}
-            data-vertical-shelf
+            data-blossom-shelf
         >
-            {/* 固定水平锚点探针：CSS 变量 --vertical-anchor-x 决定位置，JS 只读 offsetLeft。 */}
-            <span ref={anchorRef} className="vertical-strip-anchor" aria-hidden="true" />
+            {/* 固定水平锚点探针：CSS 变量 --blossom-anchor-x 决定位置，JS 只读 offsetLeft。 */}
+            <span ref={anchorRef} className="blossom-strip-anchor" aria-hidden="true" />
 
             {/* 常驻单块液态玻璃底板：纯 CSS 定位与尺寸，绝不因切换层或动画偏移。 */}
             <div
@@ -250,7 +250,7 @@ const VerticalShelf: React.FC<VerticalShelfProps> = ({
                 data-glass
                 data-glass-bg-global="false"
                 data-glass-light
-                className="vertical-tile-glass-plate"
+                className="blossom-tile-glass-plate"
                 style={{
                     visibility: hasActive ? 'visible' : 'hidden',
                     color: 'var(--text-primary)',
@@ -261,7 +261,7 @@ const VerticalShelf: React.FC<VerticalShelfProps> = ({
             />
 
             <AnimatePresence initial={false} custom={branchDirection}>
-                <VerticalStripLayer
+                <BlossomStripLayer
                     key={branchKey}
                     tiles={tiles}
                     anchorRef={anchorRef}
@@ -274,4 +274,4 @@ const VerticalShelf: React.FC<VerticalShelfProps> = ({
     );
 };
 
-export default VerticalShelf;
+export default BlossomShelf;

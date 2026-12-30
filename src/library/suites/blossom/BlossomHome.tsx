@@ -58,14 +58,14 @@ import { useIsBottomLayoutCompact } from '../../../stores/useBottomDockStore';
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import { hasBlockingWindow } from '../../../utils/keyboardTargets';
 import { useGlass } from '@/shinoinject/useGlass';
-import VerticalHeader from './VerticalHeader';
-import VerticalShelf, { type VerticalCategoryTile } from './VerticalShelf';
-import VerticalDetailView, { type VerticalDetailAction, type VerticalDetailWallState } from './VerticalDetailView';
+import BlossomHeader from './BlossomHeader';
+import BlossomShelf, { type BlossomCategoryTile } from './BlossomShelf';
+import BlossomDetailView, { type BlossomDetailAction, type BlossomDetailWallState } from './BlossomDetailView';
 import { forgetBlossomWallMemory, getBlossomDetailOpen, setBlossomDetailOpen } from './blossomSessionMemory';
-import './vertical.css';
+import './blossom.css';
 
-// src/library/suites/vertical/VerticalHome.tsx
-// 垂直样式首页（Windows Media Center 极简构图 + grid 液态玻璃质感）：
+// src/library/suites/blossom/BlossomHome.tsx
+// Blossom 样式首页（Windows Media Center 极简构图 + grid 液态玻璃质感）：
 // 纵向排布一级分类（Folia、当前在线音源名、本地，启用时含 Navidrome），选中项正下方横向展开二级入口：
 // - Folia：歌单、标签
 // - 在线音源：歌单、推荐、探索、专辑、用户（已登录显示头像 + 右下角音源图标，未登录显示音源图标）
@@ -118,7 +118,7 @@ const LOCAL_ACTION_ICONS: Record<LocalHomeActionId, React.ReactNode> = {
     'refresh-folders': <RefreshCw size={14} />,
 };
 
-type VerticalBranch = {
+type BlossomBranch = {
     key: LibraryHomeGroupKey;
     label: string;
     target: LibraryHomeTabKey | null;
@@ -150,8 +150,8 @@ const BRANCH_WRAP_TRANSITION = {
     opacity: { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const },
 };
 
-interface VerticalBranchItemsProps {
-    branches: readonly VerticalBranch[];
+interface BlossomBranchItemsProps {
+    branches: readonly BlossomBranch[];
     activeBranchIndex: number;
     activeBranchKey: LibraryHomeGroupKey;
     panelTop: number;
@@ -160,11 +160,11 @@ interface VerticalBranchItemsProps {
     calm: boolean;
     animateBranches: boolean;
     onFirstBranchNode: (node: HTMLButtonElement | null) => void;
-    onSelectBranch: (branch: VerticalBranch) => void;
+    onSelectBranch: (branch: BlossomBranch) => void;
 }
 
 // 渲染单轮一级分类标题：首尾越界循环退出时冻结本轮快照并禁用交互，让旧轮整体流走而不跳回新位置。
-const VerticalBranchItems: React.FC<VerticalBranchItemsProps> = ({
+const BlossomBranchItems: React.FC<BlossomBranchItemsProps> = ({
     branches,
     activeBranchIndex,
     activeBranchKey,
@@ -200,7 +200,7 @@ const VerticalBranchItems: React.FC<VerticalBranchItemsProps> = ({
                 return (
                     <motion.li
                         key={branch.key}
-                        className="vertical-branch"
+                        className="blossom-branch"
                         data-branch={branch.key}
                         data-open={active || undefined}
                         style={isPresent ? undefined : { pointerEvents: 'none' }}
@@ -216,14 +216,14 @@ const VerticalBranchItems: React.FC<VerticalBranchItemsProps> = ({
                         <motion.button
                             type="button"
                             ref={isPresent && index === 0 ? onFirstBranchNode : undefined}
-                            data-vertical-branch={isPresent ? branch.key : undefined}
+                            data-blossom-branch={isPresent ? branch.key : undefined}
                             data-active={active || undefined}
                             aria-expanded={active}
                             aria-hidden={!isPresent || undefined}
                             tabIndex={isPresent ? undefined : -1}
                             disabled={Boolean(branch.disabledReason) || !isPresent}
                             title={branch.disabledReason || branch.label}
-                            className="vertical-branch-label"
+                            className="blossom-branch-label"
                             initial={false}
                             animate={{
                                 x: active ? -18 : 10,
@@ -260,7 +260,7 @@ const collectCovers = (items: readonly { coverUrl?: string }[]): string[] => {
 };
 
 // 仅在选中 Navidrome 分类时挂载，避免未访问时提前发起概览请求。
-const VerticalNavidromeStrip: React.FC<{
+const BlossomNavidromeStrip: React.FC<{
     homeResources: LibraryHomeSurfaceProps['homeResources'];
     directoryKey: string;
     isDaylight: boolean;
@@ -315,7 +315,7 @@ const VerticalNavidromeStrip: React.FC<{
         },
     });
 
-    const tiles: VerticalCategoryTile[] = navidrome.sections.map(entry => ({
+    const tiles: BlossomCategoryTile[] = navidrome.sections.map(entry => ({
         id: entry.key,
         label: entry.label,
         icon: NAVIDROME_TILE_ICONS[entry.key],
@@ -347,7 +347,7 @@ const VerticalNavidromeStrip: React.FC<{
     }));
 
     return (
-        <VerticalShelf
+        <BlossomShelf
             tiles={tiles}
             isDaylight={isDaylight}
             ariaLabel={t('navidrome.title')}
@@ -358,7 +358,7 @@ const VerticalNavidromeStrip: React.FC<{
 };
 
 // 仅在打开 Navidrome 二级详情墙面时挂载，复用共享的 navidromeOverview 资源。
-const VerticalNavidromeDetail: React.FC<{
+const BlossomNavidromeDetail: React.FC<{
     homeResources: LibraryHomeSurfaceProps['homeResources'];
     account: LibraryHomeSurfaceProps['account'];
     theme: LibraryHomeSurfaceProps['theme'];
@@ -372,13 +372,13 @@ const VerticalNavidromeDetail: React.FC<{
     const navidrome = useLibraryHomeNavidrome(homeResources.navidromeOverview);
     const activeSection = navidrome.sections.find(entry => entry.active) ?? navidrome.sections[0];
     const items = navidrome.cardsBySection[activeSection.key];
-    const state: VerticalDetailWallState = navidrome.isLoading && items.length === 0
+    const state: BlossomDetailWallState = navidrome.isLoading && items.length === 0
         ? 'loading'
         : items.length === 0
             ? 'empty'
             : 'wall';
 
-    const actions: VerticalDetailAction[] = navidrome.actions.map(action => ({
+    const actions: BlossomDetailAction[] = navidrome.actions.map(action => ({
         id: action.id,
         label: t(action.labelKey) || action.fallbackLabel || '',
         icon: action.pending ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />,
@@ -390,7 +390,7 @@ const VerticalNavidromeDetail: React.FC<{
     }));
 
     return (
-        <VerticalDetailView
+        <BlossomDetailView
             title={activeSection.label}
             subtitle={t('navidrome.title')}
             state={state}
@@ -415,7 +415,7 @@ const VerticalNavidromeDetail: React.FC<{
     );
 };
 
-const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
+const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     const {
         account,
         homeResources,
@@ -497,7 +497,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         '--login-edge': isDaylight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(24, 24, 28, 0.9)',
     } as React.CSSProperties), [isDaylight, theme]);
 
-    const branches = useMemo<VerticalBranch[]>(() => (
+    const branches = useMemo<BlossomBranch[]>(() => (
         groups
             .filter(candidate => candidate.key !== 'video' && candidate.key !== 'welfare')
             .map(candidate => ({
@@ -614,7 +614,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         [branchDirection, wrapTravel],
     );
 
-    const selectBranch = useCallback((branch: VerticalBranch, explicitDirection?: 1 | -1) => {
+    const selectBranch = useCallback((branch: BlossomBranch, explicitDirection?: 1 | -1) => {
         if (!branch.target || branch.disabledReason) return;
         const targetIndex = branches.findIndex(candidate => candidate.key === branch.key);
         if (explicitDirection) {
@@ -648,7 +648,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     const openOnlineUserWindow = useCallback((anchor?: Element | null) => {
         if (userProvider) {
             const pillEl = anchor?.querySelector('[data-login-pill]')
-                ?? document.querySelector(`[data-vertical-home] [data-login-pill="${userProvider.providerId}"]`)
+                ?? document.querySelector(`[data-blossom-home] [data-login-pill="${userProvider.providerId}"]`)
                 ?? anchor;
             openLoginWindow(userProvider.providerId, pillEl);
             return;
@@ -693,7 +693,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     }, [accountMarkStyle, userPillLanding, userProvider, userProviderLabel, userProviderStatus]);
 
     // ---------- 构造当前一级分类下的横向二级入口 ----------
-    const activeTiles = useMemo<VerticalCategoryTile[]>(() => {
+    const activeTiles = useMemo<BlossomCategoryTile[]>(() => {
         if (activeBranchKey === 'folia') {
             return FOLIA_HOME_SECTIONS.map(section => {
                 const isActive = section.key === foliaSection;
@@ -733,7 +733,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         if (activeBranchKey === 'online') {
             const onlineTabMap = new Map((onlineGroup?.tabs ?? []).map(entry => [entry.key, entry]));
             const collectionCovers = collectCovers(online.collections);
-            const tabTiles: VerticalCategoryTile[] = ONLINE_TILE_DEFS.map(def => {
+            const tabTiles: BlossomCategoryTile[] = ONLINE_TILE_DEFS.map(def => {
                 const resolved = onlineTabMap.get(def.key);
                 const capabilityUnavailable = resolveOnlineTabUnavailableReason(online, def.key);
                 const disabledReason = noOnlineSources
@@ -777,14 +777,14 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
             const isSignedIn = userProviderStatus === 'signed-in' && Boolean(userProvider?.user);
             const signedInNickname = isSignedIn ? userProvider?.user?.nickname.trim() : '';
             const userTileLabel = isSignedIn
-                ? (signedInNickname || t('libraryVertical.user'))
+                ? (signedInNickname || t('libraryBlossom.user'))
                 : t('login.rowSignedOut');
-            const userTile: VerticalCategoryTile = {
+            const userTile: BlossomCategoryTile = {
                 id: 'user',
                 label: userTileLabel,
                 icon: renderOnlineUserVisual(ICON_SIZE),
                 heroContent: renderOnlineUserVisual(72),
-                glyphClassName: userProvider ? 'vertical-tile-glyph-media' : undefined,
+                glyphClassName: userProvider ? 'blossom-tile-glyph-media' : undefined,
                 active: onlineUserFocused,
                 title: isSignedIn && userProvider?.user
                     ? `${userProvider.user.nickname} · ${userProviderLabel}`
@@ -1024,7 +1024,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     const detailContent = useMemo<{
         title: string;
         subtitle?: string;
-        state: VerticalDetailWallState;
+        state: BlossomDetailWallState;
         emptyMessage?: string;
         items: readonly LibraryHomeCard[];
     }>(() => {
@@ -1107,7 +1107,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         tagCards,
     ]);
 
-    const detailActions = useMemo<VerticalDetailAction[]>(() => {
+    const detailActions = useMemo<BlossomDetailAction[]>(() => {
         if (activeBranchKey === 'folia') {
             return resolveFoliaHomeActions({
                 reorderableCount: folia.reorderableCount,
@@ -1180,7 +1180,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     return (
         <div
             className={`relative flex h-full w-full flex-col overflow-hidden font-sans ${mainBg} ${bottomPadding}`}
-            data-vertical-home
+            data-blossom-home
             data-daylight={isDaylight || undefined}
             data-detail-open={hideHomeLayer || undefined}
             data-ponder-page-scope="none"
@@ -1197,7 +1197,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     visibility: hasOpenCollection ? 'hidden' : 'visible',
                 }}
             >
-                <VerticalHeader
+                <BlossomHeader
                     isDaylight={isDaylight}
                     theme={theme}
                     showLattice={Boolean(onOpenLattice && (currentTrack || hasExploreWall))}
@@ -1218,8 +1218,8 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
 
             <div
                 ref={stageRef}
-                className="vertical-tree-stage"
-                data-vertical-tree
+                className="blossom-tree-stage"
+                data-blossom-tree
                 style={{
                     zIndex: hideHomeLayer ? 10 : 35,
                     pointerEvents: hideHomeLayer ? 'none' : undefined,
@@ -1227,7 +1227,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                 }}
             >
                 <motion.div
-                    className="vertical-tree-mask"
+                    className="blossom-tree-mask"
                     style={{ transformOrigin: 'center center' }}
                     initial={false}
                     animate={hideHomeLayer ? { scale: 1.12, y: -12, opacity: 0 } : { scale: 1, y: 0, opacity: 1 }}
@@ -1240,8 +1240,8 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     <AnimatePresence initial={false} custom={wrapMotion}>
                         <motion.ul
                             key={branchCycle}
-                            className="vertical-tree"
-                            aria-label={t('libraryVertical.navLabel')}
+                            className="blossom-tree"
+                            aria-label={t('libraryBlossom.navLabel')}
                             custom={wrapMotion}
                             variants={BRANCH_WRAP_VARIANTS}
                             initial={calm ? false : 'enter'}
@@ -1250,7 +1250,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             transition={calm ? { duration: 0 } : BRANCH_WRAP_TRANSITION}
                             style={{ visibility: layoutReady ? 'visible' : 'hidden' }}
                         >
-                            <VerticalBranchItems
+                            <BlossomBranchItems
                                 branches={branches}
                                 activeBranchIndex={activeBranchIndex}
                                 activeBranchKey={activeBranchKey}
@@ -1266,9 +1266,9 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     </AnimatePresence>
                 </motion.div>
 
-                <div ref={panelRef} className="vertical-tree-panel" data-vertical-panel>
+                <div ref={panelRef} className="blossom-tree-panel" data-blossom-panel>
                     <motion.div
-                        className="vertical-panel-body"
+                        className="blossom-panel-body"
                         style={{ transformOrigin: 'center center' }}
                         initial={false}
                         animate={hideHomeLayer ? { scale: 1.18, opacity: 0 } : { scale: 1, opacity: 1 }}
@@ -1279,7 +1279,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                         }}
                     >
                         {activeBranchKey === 'navidrome' ? (
-                            <VerticalNavidromeStrip
+                            <BlossomNavidromeStrip
                                 homeResources={homeResources}
                                 directoryKey={directoryKey}
                                 isDaylight={isDaylight}
@@ -1289,7 +1289,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                                 branchDirection={branchDirection}
                             />
                         ) : (
-                            <VerticalShelf
+                            <BlossomShelf
                                 tiles={activeTiles}
                                 isDaylight={isDaylight}
                                 ariaLabel={activeBranch?.label}
@@ -1304,7 +1304,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
             <AnimatePresence>
                 {detailOpen && (
                     activeBranchKey === 'navidrome' ? (
-                        <VerticalNavidromeDetail
+                        <BlossomNavidromeDetail
                             key={`detail-${detailOpenSeq}-navidrome`}
                             homeResources={homeResources}
                             account={account}
@@ -1316,7 +1316,7 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             onOpenGridView={onOpenGridView}
                         />
                     ) : (
-                        <VerticalDetailView
+                        <BlossomDetailView
                             key={`detail-${detailOpenSeq}-${activeBranchKey}-${activeTile?.id ?? tab}`}
                             title={detailContent.title}
                             subtitle={detailContent.subtitle}
@@ -1359,4 +1359,4 @@ const VerticalHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     );
 };
 
-export default VerticalHome;
+export default BlossomHome;

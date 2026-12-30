@@ -66,7 +66,7 @@ export const useLibraryHomeSources = ({
     playlists?: ProviderCollection[];
     cloudPlaylist?: ProviderCollection | null;
     navidromeEnabled?: boolean;
-    /** 这套 suite 的首页有没有「福利」页签（网格与 bravais 有，TUI、vertical 没有）。 */
+    /** 这套 suite 的首页有没有「福利」页签（网格与 bravais 有，TUI、blossom 没有）。 */
     includeWelfare?: boolean;
     /**
      * 这套首页有 Folia 组（网格与 Bravais 给 true）。没给的（冻结的 TUI）看到的是没有 Folia 的首页：页里没有它，
@@ -119,7 +119,7 @@ export const useLibraryHomeSources = ({
         if (storedTab === 'explore' && !online.canUseExplore) setTab('playlist');
     }, [online.canUseExplore, setTab, storedTab]);
 
-    // 换到没有「福利」页的 suite（TUI、vertical）时，记着的 welfare 页签回到歌单。
+    // 换到没有「福利」页的 suite（TUI、blossom）时，记着的 welfare 页签回到歌单。
     useEffect(() => {
         if (tab === 'welfare' && !includeWelfare) setTab('playlist');
     }, [includeWelfare, setTab, tab]);

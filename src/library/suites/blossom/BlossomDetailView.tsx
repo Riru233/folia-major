@@ -22,15 +22,15 @@ import { hasBlockingWindow } from '../../../utils/keyboardTargets';
 import { useGlass } from '@/shinoinject/useGlass';
 import { getBlossomWallMemory, saveBlossomWallMemory } from './blossomSessionMemory';
 
-// src/library/suites/vertical/VerticalDetailView.tsx
-// 垂直样式的二级分类详情层：
+// src/library/suites/blossom/BlossomDetailView.tsx
+// Blossom 样式的二级分类详情层：
 // - 顶部栏参照 GridMap.tsx（顶部渐变遮罩纯淡入 + 返回圆钮与标题以页面中心为锚点放大淡入/缩小淡出）；
 // - 探索页直接渲染 ExploreSurface，其余分类复用 Lattice 队列拼贴引擎（无滚动条、X/Y 双向拖动与惯性平移、视口裁切），
 //   首次进入时卡片由视觉中心向外围边缘径向错位放大淡入。
 
-export type VerticalDetailWallState = 'wall' | 'explore' | 'loading' | 'guest' | 'empty';
+export type BlossomDetailWallState = 'wall' | 'explore' | 'loading' | 'guest' | 'empty';
 
-export type VerticalDetailAction = {
+export type BlossomDetailAction = {
     id: string;
     label: string;
     icon?: React.ReactNode;
@@ -39,14 +39,14 @@ export type VerticalDetailAction = {
     onClick: () => void;
 };
 
-interface VerticalDetailViewProps {
+interface BlossomDetailViewProps {
     title: string;
     subtitle?: string;
-    state: VerticalDetailWallState;
+    state: BlossomDetailWallState;
     emptyMessage?: string;
     items: readonly LibraryHomeCard[];
     /** 一级详情页右上角操作（以 grid 为准，不含“全部”）：<= 2 个直接展示，> 2 个收进弹出列表。 */
-    actions?: readonly VerticalDetailAction[];
+    actions?: readonly BlossomDetailAction[];
     onSelectItem: (item: LibraryHomeCard, index: number) => void;
     onBack: () => void;
     theme: Theme;
@@ -63,6 +63,10 @@ interface VerticalDetailViewProps {
     enterDelayOffset?: number;
     /** 墙面会话记忆键：跨播放页往返保留相机位置与当前选中磁贴。 */
     sessionKey?: string;
+    /** 自定义渲染磁贴副标题（如可点击的歌手名）。 */
+    renderTileSub?: (item: LibraryHomeCard, index: number) => React.ReactNode;
+    /** 自定义渲染磁贴次级描述（如可点击的专辑名）。 */
+    renderTileDesc?: (item: LibraryHomeCard, index: number) => React.ReactNode;
     explore?: {
         providerId: OmniProviderId;
         accountId: string;
@@ -164,7 +168,7 @@ const WallTileCover: React.FC<{ coverUrl?: string; alt: string }> = ({ coverUrl,
     const [failed, setFailed] = useState(false);
     if (!coverUrl || failed) {
         return (
-            <span className="vertical-wall-tile-fallback" aria-hidden="true">
+            <span className="blossom-wall-tile-fallback" aria-hidden="true">
                 <Disc3 size={42} strokeWidth={1.25} />
             </span>
         );
@@ -177,12 +181,12 @@ const WallTileCover: React.FC<{ coverUrl?: string; alt: string }> = ({ coverUrl,
             decoding="async"
             draggable={false}
             onError={() => setFailed(true)}
-            className="vertical-wall-tile-img"
+            className="blossom-wall-tile-img"
         />
     );
 };
 
-const VerticalLatticeWall: React.FC<{
+const BlossomLatticeWall: React.FC<{
     items: readonly LibraryHomeCard[];
     calm: boolean;
     isInteractive: boolean;
@@ -191,8 +195,10 @@ const VerticalLatticeWall: React.FC<{
     exitOrder: 'edge-to-center' | 'center-to-edge';
     enterDelayOffset: number;
     sessionKey?: string;
+    renderTileSub?: (item: LibraryHomeCard, index: number) => React.ReactNode;
+    renderTileDesc?: (item: LibraryHomeCard, index: number) => React.ReactNode;
     onSelectItem: (item: LibraryHomeCard, index: number) => void;
-}> = ({ items, calm, isInteractive, receded, exiting, exitOrder, enterDelayOffset, sessionKey, onSelectItem }) => {
+}> = ({ items, calm, isInteractive, receded, exiting, exitOrder, enterDelayOffset, sessionKey, renderTileSub, renderTileDesc, onSelectItem }) => {
     const savedMemory = sessionKey ? getBlossomWallMemory(sessionKey) : undefined;
     const containerRef = useRef<HTMLDivElement>(null);
     const worldRef = useRef<HTMLDivElement>(null);
@@ -350,7 +356,7 @@ const VerticalLatticeWall: React.FC<{
                 return;
             }
             if ((event.key === 'Enter' || event.key === ' ') && focusedRef.current) {
-                if (target instanceof HTMLElement && target.closest('[data-vertical-detail] button, [data-vertical-detail] a')) return;
+                if (target instanceof HTMLElement && target.closest('[data-blossom-detail] button, [data-blossom-detail] a')) return;
                 const selected = items.at(focusedRef.current.queueIndex);
                 if (!selected) return;
                 event.preventDefault();
@@ -368,8 +374,8 @@ const VerticalLatticeWall: React.FC<{
     return (
         <div
             ref={containerRef}
-            className="vertical-wall"
-            data-vertical-wall
+            className="blossom-wall"
+            data-blossom-wall
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
@@ -378,7 +384,7 @@ const VerticalLatticeWall: React.FC<{
         >
             <div
                 ref={worldRef}
-                className="vertical-wall-world"
+                className="blossom-wall-world"
                 style={{ transform: formatWorldTransform(cameraRef.current.x, cameraRef.current.y, cameraRef.current.scale) }}
             >
                 {posters.map(poster => {
@@ -407,14 +413,18 @@ const VerticalLatticeWall: React.FC<{
                     const secondaryDesc = summaryText && summaryText !== primaryDesc
                         ? summaryText
                         : (descText && descText !== primaryDesc ? descText : '');
+                    const customSub = renderTileSub ? renderTileSub(item, poster.queueIndex) : undefined;
+                    const customDesc = renderTileDesc ? renderTileDesc(item, poster.queueIndex) : undefined;
+                    const tileSub = customSub !== undefined ? customSub : primaryDesc;
+                    const tileDesc = customDesc !== undefined ? customDesc : secondaryDesc;
                     const isFocused = focusedInstance?.instanceId === poster.instanceId;
                     return (
                         <motion.div
                             key={poster.instanceId}
                             role="button"
                             tabIndex={0}
-                            className="vertical-wall-tile"
-                            data-vertical-wall-tile={item.id}
+                            className="blossom-wall-tile"
+                            data-blossom-wall-tile={item.id}
                             data-focused={isFocused || undefined}
                             title={item.name}
                             style={{
@@ -446,14 +456,14 @@ const VerticalLatticeWall: React.FC<{
                             }}
                         >
                             <WallTileCover coverUrl={item.coverUrl} alt={item.name} />
-                            <span className="vertical-wall-tile-scrim" aria-hidden="true" />
-                            <span className="vertical-wall-tile-meta">
-                                <span className="vertical-wall-tile-title">{item.name}</span>
-                                {primaryDesc && (
-                                    <span className="vertical-wall-tile-sub">{primaryDesc}</span>
+                            <span className="blossom-wall-tile-scrim" aria-hidden="true" />
+                            <span className="blossom-wall-tile-meta">
+                                <span className="blossom-wall-tile-title">{item.name}</span>
+                                {tileSub && (
+                                    <span className="blossom-wall-tile-sub">{tileSub}</span>
                                 )}
-                                {secondaryDesc && (
-                                    <span className="vertical-wall-tile-desc">{secondaryDesc}</span>
+                                {tileDesc && (
+                                    <span className="blossom-wall-tile-desc">{tileDesc}</span>
                                 )}
                             </span>
                         </motion.div>
@@ -462,8 +472,8 @@ const VerticalLatticeWall: React.FC<{
                 {focusedInstance && isPresent && !exiting && !receded && (
                     <motion.div
                         aria-hidden="true"
-                        className="vertical-wall-focus-ring"
-                        data-vertical-wall-focus-ring
+                        className="blossom-wall-focus-ring"
+                        data-blossom-wall-focus-ring
                         initial={calm ? false : {
                             x: focusedInstance.x,
                             y: focusedInstance.y,
@@ -493,7 +503,7 @@ const VerticalLatticeWall: React.FC<{
     );
 };
 
-export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
+export const BlossomDetailView: React.FC<BlossomDetailViewProps> = ({
     title,
     subtitle,
     state,
@@ -511,6 +521,8 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     exitOrder = 'edge-to-center',
     enterDelayOffset = 0,
     sessionKey,
+    renderTileSub,
+    renderTileDesc,
     explore,
 }) => {
     const { t } = useTranslation();
@@ -611,8 +623,8 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
         <motion.section
             ref={detailRef}
             tabIndex={-1}
-            className="vertical-detail focus:outline-none"
-            data-vertical-detail
+            className="blossom-detail focus:outline-none"
+            data-blossom-detail
             aria-label={title}
             initial={false}
             animate={{ opacity: 1 }}
@@ -652,7 +664,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                         data-glass-light
                         data-glass-jelly
                         data-glass-bend="5"
-                        data-vertical-detail-back
+                        data-blossom-detail-back
                         onClick={handleBack}
                         title={t('ui.back')}
                         aria-label={t('ui.back')}
@@ -687,7 +699,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                                     data-glass-light
                                     data-glass-jelly
                                     data-glass-bend="5"
-                                    data-vertical-detail-action={action.id}
+                                    data-blossom-detail-action={action.id}
                                     disabled={action.disabled}
                                     title={action.title || action.label}
                                     onClick={action.onClick}
@@ -709,7 +721,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                                     data-glass-light
                                     data-glass-jelly
                                     data-glass-bend="5"
-                                    data-vertical-detail-actions-toggle
+                                    data-blossom-detail-actions-toggle
                                     aria-expanded={actionsMenuOpen}
                                     aria-label={t('ui.options')}
                                     title={t('ui.options')}
@@ -743,7 +755,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                                                     key={action.id}
                                                     type="button"
                                                     role="menuitem"
-                                                    data-vertical-detail-action={action.id}
+                                                    data-blossom-detail-action={action.id}
                                                     disabled={action.disabled}
                                                     title={action.title || action.label}
                                                     onClick={() => {
@@ -814,7 +826,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                     {emptyMessage || t('home.loadingLibrary')}
                 </motion.div>
             ) : (
-                <VerticalLatticeWall
+                <BlossomLatticeWall
                     items={items}
                     calm={calm}
                     isInteractive={isInteractive && isPresent && !showSidePanel && !receded && !exiting}
@@ -823,6 +835,8 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                     exitOrder={exitOrder}
                     enterDelayOffset={enterDelayOffset}
                     sessionKey={sessionKey}
+                    renderTileSub={renderTileSub}
+                    renderTileDesc={renderTileDesc}
                     onSelectItem={onSelectItem}
                 />
             )}
@@ -863,4 +877,4 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
     );
 };
 
-export default VerticalDetailView;
+export default BlossomDetailView;

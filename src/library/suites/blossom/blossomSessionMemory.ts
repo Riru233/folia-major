@@ -1,6 +1,6 @@
 import type { QueueInstance } from '../../../components/wall/layout';
 
-// src/library/suites/vertical/blossomSessionMemory.ts
+// src/library/suites/blossom/blossomSessionMemory.ts
 // Blossom（绽放）样式的会话记忆：跨播放页往返保留一级详情页展开态，以及各级拼贴墙面的相机位置与选中磁贴。
 
 export type BlossomWallMemory = {

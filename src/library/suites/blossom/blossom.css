@@ -1,26 +1,26 @@
-/* src/library/suites/vertical/vertical.css
-   垂直样式（极简 Windows Media Center 构图 + grid 液态玻璃质感）：
+/* src/library/suites/blossom/blossom.css
+   Blossom 样式（极简 Windows Media Center 构图 + grid 液态玻璃质感）：
    纯轻字重纵向一级分类标题（Folia / 当前在线音源名 / 本地），当前项正下方展开一行横向二级入口——
    聚焦项为带封面拼贴或主视觉的液态玻璃卡片，其余项仅保留通透的大图标与文字，日光与午夜共用同一套主题变量。 */
 
-[data-vertical-home] {
-    --vertical-ink: var(--text-primary, #f7f4ee);
-    --vertical-halo: 0 0 18px rgb(0 0 0 / 48%), 0 1px 4px rgb(0 0 0 / 32%);
-    --vertical-anchor-x: clamp(148px, 21vw, 280px);
-    --vertical-branch-shift: 18px;
-    --vertical-gutter-right: clamp(24px, 5vw, 72px);
-    --vertical-card-w: clamp(216px, 20vw, 286px);
-    --vertical-strip-pad-top: 18px;
-    --vertical-strip-extra-h: 96px;
+[data-blossom-home] {
+    --blossom-ink: var(--text-primary, #f7f4ee);
+    --blossom-halo: 0 0 18px rgb(0 0 0 / 48%), 0 1px 4px rgb(0 0 0 / 32%);
+    --blossom-anchor-x: clamp(148px, 21vw, 280px);
+    --blossom-branch-shift: 18px;
+    --blossom-gutter-right: clamp(24px, 5vw, 72px);
+    --blossom-card-w: clamp(216px, 20vw, 286px);
+    --blossom-strip-pad-top: 18px;
+    --blossom-strip-extra-h: 96px;
 }
 
-[data-vertical-home][data-daylight] {
-    --vertical-halo: 0 0 14px rgb(255 255 255 / 72%), 0 1px 4px rgb(255 255 255 / 48%);
+[data-blossom-home][data-daylight] {
+    --blossom-halo: 0 0 14px rgb(255 255 255 / 72%), 0 1px 4px rgb(255 255 255 / 48%);
 }
 
 /* ---------- 顶部极简玻璃栏（对齐 grid 首页节奏） ---------- */
 
-[data-vertical-home] .vertical-topbar {
+[data-blossom-home] .blossom-topbar {
     position: relative;
     z-index: 20;
     display: flex;
@@ -32,12 +32,12 @@
 }
 
 @media (min-width: 768px) {
-    [data-vertical-home] .vertical-topbar {
+    [data-blossom-home] .blossom-topbar {
         padding: 36px 24px 12px;
     }
 }
 
-[data-vertical-home] .vertical-icon-button {
+[data-blossom-home] .blossom-icon-button {
     position: relative;
     display: grid;
     place-items: center;
@@ -46,20 +46,20 @@
     padding: 0;
     border: 0;
     border-radius: 999px;
-    color: var(--vertical-ink);
+    color: var(--blossom-ink);
     cursor: pointer;
     transition: transform 180ms ease, opacity 180ms ease;
 }
 
-[data-vertical-home] .vertical-icon-button:hover {
+[data-blossom-home] .blossom-icon-button:hover {
     transform: scale(1.04);
 }
 
-[data-vertical-home] .vertical-icon-button:active {
+[data-blossom-home] .blossom-icon-button:active {
     transform: scale(0.96);
 }
 
-[data-vertical-home] .vertical-search {
+[data-blossom-home] .blossom-search {
     position: relative;
     display: flex;
     align-items: center;
@@ -70,11 +70,11 @@
     transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-[data-vertical-home] .vertical-search:focus-within {
+[data-blossom-home] .blossom-search:focus-within {
     width: clamp(190px, 30vw, 288px);
 }
 
-[data-vertical-home] .vertical-search input {
+[data-blossom-home] .blossom-search input {
     width: 100%;
     height: 100%;
     padding: 0 34px 0 38px;
@@ -87,35 +87,35 @@
     transition: border-color 180ms ease;
 }
 
-[data-vertical-home][data-daylight] .vertical-search input {
+[data-blossom-home][data-daylight] .blossom-search input {
     border-color: rgb(0 0 0 / 8%);
 }
 
-[data-vertical-home] .vertical-search input::placeholder {
+[data-blossom-home] .blossom-search input::placeholder {
     color: currentColor;
     opacity: 0.42;
     font-style: italic;
 }
 
-[data-vertical-home] .vertical-search input:focus {
+[data-blossom-home] .blossom-search input:focus {
     outline: none;
     border-color: rgb(255 255 255 / 26%);
 }
 
-[data-vertical-home][data-daylight] .vertical-search input:focus {
+[data-blossom-home][data-daylight] .blossom-search input:focus {
     border-color: rgb(0 0 0 / 18%);
 }
 
 /* ---------- 纵向一级分类舞台（纯轻字重标题，无多余装饰线） ---------- */
 
-[data-vertical-home] .vertical-tree-stage {
+[data-blossom-home] .blossom-tree-stage {
     position: relative;
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
 }
 
-[data-vertical-home] .vertical-tree-mask {
+[data-blossom-home] .blossom-tree-mask {
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -125,7 +125,7 @@
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 7%, #000 92%, transparent 100%);
 }
 
-[data-vertical-home] .vertical-tree {
+[data-blossom-home] .blossom-tree {
     position: absolute;
     inset: 0;
     margin: 0;
@@ -135,22 +135,22 @@
     will-change: transform, opacity;
 }
 
-[data-vertical-home] .vertical-branch {
+[data-blossom-home] .blossom-branch {
     position: absolute;
     top: 0;
-    left: calc(var(--vertical-anchor-x) + var(--vertical-branch-shift));
-    right: var(--vertical-gutter-right);
+    left: calc(var(--blossom-anchor-x) + var(--blossom-branch-shift));
+    right: var(--blossom-gutter-right);
     pointer-events: auto;
     will-change: transform, opacity;
 }
 
-[data-vertical-home] .vertical-branch-label {
+[data-blossom-home] .blossom-branch-label {
     position: relative;
     display: inline-block;
     padding: 6px 0;
     border: 0;
     background: none;
-    color: var(--vertical-ink);
+    color: var(--blossom-ink);
     font: inherit;
     font-size: clamp(36px, 4.4vw, 56px);
     font-weight: 300;
@@ -162,19 +162,19 @@
     white-space: nowrap;
 }
 
-[data-vertical-home] .vertical-branch[data-open] .vertical-branch-label {
-    text-shadow: var(--vertical-halo);
+[data-blossom-home] .blossom-branch[data-open] .blossom-branch-label {
+    text-shadow: var(--blossom-halo);
 }
 
-[data-vertical-home] .vertical-branch:not([data-open]) .vertical-branch-label:not(:disabled):hover {
+[data-blossom-home] .blossom-branch:not([data-open]) .blossom-branch-label:not(:disabled):hover {
     opacity: 0.72 !important;
 }
 
-[data-vertical-home] .vertical-branch-label:disabled {
+[data-blossom-home] .blossom-branch-label:disabled {
     cursor: not-allowed;
 }
 
-[data-vertical-home] .vertical-branch-label:focus-visible {
+[data-blossom-home] .blossom-branch-label:focus-visible {
     outline: none;
     text-decoration: underline;
     text-underline-offset: 8px;
@@ -182,7 +182,7 @@
 
 /* ---------- 展开区域：紧贴当前一级分类左缘的横向二级入口条 ---------- */
 
-[data-vertical-home] .vertical-tree-panel {
+[data-blossom-home] .blossom-tree-panel {
     position: absolute;
     top: 50%;
     left: 0;
@@ -195,39 +195,39 @@
     overflow: visible;
 }
 
-[data-vertical-home] .vertical-panel-body {
+[data-blossom-home] .blossom-panel-body {
     width: 100%;
     min-width: 0;
 }
 
-[data-vertical-home] .vertical-strip {
+[data-blossom-home] .blossom-strip {
     position: relative;
     width: 100%;
-    height: calc(var(--vertical-card-w) * 0.625 + var(--vertical-strip-extra-h));
+    height: calc(var(--blossom-card-w) * 0.625 + var(--blossom-strip-extra-h));
     overflow: hidden;
 }
 
-[data-vertical-home] .vertical-strip-anchor {
+[data-blossom-home] .blossom-strip-anchor {
     position: absolute;
     top: 0;
-    left: var(--vertical-anchor-x);
+    left: var(--blossom-anchor-x);
     width: 0;
     height: 0;
     pointer-events: none;
 }
 
-[data-vertical-home] .vertical-strip-layer {
+[data-blossom-home] .blossom-strip-layer {
     position: absolute;
     inset: 0;
     z-index: 1;
     display: flex;
     align-items: flex-start;
-    padding-top: var(--vertical-strip-pad-top);
+    padding-top: var(--blossom-strip-pad-top);
     mask-image: linear-gradient(to right, transparent 0, #000 4%, #000 94%, transparent 100%);
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 4%, #000 94%, transparent 100%);
 }
 
-[data-vertical-home] .vertical-strip-track {
+[data-blossom-home] .blossom-strip-track {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -235,11 +235,11 @@
     will-change: transform;
 }
 
-[data-vertical-home] .vertical-tile-glass-plate {
+[data-blossom-home] .blossom-tile-glass-plate {
     position: absolute;
-    top: var(--vertical-strip-pad-top);
-    left: var(--vertical-anchor-x);
-    width: var(--vertical-card-w);
+    top: var(--blossom-strip-pad-top);
+    left: var(--blossom-anchor-x);
+    width: var(--blossom-card-w);
     aspect-ratio: 16 / 10;
     z-index: 0;
     border-radius: 22px;
@@ -247,11 +247,11 @@
     pointer-events: none;
 }
 
-[data-vertical-home][data-daylight] .vertical-tile-glass-plate {
+[data-blossom-home][data-daylight] .blossom-tile-glass-plate {
     border-color: rgb(255 255 255 / 55%);
 }
 
-[data-vertical-home] .vertical-tile {
+[data-blossom-home] .blossom-tile {
     position: relative;
     z-index: 1;
     display: flex;
@@ -260,48 +260,48 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--vertical-ink);
+    color: var(--blossom-ink);
     font: inherit;
     cursor: pointer;
     user-select: none;
 }
 
-[data-vertical-home] .vertical-tile:focus-visible {
+[data-blossom-home] .blossom-tile:focus-visible {
     outline: none;
 }
 
-[data-vertical-home] .vertical-tile-focused:focus-visible .vertical-tile-card {
-    outline: 2px solid var(--text-accent, var(--vertical-ink));
+[data-blossom-home] .blossom-tile-focused:focus-visible .blossom-tile-card {
+    outline: 2px solid var(--text-accent, var(--blossom-ink));
     outline-offset: 4px;
 }
 
-[data-vertical-home] .vertical-tile-idle:focus-visible .vertical-tile-glyph {
+[data-blossom-home] .blossom-tile-idle:focus-visible .blossom-tile-glyph {
     opacity: 0.92;
 }
 
-[data-vertical-home] .vertical-tile-idle:focus-visible .vertical-tile-label {
+[data-blossom-home] .blossom-tile-idle:focus-visible .blossom-tile-label {
     opacity: 0.96;
     text-decoration: underline;
     text-underline-offset: 6px;
 }
 
-[data-vertical-home] .vertical-tile:disabled {
+[data-blossom-home] .blossom-tile:disabled {
     cursor: not-allowed;
     opacity: 0.24;
 }
 
 /* 聚焦二级项：grid 液态玻璃预览卡 + 底部右对齐清晰标题 */
-[data-vertical-home] .vertical-tile-focused {
+[data-blossom-home] .blossom-tile-focused {
     align-items: flex-end;
     gap: 12px;
 }
 
-[data-vertical-home] .vertical-tile-card {
+[data-blossom-home] .blossom-tile-card {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: var(--vertical-card-w);
+    width: var(--blossom-card-w);
     aspect-ratio: 16 / 10;
     padding: 10px;
     border-radius: 22px;
@@ -309,7 +309,7 @@
     transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-[data-vertical-home] .vertical-tile-mosaic {
+[data-blossom-home] .blossom-tile-mosaic {
     display: grid;
     gap: 3px;
     width: 100%;
@@ -318,25 +318,25 @@
     overflow: hidden;
 }
 
-[data-vertical-home] .vertical-tile-mosaic-6 {
+[data-blossom-home] .blossom-tile-mosaic-6 {
     grid-template-columns: repeat(3, 1fr);
     grid-template-rows: repeat(2, 1fr);
 }
 
-[data-vertical-home] .vertical-tile-mosaic-4 {
+[data-blossom-home] .blossom-tile-mosaic-4 {
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(2, 1fr);
 }
 
-[data-vertical-home] .vertical-tile-mosaic-2 {
+[data-blossom-home] .blossom-tile-mosaic-2 {
     grid-template-columns: repeat(2, 1fr);
 }
 
-[data-vertical-home] .vertical-tile-mosaic-1 {
+[data-blossom-home] .blossom-tile-mosaic-1 {
     grid-template-columns: 1fr;
 }
 
-[data-vertical-home] .vertical-tile-mosaic-cell {
+[data-blossom-home] .blossom-tile-mosaic-cell {
     position: relative;
     width: 100%;
     height: 100%;
@@ -344,7 +344,7 @@
     background: rgb(255 255 255 / 8%);
 }
 
-[data-vertical-home] .vertical-tile-mosaic-cell img {
+[data-blossom-home] .blossom-tile-mosaic-cell img {
     display: block;
     width: 100%;
     height: 100%;
@@ -352,7 +352,7 @@
     pointer-events: none;
 }
 
-[data-vertical-home] .vertical-tile-icon-hero {
+[data-blossom-home] .blossom-tile-icon-hero {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -364,14 +364,14 @@
         color-mix(in srgb, var(--text-accent, #ffffff) 14%, rgb(255 255 255 / 12%)),
         rgb(255 255 255 / 4%)
     );
-    color: var(--vertical-ink);
+    color: var(--blossom-ink);
 }
 
-[data-vertical-home] .vertical-tile-icon-hero > svg {
+[data-blossom-home] .blossom-tile-icon-hero > svg {
     opacity: 0.78;
 }
 
-[data-vertical-home][data-daylight] .vertical-tile-icon-hero {
+[data-blossom-home][data-daylight] .blossom-tile-icon-hero {
     background: linear-gradient(
         145deg,
         color-mix(in srgb, var(--text-accent, #000000) 12%, rgb(255 255 255 / 46%)),
@@ -379,8 +379,8 @@
     );
 }
 
-[data-vertical-home] .vertical-tile-focused .vertical-tile-label {
-    max-width: var(--vertical-card-w);
+[data-blossom-home] .blossom-tile-focused .blossom-tile-label {
+    max-width: var(--blossom-card-w);
     padding-right: 4px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -389,12 +389,12 @@
     line-height: 1.25;
     letter-spacing: -0.01em;
     opacity: 0.96;
-    text-shadow: var(--vertical-halo);
+    text-shadow: var(--blossom-halo);
     white-space: nowrap;
 }
 
 /* 非聚焦二级项：无底框，纯通透大图标 + 轻字重标签 */
-[data-vertical-home] .vertical-tile-idle {
+[data-blossom-home] .blossom-tile-idle {
     align-items: center;
     justify-content: center;
     gap: 14px;
@@ -402,7 +402,7 @@
     padding: 12px 6px;
 }
 
-[data-vertical-home] .vertical-tile-glyph {
+[data-blossom-home] .blossom-tile-glyph {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -410,11 +410,11 @@
     transition: opacity 200ms ease, transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-[data-vertical-home] .vertical-tile-glyph-media {
+[data-blossom-home] .blossom-tile-glyph-media {
     opacity: 0.78;
 }
 
-[data-vertical-home] .vertical-tile-idle .vertical-tile-label {
+[data-blossom-home] .blossom-tile-idle .blossom-tile-label {
     max-width: clamp(96px, 10vw, 148px);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -426,38 +426,38 @@
     transition: opacity 200ms ease;
 }
 
-[data-vertical-home] .vertical-tile-idle:not(:disabled):hover .vertical-tile-glyph {
+[data-blossom-home] .blossom-tile-idle:not(:disabled):hover .blossom-tile-glyph {
     opacity: 0.85;
     transform: scale(1.06);
 }
 
-[data-vertical-home] .vertical-tile-idle:not(:disabled):hover .vertical-tile-glyph-media {
+[data-blossom-home] .blossom-tile-idle:not(:disabled):hover .blossom-tile-glyph-media {
     opacity: 1;
 }
 
-[data-vertical-home] .vertical-tile-idle:not(:disabled):hover .vertical-tile-label {
+[data-blossom-home] .blossom-tile-idle:not(:disabled):hover .blossom-tile-label {
     opacity: 0.88;
 }
 
 /* ---------- 二级详情全屏墙面（参照 Lattice 无书脊封面墙 + GridMap 顶栏） ---------- */
 
-[data-vertical-home] .vertical-detail {
+[data-blossom-home] .blossom-detail {
     position: absolute;
     inset: 0;
     z-index: 10;
     overflow: hidden;
-    color: var(--vertical-ink);
+    color: var(--blossom-ink);
     transform-origin: center center;
     will-change: transform, opacity;
     pointer-events: none;
 }
 
-[data-vertical-home][data-detail-open] .vertical-detail {
+[data-blossom-home][data-detail-open] .blossom-detail {
     z-index: 30;
     pointer-events: auto;
 }
 
-[data-vertical-home] .vertical-wall {
+[data-blossom-home] .blossom-wall {
     position: relative;
     width: 100%;
     height: 100%;
@@ -467,11 +467,11 @@
     user-select: none;
 }
 
-[data-vertical-home] .vertical-wall:active {
+[data-blossom-home] .blossom-wall:active {
     cursor: grabbing;
 }
 
-[data-vertical-home] .vertical-wall-world {
+[data-blossom-home] .blossom-wall-world {
     position: absolute;
     top: 0;
     left: 0;
@@ -481,7 +481,7 @@
     will-change: transform;
 }
 
-[data-vertical-home] .vertical-wall-tile {
+[data-blossom-home] .blossom-wall-tile {
     position: absolute;
     display: block;
     padding: 0;
@@ -495,11 +495,11 @@
     user-select: none;
 }
 
-[data-vertical-home][data-daylight] .vertical-wall-tile {
+[data-blossom-home][data-daylight] .blossom-wall-tile {
     background: rgb(0 0 0 / 6%);
 }
 
-[data-vertical-home] .vertical-wall-tile-img {
+[data-blossom-home] .blossom-wall-tile-img {
     display: block;
     width: 100%;
     height: 100%;
@@ -508,7 +508,7 @@
     pointer-events: none;
 }
 
-[data-vertical-home] .vertical-wall-tile-fallback {
+[data-blossom-home] .blossom-wall-tile-fallback {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -519,11 +519,11 @@
         color-mix(in srgb, var(--text-accent, #ffffff) 18%, rgb(255 255 255 / 10%)),
         rgb(0 0 0 / 16%)
     );
-    color: var(--vertical-ink);
+    color: var(--blossom-ink);
     opacity: 0.72;
 }
 
-[data-vertical-home] .vertical-wall-tile-scrim {
+[data-blossom-home] .blossom-wall-tile-scrim {
     position: absolute;
     inset: 0;
     background: linear-gradient(to top, rgb(0 0 0 / 80%) 0%, rgb(0 0 0 / 32%) 48%, transparent 76%);
@@ -532,7 +532,7 @@
     pointer-events: none;
 }
 
-[data-vertical-home] .vertical-wall-tile-meta {
+[data-blossom-home] .blossom-wall-tile-meta {
     position: absolute;
     left: 16px;
     right: 12px;
@@ -544,7 +544,7 @@
     pointer-events: none;
 }
 
-[data-vertical-home] .vertical-wall-tile-title {
+[data-blossom-home] .blossom-wall-tile-title {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -555,7 +555,7 @@
     text-shadow: 0 1px 4px rgb(0 0 0 / 48%);
 }
 
-[data-vertical-home] .vertical-wall-tile-sub {
+[data-blossom-home] .blossom-wall-tile-sub {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -565,7 +565,7 @@
     text-shadow: 0 1px 3px rgb(0 0 0 / 42%);
 }
 
-[data-vertical-home] .vertical-wall-tile-desc {
+[data-blossom-home] .blossom-wall-tile-desc {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -575,29 +575,51 @@
     text-shadow: 0 1px 3px rgb(0 0 0 / 42%);
 }
 
-[data-vertical-home] .vertical-wall-tile:hover .vertical-wall-tile-img,
-[data-vertical-home] .vertical-wall-tile:focus-visible .vertical-wall-tile-img,
-[data-vertical-home] .vertical-wall-tile[data-focused] .vertical-wall-tile-img {
+[data-blossom-home] .blossom-wall-tile-link {
+    pointer-events: auto;
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    text-shadow: inherit;
+    cursor: pointer;
+    transition: color 160ms ease, opacity 160ms ease;
+}
+
+[data-blossom-home] .blossom-wall-tile-link:hover,
+[data-blossom-home] .blossom-wall-tile-link:focus-visible {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    outline: none;
+}
+
+[data-blossom-home] .blossom-wall-tile:hover .blossom-wall-tile-img,
+[data-blossom-home] .blossom-wall-tile:focus-visible .blossom-wall-tile-img,
+[data-blossom-home] .blossom-wall-tile[data-focused] .blossom-wall-tile-img {
     transform: scale(1.05);
 }
 
-[data-vertical-home] .vertical-wall-tile:hover .vertical-wall-tile-scrim,
-[data-vertical-home] .vertical-wall-tile:focus-visible .vertical-wall-tile-scrim,
-[data-vertical-home] .vertical-wall-tile[data-focused] .vertical-wall-tile-scrim {
+[data-blossom-home] .blossom-wall-tile:hover .blossom-wall-tile-scrim,
+[data-blossom-home] .blossom-wall-tile:focus-visible .blossom-wall-tile-scrim,
+[data-blossom-home] .blossom-wall-tile[data-focused] .blossom-wall-tile-scrim {
     opacity: 1;
 }
 
-[data-vertical-home] .vertical-wall-tile:focus-visible {
+[data-blossom-home] .blossom-wall-tile:focus-visible {
     outline: 3px solid var(--text-accent, #fff);
     outline-offset: -3px;
     z-index: 2;
 }
 
-[data-vertical-home] .vertical-wall-tile[data-focused] {
+[data-blossom-home] .blossom-wall-tile[data-focused] {
     z-index: 2;
 }
 
-[data-vertical-home] .vertical-wall-focus-ring {
+[data-blossom-home] .blossom-wall-focus-ring {
     position: absolute;
     top: 0;
     left: 0;
@@ -614,32 +636,32 @@
 /* ---------- 窄屏适配 ---------- */
 
 @media (max-width: 760px) {
-    [data-vertical-home] {
-        --vertical-anchor-x: clamp(44px, 14vw, 108px);
-        --vertical-branch-shift: 10px;
-        --vertical-gutter-right: 16px;
-        --vertical-card-w: 184px;
-        --vertical-strip-pad-top: 14px;
-        --vertical-strip-extra-h: 82px;
+    [data-blossom-home] {
+        --blossom-anchor-x: clamp(44px, 14vw, 108px);
+        --blossom-branch-shift: 10px;
+        --blossom-gutter-right: 16px;
+        --blossom-card-w: 184px;
+        --blossom-strip-pad-top: 14px;
+        --blossom-strip-extra-h: 82px;
     }
 
-    [data-vertical-home] .vertical-branch-label {
+    [data-blossom-home] .blossom-branch-label {
         font-size: clamp(28px, 7.6vw, 38px);
     }
 
-    [data-vertical-home] .vertical-strip-track {
+    [data-blossom-home] .blossom-strip-track {
         gap: 24px;
     }
 }
 
-:root[data-reduce-motion~='uiMicroMotion'] [data-vertical-home] .vertical-tile-card,
-:root[data-reduce-motion~='uiMicroMotion'] [data-vertical-home] .vertical-tile-glyph,
-:root[data-reduce-motion~='uiMicroMotion'] [data-vertical-home] .vertical-tile-label,
-:root[data-reduce-motion~='uiMicroMotion'] [data-vertical-home] .vertical-icon-button,
-:root[data-reduce-motion~='uiMicroMotion'] [data-vertical-home] .vertical-search,
-:root[data-reduce-motion~='uiMicroMotion'] [data-vertical-home] .vertical-search input,
-:root[data-reduce-motion~='uiMicroMotion'] [data-vertical-home] .vertical-wall-tile-img,
-:root[data-reduce-motion~='uiMicroMotion'] [data-vertical-home] .vertical-wall-tile-scrim,
-:root[data-reduce-motion~='lattice'] [data-vertical-home] .vertical-tile-card {
+:root[data-reduce-motion~='uiMicroMotion'] [data-blossom-home] .blossom-tile-card,
+:root[data-reduce-motion~='uiMicroMotion'] [data-blossom-home] .blossom-tile-glyph,
+:root[data-reduce-motion~='uiMicroMotion'] [data-blossom-home] .blossom-tile-label,
+:root[data-reduce-motion~='uiMicroMotion'] [data-blossom-home] .blossom-icon-button,
+:root[data-reduce-motion~='uiMicroMotion'] [data-blossom-home] .blossom-search,
+:root[data-reduce-motion~='uiMicroMotion'] [data-blossom-home] .blossom-search input,
+:root[data-reduce-motion~='uiMicroMotion'] [data-blossom-home] .blossom-wall-tile-img,
+:root[data-reduce-motion~='uiMicroMotion'] [data-blossom-home] .blossom-wall-tile-scrim,
+:root[data-reduce-motion~='lattice'] [data-blossom-home] .blossom-tile-card {
     transition: none;
 }

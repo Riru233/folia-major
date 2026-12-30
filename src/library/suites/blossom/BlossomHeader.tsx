@@ -7,11 +7,11 @@ import type { LibraryHomeScanProgress } from '../../core/home/homeModel.contract
 import { useUpdateIndicator } from '../../../hooks/useUpdateIndicator';
 import { useGlass } from '@/shinoinject/useGlass';
 
-// src/library/suites/vertical/VerticalHeader.tsx
-// 垂直样式首页的顶部玻璃栏：复用 grid 的液态玻璃表面参数，提供设置（含更新红点）、队列拼贴、
+// src/library/suites/blossom/BlossomHeader.tsx
+// Blossom 样式首页的顶部玻璃栏：复用 grid 的液态玻璃表面参数，提供设置（含更新红点）、队列拼贴、
 // 本地扫描进度与搜索框。
 
-interface VerticalHeaderProps {
+interface BlossomHeaderProps {
     isDaylight: boolean;
     theme: Theme;
     showLattice: boolean;
@@ -27,7 +27,7 @@ interface VerticalHeaderProps {
     onSubmitSearch: (event?: React.SyntheticEvent) => void;
 }
 
-export const VerticalHeader: React.FC<VerticalHeaderProps> = ({
+export const BlossomHeader: React.FC<BlossomHeaderProps> = ({
     isDaylight,
     theme,
     showLattice,
@@ -57,7 +57,7 @@ export const VerticalHeader: React.FC<VerticalHeaderProps> = ({
     };
 
     return (
-        <header className="vertical-topbar">
+        <header className="blossom-topbar">
             <div className="flex items-center gap-[10px]">
                 {onOpenSettings && (
                     <button
@@ -66,7 +66,7 @@ export const VerticalHeader: React.FC<VerticalHeaderProps> = ({
                         data-glass-jelly
                         data-glass-light
                         data-glass-bend="5"
-                        className="vertical-icon-button"
+                        className="blossom-icon-button"
                         style={headerGlassStyle}
                         onClick={onOpenSettings}
                         title={t('ui.options')}
@@ -90,7 +90,7 @@ export const VerticalHeader: React.FC<VerticalHeaderProps> = ({
                         data-glass-jelly
                         data-glass-light
                         data-glass-bend="5"
-                        className="vertical-icon-button"
+                        className="blossom-icon-button"
                         style={headerGlassStyle}
                         onClick={onOpenLattice}
                         title={t('home.lattice')}
@@ -174,7 +174,7 @@ export const VerticalHeader: React.FC<VerticalHeaderProps> = ({
                     data-glass
                     data-glass-jelly
                     data-glass-light
-                    className="vertical-search"
+                    className="blossom-search"
                     style={headerGlassStyle}
                 >
                     {isSearching ? (
@@ -188,7 +188,7 @@ export const VerticalHeader: React.FC<VerticalHeaderProps> = ({
                     <input
                         ref={searchInputRef}
                         type="text"
-                        data-vertical-search
+                        data-blossom-search
                         placeholder={searchPlaceholder}
                         value={searchQuery}
                         onChange={event => onSearchQueryChange(event.target.value)}
@@ -214,4 +214,4 @@ export const VerticalHeader: React.FC<VerticalHeaderProps> = ({
     );
 };
 
-export default VerticalHeader;
+export default BlossomHeader;

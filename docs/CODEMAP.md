@@ -349,7 +349,7 @@
 - `src/library/suites/bravais/entry.ts`
 - `src/library/suites/grid/entry.ts`
 - `src/library/suites/tui/entry.ts`
-- `src/library/suites/vertical/entry.ts`
+- `src/library/suites/blossom/entry.ts`
 
 ### `test/unit/visualizer/tuningBundleTransport.test.ts`
 

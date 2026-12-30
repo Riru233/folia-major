@@ -489,7 +489,7 @@ export default {
       }
     }
   },
-  "libraryVertical": {
+  "libraryBlossom": {
     "suiteName": "Blossom",
     "navLabel": "Bagian pustaka",
     "exploreAll": "Semua",
