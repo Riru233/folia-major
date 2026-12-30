@@ -617,7 +617,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
             initial={false}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={calm ? { duration: 0 } : { duration: 0.36, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            transition={calm || exiting ? { duration: 0 } : { duration: 0.36, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
         >
             {/* 顶部渐隐遮罩（对齐 GridMap.tsx）：仅做纯淡入淡出，不参与缩放。 */}
             <motion.div

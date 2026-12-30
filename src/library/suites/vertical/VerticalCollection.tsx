@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useIsPresent } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import type { LibraryCollectionSurfaceProps } from '../../core/suite/suite.contract';
 import type { LibraryHomeCard } from '../../core/home/homeModel.contract';
@@ -33,6 +34,7 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
 }) => {
     const { t } = useTranslation();
     const calm = useReducedMotionFor('uiMicroMotion');
+    const isPresent = useIsPresent();
     const [leaving, setLeaving] = useState(false);
     const leavingRef = useRef(false);
     const leaveTimerRef = useRef<number | null>(null);
@@ -68,6 +70,15 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
             cancelPendingBack();
         }
     }, [cancelPendingBack, isInteractive]);
+
+    // 快速在同歌单进出时，AnimatePresence 可能在退场完成前按相同 key 复用本实例；
+    // 此时 isPresent 重新回到 true 且延迟返回定时器已触发完毕，必须立刻复位 leaving，否则会卡死在全透明态。
+    useEffect(() => {
+        if (isPresent && leaving && leaveTimerRef.current === null) {
+            leavingRef.current = false;
+            setLeaving(false);
+        }
+    }, [isPresent, leaving]);
 
     const handleBack = useCallback(() => {
         if (leavingRef.current) return;
