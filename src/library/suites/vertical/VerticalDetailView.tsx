@@ -40,7 +40,7 @@ interface VerticalDetailViewProps {
     theme: Theme;
     isDaylight: boolean;
     isInteractive: boolean;
-    account: LibraryAccountController;
+    account?: LibraryAccountController;
     explore?: {
         providerId: OmniProviderId;
         accountId: string;
@@ -583,7 +583,7 @@ export const VerticalDetailView: React.FC<VerticalDetailViewProps> = ({
                 >
                     <Loader2 className="animate-spin opacity-35" size={28} />
                 </motion.div>
-            ) : state === 'guest' ? (
+            ) : state === 'guest' && account ? (
                 <motion.div
                     className="flex h-full w-full items-center justify-center pt-16"
                     initial={calm ? false : { scale: 0.92, opacity: 0 }}

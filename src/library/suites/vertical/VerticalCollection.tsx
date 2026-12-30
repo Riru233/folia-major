@@ -1,0 +1,102 @@
+import React, { useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { LibraryCollectionSurfaceProps } from '../../core/suite/suite.contract';
+import type { LibraryHomeCard } from '../../core/home/homeModel.contract';
+import { useCollectionResourceState } from '../../core/collection/resource/useCollectionResourceState';
+import { useCollectionView } from '../../core/collection/useCollectionView';
+import { useCollectionMutationSnapshot } from '../../core/collection/mutations/useCollectionMutations';
+import { useLocalTrackSortStore } from '../../core/directory/useLocalTrackSortStore';
+import { getSongAlbumLabel, getSongArtistLabel, getSongCoverUrl } from '../../../services/onlineMusic/songMetadata';
+import { useIsBottomLayoutCompact } from '../../../stores/useBottomDockStore';
+import VerticalDetailView, { type VerticalDetailWallState } from './VerticalDetailView';
+import './vertical.css';
+
+// src/library/suites/vertical/VerticalCollection.tsx
+// 垂直样式的歌单/集合详情页（collection surface）：
+// 复用 VerticalDetailView 的 Lattice 二维拼贴墙面（无滚动条、X/Y 自由拖动、方向键平滑形变选择框、
+// GridMap 风格顶栏、右下角列表视图按钮与右侧列表窗），点击歌曲磁贴直接播放。
+
+const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
+    collection,
+    resource,
+    playback,
+    mutations,
+    localSongs,
+    theme,
+    isDaylight,
+    isInteractive,
+    onBack,
+}) => {
+    const { t } = useTranslation();
+    const isCompact = useIsBottomLayoutCompact();
+    const { snapshot } = useCollectionResourceState(resource);
+    const tracks = useMemo(() => snapshot?.tracks ?? [], [snapshot?.tracks]);
+    const supportsLocalTrackSorting = collection.source === 'local' && collection.type === 'folder';
+    const sortField = useLocalTrackSortStore(state => state.field);
+    const sortDirection = useLocalTrackSortStore(state => state.direction);
+    const localSongsById = useMemo(() => new Map(localSongs.map(song => [song.id, song])), [localSongs]);
+    const localSort = useMemo(() => (
+        supportsLocalTrackSorting ? { songsById: localSongsById, field: sortField, direction: sortDirection } : null
+    ), [localSongsById, sortDirection, sortField, supportsLocalTrackSorting]);
+
+    const view = useCollectionView({ tracks, committedQuery: '', localSort });
+    const mutationSnapshot = useCollectionMutationSnapshot(mutations);
+
+    const displayTitle = mutationSnapshot.renamedTo ?? collection.name;
+    const isLoading = Boolean(snapshot?.loading) && view.displayTracks.length === 0;
+
+    const cards = useMemo<LibraryHomeCard[]>(() => (
+        view.displayTracks.map((song, index) => ({
+            id: `${song.id}-${index}`,
+            name: song.name,
+            type: 'song',
+            coverUrl: getSongCoverUrl(song) || collection.coverUrl,
+            description: getSongArtistLabel(song),
+            summary: getSongAlbumLabel(song),
+        }))
+    ), [collection.coverUrl, view.displayTracks]);
+
+    const handleSelectTrack = useCallback((_card: LibraryHomeCard, index: number) => {
+        const song = view.displayTracks.at(index);
+        if (!song) return;
+        playback.play(song, view.trackClickQueue);
+    }, [playback, view.displayTracks, view.trackClickQueue]);
+
+    const state: VerticalDetailWallState = isLoading
+        ? 'loading'
+        : cards.length > 0
+            ? 'wall'
+            : 'empty';
+
+    const subtitle = view.displayTracks.length > 0
+        ? `${view.displayTracks.length} ${t('playlist.tracks')}`
+        : undefined;
+
+    const mainBg = isDaylight ? 'bg-white/40' : 'bg-black/20';
+    const bottomPadding = isCompact ? 'pb-28' : 'pb-32';
+
+    return (
+        <div
+            className={`relative flex h-full w-full flex-col overflow-hidden font-sans ${mainBg} ${bottomPadding}`}
+            data-vertical-home
+            data-daylight={isDaylight || undefined}
+            data-detail-open
+            data-ponder-page-scope="none"
+        >
+            <VerticalDetailView
+                title={displayTitle}
+                subtitle={subtitle}
+                state={state}
+                emptyMessage={snapshot?.error || t('home.loadingLibrary')}
+                items={cards}
+                onSelectItem={handleSelectTrack}
+                onBack={onBack}
+                theme={theme}
+                isDaylight={isDaylight}
+                isInteractive={isInteractive}
+            />
+        </div>
+    );
+};
+
+export default VerticalCollection;

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { LibraryHomeActionId, LibrarySuiteManifest } from '../../core/suite/suite.contract';
+import type { LibraryActionId, LibraryHomeActionId, LibrarySuiteManifest } from '../../core/suite/suite.contract';
 
 // src/library/suites/vertical/entry.ts
 // 垂直 suite：一级页签竖排成 Media Center 那样的一列大标题，选中的那一项右侧就地展开该页签原本的网格内容。
@@ -8,6 +8,14 @@ import type { LibraryHomeActionId, LibrarySuiteManifest } from '../../core/suite
 // 本文件只能静态 import react（test/unit/library/suiteEntries.test.ts）：组件一律 React.lazy。
 
 const VerticalHome = React.lazy(() => import('./VerticalHome'));
+const VerticalCollection = React.lazy(() => import('./VerticalCollection'));
+
+const COLLECTION_ACTIONS: readonly LibraryActionId[] = [
+    'play',
+    'enqueue',
+    'play-scope',
+    'enqueue-scope',
+];
 
 // 首页动作与 grid 同一份：右侧内容就是 grid 的几个列表与目录树，目录面（GridMap）与本地列表上的导入 / 刷新都还在。
 const HOME_ACTIONS: readonly LibraryHomeActionId[] = [
@@ -33,6 +41,7 @@ const vertical: LibrarySuiteManifest = {
     labelKey: 'libraryVertical.suiteName',
     surfaces: {
         home: { component: VerticalHome, actions: HOME_ACTIONS },
+        collection: { component: VerticalCollection, actions: COLLECTION_ACTIONS },
     },
 };
 
