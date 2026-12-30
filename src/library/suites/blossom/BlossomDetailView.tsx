@@ -138,6 +138,7 @@ type TileMotionCustom = {
 
 const TILE_VARIANTS = {
     hidden: { scale: 0.82, opacity: 0 },
+    recededInitial: { scale: 1.18, opacity: 0 },
     visible: ({ enterDelay }: TileMotionCustom) => ({
         scale: 1,
         opacity: 1,
@@ -194,11 +195,12 @@ const BlossomLatticeWall: React.FC<{
     exiting: boolean;
     exitOrder: 'edge-to-center' | 'center-to-edge';
     enterDelayOffset: number;
+    returnedFromPushOver: boolean;
     sessionKey?: string;
     renderTileSub?: (item: LibraryHomeCard, index: number) => React.ReactNode;
     renderTileDesc?: (item: LibraryHomeCard, index: number) => React.ReactNode;
     onSelectItem: (item: LibraryHomeCard, index: number) => void;
-}> = ({ items, calm, isInteractive, receded, exiting, exitOrder, enterDelayOffset, sessionKey, renderTileSub, renderTileDesc, onSelectItem }) => {
+}> = ({ items, calm, isInteractive, receded, exiting, exitOrder, enterDelayOffset, returnedFromPushOver, sessionKey, renderTileSub, renderTileDesc, onSelectItem }) => {
     const savedMemory = sessionKey ? getBlossomWallMemory(sessionKey) : undefined;
     const containerRef = useRef<HTMLDivElement>(null);
     const worldRef = useRef<HTMLDivElement>(null);
@@ -211,14 +213,10 @@ const BlossomLatticeWall: React.FC<{
     const frameRef = useRef<number | null>(null);
     const [bounds, setBounds] = useState<Bounds>(() => getWorldBounds(cameraRef.current, viewportRef.current));
     const [measured, setMeasured] = useState(false);
-    // 被更深一层压住后返回：恢复相机与选中，但仍播放入场动画（与一级拼贴从二级返回时的复原淡入一致）。
+    // 被更深一层压住后返回：恢复相机与选中，但仍播放由放大态缩小复原的错位入场动画。
     const [entranceDone, setEntranceDone] = useState(() => (
-        calm || (Boolean(savedMemory) && !(sessionKey && wasBlossomPushedOver(sessionKey)))
+        calm || (Boolean(savedMemory) && !returnedFromPushOver)
     ));
-
-    useEffect(() => {
-        if (sessionKey) clearBlossomPushedOver(sessionKey);
-    }, [sessionKey]);
     const [focusedInstance, setFocusedInstance] = useState<QueueInstance | null>(() => savedMemory?.focusedInstance ?? null);
     const focusedRef = useRef<QueueInstance | null>(savedMemory?.focusedInstance ?? null);
     const isPresent = useIsPresent();
@@ -442,7 +440,7 @@ const BlossomLatticeWall: React.FC<{
                             }}
                             custom={motionCustom}
                             variants={TILE_VARIANTS}
-                            initial={calm || entranceDone ? false : 'hidden'}
+                            initial={calm || entranceDone ? false : returnedFromPushOver ? 'recededInitial' : 'hidden'}
                             animate={tileAnimateState}
                             exit={calm ? { opacity: 0 } : 'exit'}
                             onClick={() => {
@@ -536,7 +534,12 @@ export const BlossomDetailView: React.FC<BlossomDetailViewProps> = ({
     const calm = useReducedMotionFor('uiMicroMotion');
     const isPresent = useIsPresent();
     const lowerBackButton = useWindowButtonsAtTopLeft();
+    const [returnedFromPushOver] = useState(() => Boolean(sessionKey && wasBlossomPushedOver(sessionKey)));
     const [showSidePanel, setShowSidePanel] = useState(false);
+
+    useEffect(() => {
+        if (sessionKey) clearBlossomPushedOver(sessionKey);
+    }, [sessionKey]);
     const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
     const detailRef = useRef<HTMLElement>(null);
     const actionsMenuRef = useRef<HTMLDivElement>(null);
@@ -655,7 +658,7 @@ export const BlossomDetailView: React.FC<BlossomDetailViewProps> = ({
             <motion.div
                 className="pointer-events-none absolute inset-0 z-30"
                 style={{ transformOrigin: 'center center' }}
-                initial={calm ? false : { scale: 0.88, opacity: 0 }}
+                initial={calm ? false : returnedFromPushOver ? { scale: 1.08, opacity: 0 } : { scale: 0.88, opacity: 0 }}
                 animate={exiting
                     ? { scale: 0.88, opacity: 0 }
                     : receded
@@ -841,6 +844,7 @@ export const BlossomDetailView: React.FC<BlossomDetailViewProps> = ({
                     exiting={exiting}
                     exitOrder={exitOrder}
                     enterDelayOffset={enterDelayOffset}
+                    returnedFromPushOver={returnedFromPushOver}
                     sessionKey={sessionKey}
                     renderTileSub={renderTileSub}
                     renderTileDesc={renderTileDesc}
