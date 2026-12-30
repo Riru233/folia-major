@@ -497,7 +497,8 @@ export default {
     "loading": "Loading…",
     "exploreUnavailable": "This platform has no explore page",
     "backToPlayer": "Back to the player",
-    "user": "User"
+    "user": "User",
+    "artistBio": "Artist Bio"
   },
   "libraryBravais": {
     "suiteName": "Bravais wall",

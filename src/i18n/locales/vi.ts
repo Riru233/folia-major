@@ -497,7 +497,8 @@ export default {
     "loading": "Đang tải…",
     "exploreUnavailable": "Nền tảng này không có trang khám phá",
     "backToPlayer": "Quay lại trình phát",
-    "user": "Người dùng"
+    "user": "Người dùng",
+    "artistBio": "Giới thiệu nghệ sĩ"
   },
   "libraryBravais": {
     "suiteName": "Không gian Bravais",

@@ -497,7 +497,8 @@ export default {
     "loading": "加载中…",
     "exploreUnavailable": "当前平台没有探索页",
     "backToPlayer": "回到播放器",
-    "user": "用户"
+    "user": "用户",
+    "artistBio": "歌手介绍"
   },
   "libraryBravais": {
     "suiteName": "Bravais 墙面",

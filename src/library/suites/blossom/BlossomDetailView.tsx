@@ -36,6 +36,8 @@ export type BlossomDetailAction = {
     icon?: React.ReactNode;
     disabled?: boolean;
     title?: string;
+    /** 固定在右上角直接展示，不收进“更多”弹出菜单。 */
+    pinned?: boolean;
     onClick: () => void;
 };
 
@@ -654,6 +656,8 @@ export const BlossomDetailView: React.FC<BlossomDetailViewProps> = ({
     }, [actionsMenuOpen, exiting, isInteractive, isPresent, onBack, receded, showSidePanel]);
 
     const scrimColor = isDaylight ? 'rgba(244, 244, 246, 0.82)' : 'rgba(12, 12, 16, 0.78)';
+    const pinnedActions = useMemo(() => (actions ?? []).filter(action => action.pinned), [actions]);
+    const overflowActions = useMemo(() => (actions ?? []).filter(action => !action.pinned), [actions]);
 
     return (
         <motion.section
@@ -725,13 +729,35 @@ export const BlossomDetailView: React.FC<BlossomDetailViewProps> = ({
                     </div>
                 </header>
 
-                {actions && actions.length > 0 && (
+                {(pinnedActions.length > 0 || overflowActions.length > 0) && (
                     <div
                         ref={actionsMenuRef}
                         className="pointer-events-auto absolute right-6 top-9 flex items-center gap-2"
                     >
-                        {actions.length <= 2 ? (
-                            actions.map(action => (
+                        {pinnedActions.map(action => (
+                            <button
+                                key={action.id}
+                                type="button"
+                                data-glass
+                                data-glass-light
+                                data-glass-jelly
+                                data-glass-bend="5"
+                                data-blossom-detail-action={action.id}
+                                disabled={action.disabled}
+                                title={action.title || action.label}
+                                onClick={action.onClick}
+                                className="flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium shadow-lg transition-transform hover:scale-105 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                                style={{
+                                    backgroundColor: isDaylight ? 'rgba(215, 215, 215, 0.42)' : 'rgba(40, 40, 40, 0.42)',
+                                    color: 'var(--text-primary)',
+                                }}
+                            >
+                                {action.icon}
+                                <span className="whitespace-nowrap">{action.label}</span>
+                            </button>
+                        ))}
+                        {overflowActions.length > 0 && (overflowActions.length <= 2 ? (
+                            overflowActions.map(action => (
                                 <button
                                     key={action.id}
                                     type="button"
@@ -790,7 +816,7 @@ export const BlossomDetailView: React.FC<BlossomDetailViewProps> = ({
                                                 color: 'var(--text-primary)',
                                             }}
                                         >
-                                            {actions.map(action => (
+                                            {overflowActions.map(action => (
                                                 <button
                                                     key={action.id}
                                                     type="button"
@@ -812,7 +838,7 @@ export const BlossomDetailView: React.FC<BlossomDetailViewProps> = ({
                                     )}
                                 </AnimatePresence>
                             </div>
-                        )}
+                        ))}
                     </div>
                 )}
             </motion.div>

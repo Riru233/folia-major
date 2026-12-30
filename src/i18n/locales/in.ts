@@ -497,7 +497,8 @@ export default {
     "loading": "Memuat…",
     "exploreUnavailable": "Platform ini tidak punya halaman jelajah",
     "backToPlayer": "Kembali ke pemutar",
-    "user": "Pengguna"
+    "user": "Pengguna",
+    "artistBio": "Tentang Artis"
   },
   "libraryBravais": {
     "suiteName": "Dinding Bravais",

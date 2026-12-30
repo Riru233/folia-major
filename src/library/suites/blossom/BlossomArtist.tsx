@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useIsPresent } from 'framer-motion';
-import { ListMusic, ListPlus, Play, RefreshCw, RotateCcw, Shuffle, SquarePen } from 'lucide-react';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
+import { Info, ListMusic, ListPlus, Play, RefreshCw, RotateCcw, Shuffle, SquarePen, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { SongResult } from '../../../types';
 import type { LibraryArtistAlbum } from '../../core/artist/artist.contract';
@@ -13,6 +13,7 @@ import { useLibraryArtistSurfaceRegistration } from '../../core/artist/useLibrar
 import { useReducedMotionFor } from '../../../hooks/useReducedMotionFor';
 import { getSongAlbumLabel, getSongArtistLabel, getSongCoverUrl } from '../../../services/onlineMusic/songMetadata';
 import { setStatusMessage } from '../../../stores/useStatusMessageStore';
+import { useGlass } from '@/shinoinject/useGlass';
 import BlossomDetailView, { type BlossomDetailAction } from './BlossomDetailView';
 import { forgetBlossomWallMemory } from './blossomSessionMemory';
 import { useBlossomPushOver } from './useBlossomPushOver';
@@ -46,6 +47,8 @@ const BlossomArtist: React.FC<LibraryArtistSurfaceProps> = ({
     const calm = useReducedMotionFor('uiMicroMotion');
     const isPresent = useIsPresent();
     const [leaving, setLeaving] = useState(false);
+    const [showBioModal, setShowBioModal] = useState(false);
+    useGlass();
     const leavingRef = useRef(false);
     const leaveTimerRef = useRef<number | null>(null);
     const { snapshot } = useArtistResourceState(resource);
@@ -121,8 +124,21 @@ const BlossomArtist: React.FC<LibraryArtistSurfaceProps> = ({
     }, [calm, onBack, sessionKey]);
 
     const hasDetail = snapshot?.status === 'ready' && Boolean(snapshot.detail);
+    const bioText = snapshot?.detail?.description?.trim() || '';
     const topSongs = hasDetail ? view.topSongs : EMPTY_SONGS;
     const albums = hasDetail ? view.shownAlbums : EMPTY_ALBUMS;
+
+    useEffect(() => {
+        if (!showBioModal) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            setShowBioModal(false);
+        };
+        window.addEventListener('keydown', onKeyDown, true);
+        return () => window.removeEventListener('keydown', onKeyDown, true);
+    }, [showBioModal]);
 
     const items = useMemo<LibraryHomeCard[]>(() => {
         const songCards = topSongs.map((song, index): LibraryHomeCard => ({
@@ -155,6 +171,16 @@ const BlossomArtist: React.FC<LibraryArtistSurfaceProps> = ({
 
     const actions = useMemo<BlossomDetailAction[]>(() => {
         const list: BlossomDetailAction[] = [];
+        if (bioText) {
+            list.push({
+                id: 'artist-bio',
+                label: t('libraryBlossom.artistBio'),
+                icon: <Info size={14} />,
+                disabled: leaving,
+                pinned: true,
+                onClick: () => setShowBioModal(true),
+            });
+        }
         const add = (
             id: string,
             action: 'play-scope' | 'shuffle-scope' | 'enqueue-scope' | 'reload' | 'resume-sync' | 'edit-entity' | 'open-all-songs',
@@ -179,7 +205,7 @@ const BlossomArtist: React.FC<LibraryArtistSurfaceProps> = ({
         add('edit-entity', 'edit-entity', 'commandPalette.commands.artist-edit-entity.title', <SquarePen size={14} />, view.actions.editEntity);
         add('open-all-songs', 'open-all-songs', 'commandPalette.commands.artist-open-all-songs.title', <ListMusic size={14} />, () => pushOver(view.actions.openAllSongs));
         return list;
-    }, [leaving, pushOver, t, view]);
+    }, [bioText, leaving, pushOver, t, view]);
 
     const title = snapshot?.detail?.name || collection.name || t('artistGrid.unknownArtist');
     const subtitle = snapshot?.detail?.aliases?.length ? snapshot.detail.aliases.join(' / ') : undefined;
@@ -209,13 +235,75 @@ const BlossomArtist: React.FC<LibraryArtistSurfaceProps> = ({
                 onBack={handleBack}
                 theme={theme}
                 isDaylight={isDaylight}
-                isInteractive={isInteractive && !leaving && !pushing}
+                isInteractive={isInteractive && !leaving && !pushing && !showBioModal}
                 exiting={leaving}
                 receded={pushing}
                 exitOrder="center-to-edge"
                 enterDelayOffset={0.08}
                 sessionKey={view.sessionKey}
             />
+            <AnimatePresence>
+                {showBioModal && bioText && (
+                    <motion.div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={t('libraryBlossom.artistBio')}
+                        data-blossom-artist-bio-modal
+                        initial={calm ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={calm ? { duration: 0 } : { duration: 0.2 }}
+                        className="absolute inset-0 z-[100] flex items-center justify-center p-4"
+                    >
+                        <div
+                            aria-hidden="true"
+                            onClick={() => setShowBioModal(false)}
+                            className="absolute inset-0 bg-black/45"
+                            style={{ backdropFilter: 'blur(5px)', WebkitBackdropFilter: 'blur(5px)' }}
+                        />
+                        <motion.div
+                            data-glass
+                            data-glass-light
+                            initial={calm ? false : { scale: 0.95, y: 15 }}
+                            animate={{ scale: 1, y: 0 }}
+                            exit={calm ? { opacity: 0 } : { scale: 0.95, y: 15 }}
+                            transition={calm ? { duration: 0 } : { duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                            onClick={event => event.stopPropagation()}
+                            className="relative z-10 flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl p-8 text-left shadow-2xl"
+                            style={{
+                                backgroundColor: isDaylight ? 'rgba(245, 245, 248, 0.56)' : 'rgba(28, 28, 34, 0.52)',
+                                color: 'var(--text-primary)',
+                            }}
+                        >
+                            <button
+                                type="button"
+                                onClick={() => setShowBioModal(false)}
+                                aria-label={t('ui.close')}
+                                className="absolute right-6 top-6 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/5 opacity-55 transition-opacity hover:opacity-100"
+                                style={{ color: 'var(--text-primary)' }}
+                            >
+                                <X size={18} />
+                            </button>
+
+                            <div className="mb-4 pr-8">
+                                <span className="text-[10px] font-bold uppercase tracking-widest opacity-45">
+                                    {t('libraryBlossom.artistBio')}
+                                </span>
+                                <h3 className="mt-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
+                                    {title}
+                                </h3>
+                                {subtitle && (
+                                    <p className="mt-0.5 text-xs opacity-50">{subtitle}</p>
+                                )}
+                            </div>
+
+                            <div className="custom-scrollbar flex-1 overflow-y-auto whitespace-pre-wrap break-words pr-2 text-sm leading-relaxed opacity-80">
+                                {bioText}
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 };
