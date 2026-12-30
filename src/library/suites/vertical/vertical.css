@@ -603,10 +603,10 @@
     left: 0;
     z-index: 4;
     box-sizing: border-box;
-    border: 3px solid var(--text-accent, #fff);
+    border: 2px solid var(--text-accent, #fff);
     box-shadow:
-        0 0 0 1px rgb(255 255 255 / 45%) inset,
-        0 0 22px color-mix(in srgb, var(--text-accent, #fff) 45%, transparent);
+        0 0 5px var(--text-accent) inset,
+        0 0 10px var(--text-accent);
     pointer-events: none;
     will-change: transform, width, height, opacity;
 }
