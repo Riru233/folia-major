@@ -34,9 +34,19 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     const { t } = useTranslation();
     const calm = useReducedMotionFor('uiMicroMotion');
     const [leaving, setLeaving] = useState(false);
+    const leavingRef = useRef(false);
     const leaveTimerRef = useRef<number | null>(null);
     const sessionKey = collectionKey(collection);
     const { snapshot } = useCollectionResourceState(resource);
+
+    const cancelPendingBack = useCallback(() => {
+        if (leaveTimerRef.current !== null) {
+            window.clearTimeout(leaveTimerRef.current);
+            leaveTimerRef.current = null;
+        }
+        leavingRef.current = false;
+        setLeaving(false);
+    }, []);
 
     useEffect(() => () => {
         if (leaveTimerRef.current !== null) {
@@ -45,19 +55,27 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
         }
     }, []);
 
+    // 切到播放页等非交互态时，取消尚未执行的延迟返回并复位 leaving，避免返回后页面停在透明退场态。
+    useEffect(() => {
+        if (!isInteractive && leavingRef.current) {
+            cancelPendingBack();
+        }
+    }, [cancelPendingBack, isInteractive]);
+
     const handleBack = useCallback(() => {
-        if (leaving) return;
+        if (leavingRef.current) return;
         forgetBlossomWallMemory(sessionKey);
         if (calm) {
             onBack();
             return;
         }
+        leavingRef.current = true;
         setLeaving(true);
         leaveTimerRef.current = window.setTimeout(() => {
             leaveTimerRef.current = null;
             onBack();
         }, COLLECTION_EXIT_MS);
-    }, [calm, leaving, onBack, sessionKey]);
+    }, [calm, onBack, sessionKey]);
     const tracks = useMemo(() => snapshot?.tracks ?? [], [snapshot?.tracks]);
     const supportsLocalTrackSorting = collection.source === 'local' && collection.type === 'folder';
     const sortField = useLocalTrackSortStore(state => state.field);
@@ -85,6 +103,7 @@ const VerticalCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     ), [collection.coverUrl, view.displayTracks]);
 
     const handleSelectTrack = useCallback((_card: LibraryHomeCard, index: number) => {
+        if (leavingRef.current) return;
         const song = view.displayTracks.at(index);
         if (!song) return;
         playback.playTrack(song, view.trackClickQueue);
