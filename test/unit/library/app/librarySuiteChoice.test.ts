@@ -19,6 +19,7 @@ import { useCollectionNavigationStore } from '@/stores/useCollectionNavigationSt
 import { COMMAND_PALETTE_COMMANDS } from '@/components/command-palette/commandRegistry';
 import type { CommandPaletteContext } from '@/components/command-palette/types';
 import type { GridViewCollectionDescriptor } from '@/library/core/collection/collection.contract';
+import { LAB_BLOSSOM_LIBRARY_KEY } from '@/shinoinject/lab/labBlossomGate';
 
 // test/unit/library/app/librarySuiteChoice.test.ts
 // 正式 suite 选项（B0）的 app 层：store 里的选择可能不可用（开发阶段的初始选择 bravais 还没合入、旧记录），
@@ -38,10 +39,12 @@ let storage: Map<string, string>;
 
 beforeEach(() => {
     storage = new Map();
+    storage.set(LAB_BLOSSOM_LIBRARY_KEY, 'true');
     vi.stubGlobal('localStorage', {
         getItem: (key: string) => storage.get(key) ?? null,
         setItem: (key: string, value: string) => storage.set(key, value),
     });
+    vi.stubGlobal('window', { localStorage, addEventListener: vi.fn(), removeEventListener: vi.fn() });
     useCollectionNavigationStore.getState().clear();
 });
 
@@ -74,10 +77,20 @@ describe('effective library suite', () => {
         expect(listLibrarySuiteOptions()).toBe(listLibrarySuiteOptions());
     });
 
-    it('exposes the blossom suite in both registry and published options', () => {
+    it('gates the blossom suite behind the experimental lab switch and falls back to grid', () => {
         expect(listLibrarySuites().map(suite => suite.id)).toContain('blossom');
         expect(listLibrarySuiteOptions().map(option => option.id)).toContain('blossom');
         expect(resolveActiveLibrarySuiteId('blossom')).toBe('blossom');
+
+        storage.set(LAB_BLOSSOM_LIBRARY_KEY, 'false');
+        expect(listLibrarySuiteOptions().map(option => option.id)).not.toContain('blossom');
+        expect(getActiveLibrarySuiteId()).toBe('grid');
+        switchLibrarySuite('home', 'blossom');
+        expect(useLibrarySuiteStore.getState().suite).toBe('grid');
+        useLibrarySuiteStore.setState({ suite: 'blossom' });
+        expect(getActiveLibrarySuiteId()).toBe('grid');
+        chooseLibrarySuite('grid');
+        expect(getActiveLibrarySuiteId()).toBe('grid');
     });
 });
 

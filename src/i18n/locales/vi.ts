@@ -741,6 +741,8 @@ export default {
     "shinoLabOnlineVideoOff": "Video trực tuyến đã tắt",
     "shinoLabBilibiliOn": "Đã bật nền video: chọn “Video” trong loại nền",
     "shinoLabBilibiliOff": "Đã tắt nền video",
+    "shinoLabBlossomOn": "Đã bật khả dụng Blossom",
+    "shinoLabBlossomOff": "Đã tắt khả dụng Blossom",
     "shinoLabBilibiliSignedIn": "Đã đăng nhập bilibili",
     "coverColorAdded": "Đã thêm màu ảnh bìa",
     "coverColorDefault": "Dùng màu mặc định",
@@ -5074,6 +5076,9 @@ export default {
     "shinoLabEarlyAccessNotice": "Tính năng này dự kiến có trong phiên bản tương lai và vẫn đang ở giai đoạn phát triển sớm, nên một số phần có thể chưa ổn định. Chỉ bật nếu bạn muốn trải nghiệm sớm.",
     "shinoLabVideoSection": "Phát video (thử nghiệm)",
     "shinoLabBilibiliSection": "Nền video · bilibili (thử nghiệm)",
+    "shinoLabHomeFeatureSection": "Tính năng trang chủ mới (thử nghiệm)",
+    "shinoLabBlossomLibrary": "Giao diện thư viện Blossom",
+    "shinoLabBlossomLibraryDesc": "Bật để chuyển sang giao diện Blossom trong Cài đặt → Trang chủ & Danh sách phát → Giao diện thư viện; tắt sẽ quay lại lưới.",
     "shinoLabVideoPlayback": "Phát video",
     "shinoLabVideoPlaybackDesc": "Cho phép trang phát hiển thị hình: MV của bài video, và lớp video trang trí phía sau lời bài hát bên dưới. Tắt đi thì cả hai biến mất, nền video cũng tắt theo.",
     "shinoLabHideLyrics": "Ẩn kiểu lời bài hát khi phát video",
@@ -5170,6 +5175,21 @@ export default {
     "noDescription": "Chưa có mô tả",
   },
   "releaseNotes": {
+    "v27_1_2": {
+      "intro": "Chào mừng bạn đến với 27.1.2, Neve Update Ultimate SP2: đây là bản đón năm mới 2027. Có gì mới: truy cập sớm tính năng thử nghiệm, kính lỏng cho danh sách tri ân và sửa nền thanh tiêu đề trang nghệ sĩ.",
+      "experimentalEarlyAccess": {
+        "title": "Thử nghiệm bố cục mới cho các phiên bản tương lai",
+        "description": "Mọi người có thể thử tại Cài đặt → Tính năng thử nghiệm → Tính năng trang chủ mới."
+      },
+      "contributorsLiquidGlass": {
+        "title": "Cải thiện giao diện danh sách tri ân",
+        "description": "Thanh phản hồi của danh sách tri ân giờ dùng chất liệu kính lỏng."
+      },
+      "artistHeaderGradient": {
+        "title": "Sửa bổ sung",
+        "description": "Thanh tiêu đề trang nghệ sĩ kiểu lưới đã được bổ sung hiệu ứng chuyển sắc để đồng nhất phong cách giao diện."
+      }
+    },
     "v27_1_1": {
       "intro": "Chào mừng bạn đến với 27.1.1, Neve Update Ultimate SP1. Thẻ lưới trang chủ tuân theo cài đặt kích thước thẻ tối thiểu, hỗ trợ ảnh bìa Polaroid toàn khung nhập vai, cùng điều chỉnh thanh tiêu đề và macOS.",
       "homeGridCardSize": {

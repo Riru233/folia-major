@@ -28,6 +28,7 @@ import { useSettingsPage } from '../../components/modal/settings/pages/settingsP
 
 const VIDEO: SettingsGroupDef = { id: 'videoLayerSettings', titleKey: 'options.shinoLabVideoSection' };
 const BILIBILI: SettingsGroupDef = { id: 'shinoLabBilibili', titleKey: 'options.shinoLabBilibiliSection' };
+const HOME_FEATURE: SettingsGroupDef = { id: 'shinoLabHomeFeature', titleKey: 'options.shinoLabHomeFeatureSection' };
 
 const O = {
     videoPlayback: option(VIDEO, 'shinoLabVideoPlayback', 'options.shinoLabVideoPlayback'),
@@ -44,6 +45,7 @@ const O = {
     bilibiliAutoMatch: option(BILIBILI, 'shinoLabBilibiliAutoMatch', 'options.shinoLabBilibiliAutoMatch', { available: () => useShinoLabStore.getState().bilibiliMvEnabled }),
     bilibiliQuality: option(BILIBILI, 'shinoLabBilibiliQuality', 'options.shinoLabBilibiliQuality', { available: () => useShinoLabStore.getState().bilibiliMvEnabled }),
     bilibiliBv: option(BILIBILI, 'shinoLabBilibiliBv', 'options.shinoLabBilibiliBv', { available: () => useShinoLabStore.getState().bilibiliMvEnabled }),
+    blossomLibrary: option(HOME_FEATURE, 'shinoLabBlossomLibrary', 'options.shinoLabBlossomLibrary'),
 };
 
 export const OPTIONS: SettingsOptionDef[] = Object.values(O);
@@ -60,12 +62,14 @@ const LabPage: React.FC = () => {
         onlineVideo: state.onlineVideoEnabled,
         hideLyrics: state.hideLyricStyleDuringVideo,
         bilibiliMv: state.bilibiliMvEnabled,
+        blossomLibrary: state.blossomLibraryEnabled,
         autoMatch: state.bilibiliAutoMatch,
         quality: state.bilibiliMvQuality,
         setVideoPlayback: state.handleToggleVideoPlayback,
         setOnlineVideo: state.handleToggleOnlineVideo,
         setHideLyrics: state.handleToggleHideLyricStyleDuringVideo,
         setBilibiliMv: state.handleToggleBilibiliMv,
+        setBlossomLibrary: state.handleToggleBlossomLibrary,
         setAutoMatch: state.handleToggleBilibiliAutoMatch,
         setQuality: state.handleSetBilibiliMvQuality,
     })));
@@ -330,6 +334,12 @@ const LabPage: React.FC = () => {
                         <Value>{song ? buildSearchKeyword(song) : '—'}</Value>
                     </Row>
                 </Reveal>
+            </Group>
+
+            <Group def={HOME_FEATURE}>
+                <Row option={O.blossomLibrary} note={t('options.shinoLabBlossomLibraryDesc')}>
+                    <Toggle checked={lab.blossomLibrary} onChange={lab.setBlossomLibrary} />
+                </Row>
             </Group>
         </>
     );

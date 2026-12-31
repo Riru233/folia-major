@@ -1,4 +1,4 @@
-import { AppWindow, Image, LayoutGrid } from 'lucide-react';
+import { FlaskConical, Sparkles, Waves } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { HomeViewTab } from '../../types';
 
@@ -33,5 +33,8 @@ type NewFeaturesRelease = {
 export const NEW_FEATURES_RELEASE: NewFeaturesRelease = {
     i18nKey: 'releaseNotes.v27_1_2',
     features: [
+        { id: 'experimentalEarlyAccess', icon: FlaskConical },
+        { id: 'contributorsLiquidGlass', icon: Sparkles },
+        { id: 'artistHeaderGradient', icon: Waves },
     ],
 };

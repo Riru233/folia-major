@@ -741,6 +741,8 @@ export default {
     "shinoLabOnlineVideoOff": "在线视频已关闭",
     "shinoLabBilibiliOn": "视频背景已打开：可以在背景类型里选择「视频」了",
     "shinoLabBilibiliOff": "视频背景已关闭",
+    "shinoLabBlossomOn": "绽放可用性已打开",
+    "shinoLabBlossomOff": "绽放可用性已关闭",
     "shinoLabBilibiliSignedIn": "已登录 bilibili",
     "coverColorAdded": "添加封面色彩",
     "coverColorDefault": "使用默认色彩",
@@ -5079,6 +5081,9 @@ export default {
     "shinoLabEarlyAccessNotice": "该功能属于未来版本内置功能，且仍然处于早期研发阶段，有部分不稳定性，如果想尝鲜使用可打开功能。",
     "shinoLabVideoSection": "视频播放（实验）",
     "shinoLabBilibiliSection": "视频背景 · bilibili（实验）",
+    "shinoLabHomeFeatureSection": "首页新特性（实验）",
+    "shinoLabBlossomLibrary": "资料库页面绽放样式",
+    "shinoLabBlossomLibraryDesc": "打开后可在「设置 → 主页与歌单 → 资料库界面」切换到绽放（Blossom）样式；关闭这项实验时会自动回退到网格。",
     "shinoLabVideoPlayback": "视频播放",
     "shinoLabVideoPlaybackDesc": "允许播放页放画面：视频曲目自己的 MV，以及下面这条垫在歌词后方的装饰视频。关掉后两者都不再出现，视频背景也会一起关掉。",
     "shinoLabHideLyrics": "视频播放时隐藏歌词样式",
@@ -5174,6 +5179,21 @@ export default {
     "noDescription": "暂无详细介绍",
   },
   "releaseNotes": {
+    "v27_1_2": {
+      "intro": "欢迎来到 27.1.2「Neve Update Ultimate SP2」：这是 2027 跨年版本；更新内容：新增实验性功能提前测试与鸿谢名单液态玻璃，并修复歌手页面顶部栏背景。",
+      "experimentalEarlyAccess": {
+        "title": "未来版本新布局测试",
+        "description": "在「设置 → 实验性功能 → 首页新特性」里，欢迎大家测试。"
+      },
+      "contributorsLiquidGlass": {
+        "title": "鸿谢名单界面改善",
+        "description": "鸿谢名单的提示条接入液态玻璃材质。"
+      },
+      "artistHeaderGradient": {
+        "title": "额外修复",
+        "description": "网格样式的歌手页顶部栏补充渐变，保持界面风格统一。"
+      }
+    },
     "v27_1_1": {
       "intro": "欢迎来到 27.1.1「Neve Update Ultimate SP1」：首页网格卡片跟随「卡片最小尺寸」调整，适配沉浸拍立得全画幅封面，并同步调整标题栏与 macOS 适配。",
       "homeGridCardSize": {

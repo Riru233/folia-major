@@ -1317,6 +1317,10 @@ const ArtistGridView: React.FC<ArtistGridViewProps> = ({
             )}
 
             {/* Header Area */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none fixed top-0 left-0 right-0 h-[130px] z-20 bg-gradient-to-b from-[var(--bg-color)] to-transparent"
+            />
             <div className={`absolute ${lowerBackButton ? 'top-12' : 'top-[5px]'} left-0 p-6 z-30 flex items-center gap-2`}>
                 <button
                     // 返回按钮表示看完了（onDone）：宿主清掉浏览会话、让每套 suite 忘掉布局记录，再返回

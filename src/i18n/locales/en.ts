@@ -741,6 +741,8 @@ export default {
     "shinoLabOnlineVideoOff": "Online Video is off",
     "shinoLabBilibiliOn": "Video background is on: pick “Video” among the background types",
     "shinoLabBilibiliOff": "Video background is off",
+    "shinoLabBlossomOn": "Blossom availability is on",
+    "shinoLabBlossomOff": "Blossom availability is off",
     "shinoLabBilibiliSignedIn": "Signed in to bilibili",
     "coverColorAdded": "Cover color added",
     "coverColorDefault": "Using default color",
@@ -5079,6 +5081,9 @@ export default {
     "shinoLabEarlyAccessNotice": "These features are planned for a future release and are still in early development, so parts of them may be unstable. Turn a feature on only if you want to try it early.",
     "shinoLabVideoSection": "Video playback (experimental)",
     "shinoLabBilibiliSection": "Video background · bilibili (experimental)",
+    "shinoLabHomeFeatureSection": "New home features (experimental)",
+    "shinoLabBlossomLibrary": "Blossom library interface",
+    "shinoLabBlossomLibraryDesc": "Turn this on to switch to the Blossom interface under Settings → Home & playlists → Library interface; turning it off falls back to grid.",
     "shinoLabVideoPlayback": "Video playback",
     "shinoLabVideoPlaybackDesc": "Lets the player page show a picture: a video track’s own MV, and the decorative video layer behind the lyrics below. Turning this off removes both, and switches the video background off with them.",
     "shinoLabHideLyrics": "Hide the lyric style while a video plays",
@@ -5175,6 +5180,21 @@ export default {
     "noDescription": "No description available",
   },
   "releaseNotes": {
+    "v27_1_2": {
+      "intro": "Welcome to 27.1.2, Neve Update Ultimate SP2: this is the 2027 New Year edition. What's new: early access to experimental features, liquid glass on the acknowledgements list, and a fix for the artist page header background.",
+      "experimentalEarlyAccess": {
+        "title": "Testing the new layout for upcoming versions",
+        "description": "Try it out under Settings → Experimental Features → New home features."
+      },
+      "contributorsLiquidGlass": {
+        "title": "Acknowledgements list interface improvement",
+        "description": "The acknowledgements list's feedback bar now uses liquid glass."
+      },
+      "artistHeaderGradient": {
+        "title": "Additional fix",
+        "description": "The grid artist page header now has a gradient, keeping the interface style consistent."
+      }
+    },
     "v27_1_1": {
       "intro": "Welcome to 27.1.1, Neve Update Ultimate SP1. Home grid cards follow the minimum card size setting, support an immersive full-bleed polaroid cover, and bring updated titlebar and macOS adaptation.",
       "homeGridCardSize": {

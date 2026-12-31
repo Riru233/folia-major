@@ -741,6 +741,8 @@ export default {
     "shinoLabOnlineVideoOff": "Video Daring nonaktif",
     "shinoLabBilibiliOn": "Latar video aktif: pilih “Video” di jenis latar",
     "shinoLabBilibiliOff": "Latar video nonaktif",
+    "shinoLabBlossomOn": "Ketersediaan Blossom aktif",
+    "shinoLabBlossomOff": "Ketersediaan Blossom nonaktif",
     "shinoLabBilibiliSignedIn": "Berhasil masuk ke bilibili",
     "coverColorAdded": "Warna sampul ditambahkan",
     "coverColorDefault": "Menggunakan warna bawaan",
@@ -5078,6 +5080,9 @@ export default {
     "shinoLabEarlyAccessNotice": "Fitur ini direncanakan untuk versi mendatang dan masih dalam tahap pengembangan awal, sehingga sebagian di antaranya mungkin belum stabil. Aktifkan hanya jika ingin mencoba lebih dulu.",
     "shinoLabVideoSection": "Pemutaran video (eksperimental)",
     "shinoLabBilibiliSection": "Latar video · bilibili (eksperimental)",
+    "shinoLabHomeFeatureSection": "Fitur beranda baru (eksperimental)",
+    "shinoLabBlossomLibrary": "Tampilan pustaka Blossom",
+    "shinoLabBlossomLibraryDesc": "Aktifkan untuk beralih ke tampilan Blossom di Pengaturan → Beranda & playlist → Antarmuka pustaka; mematikannya kembali ke grid.",
     "shinoLabVideoPlayback": "Pemutaran video",
     "shinoLabVideoPlaybackDesc": "Membiarkan halaman pemutar menampilkan gambar: MV milik trek video, dan lapisan video hias di belakang lirik di bawah. Dimatikan, keduanya hilang dan latar video ikut mati.",
     "shinoLabHideLyrics": "Sembunyikan gaya lirik saat video diputar",
@@ -5174,6 +5179,21 @@ export default {
     "noDescription": "Tidak ada deskripsi tersedia"
   },
   "releaseNotes": {
+    "v27_1_2": {
+      "intro": "Selamat datang di 27.1.2, Neve Update Ultimate SP2: ini adalah edisi pergantian tahun 2027. Yang baru: akses awal fitur eksperimental, kaca cair pada daftar penghargaan, dan perbaikan latar bilah judul halaman artis.",
+      "experimentalEarlyAccess": {
+        "title": "Pengujian tata letak baru untuk versi mendatang",
+        "description": "Silakan coba di Pengaturan → Fitur Eksperimental → Fitur beranda baru."
+      },
+      "contributorsLiquidGlass": {
+        "title": "Penyempurnaan antarmuka daftar penghargaan",
+        "description": "Bilah umpan pada daftar penghargaan kini memakai kaca cair."
+      },
+      "artistHeaderGradient": {
+        "title": "Perbaikan tambahan",
+        "description": "Bilah judul halaman artis bergaya grid kini dilengkapi gradasi agar gaya antarmuka tetap konsisten."
+      }
+    },
     "v27_1_1": {
       "intro": "Selamat datang di 27.1.1, Neve Update Ultimate SP1. Kartu grid beranda mengikuti pengaturan ukuran kartu minimum, mendukung sampul polaroid penuh yang imersif, serta membawa penyesuaian bilah judul dan macOS.",
       "homeGridCardSize": {

@@ -2,6 +2,7 @@ import type { LibrarySuiteId } from '../core/suite/suite.contract';
 import { flushLibrarySession } from '../core/shared/useLibraryBrowseSessionStore';
 import { useLibrarySuiteStore } from '../core/suite/useLibrarySuiteStore';
 import { hasLibrarySuite, listLibrarySuites, resolveActiveLibrarySuiteId } from '../registry';
+import { isSuiteGatedOff } from './librarySuiteGate';
 
 // src/library/app/switchLibrarySuite.ts
 // 切换集合浏览用的 UI suite：先让当前 suite 把焦点写回浏览会话，再让各 suite 丢掉还没用掉的转场计划
@@ -11,7 +12,11 @@ import { hasLibrarySuite, listLibrarySuites, resolveActiveLibrarySuiteId } from 
 // 初始选择（例如 bravais 合入之前），那时生效的是网格；再选网格画面不变，也不算一次选择，什么都不做。
 
 export const switchLibrarySuite = (sessionKey: string, suiteId: LibrarySuiteId): void => {
-    if (!hasLibrarySuite(suiteId) || resolveActiveLibrarySuiteId(useLibrarySuiteStore.getState().suite) === suiteId) return;
+    if (!hasLibrarySuite(suiteId) || isSuiteGatedOff(suiteId)) return;
+    const stored = useLibrarySuiteStore.getState().suite;
+    // 实验关掉后旧记录里可能还留着 blossom：此时选网格要把生效值和存储一起纠正。
+    const gatedStoredBlossom = isSuiteGatedOff(stored);
+    if (!gatedStoredBlossom && resolveActiveLibrarySuiteId(stored) === suiteId) return;
     flushLibrarySession(sessionKey);
     for (const suite of listLibrarySuites()) {
         suite.transitions?.reset?.();

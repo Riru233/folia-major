@@ -4,6 +4,9 @@ import type { LibrarySuiteId } from '../core/suite/suite.contract';
 import { getActiveGridViewCollection, useCollectionNavigationStore } from '../../stores/useCollectionNavigationStore';
 import { listLibrarySuites, resolveActiveLibrarySuiteId } from '../registry';
 import { switchLibrarySuite } from './switchLibrarySuite';
+import { isSuiteGatedOff, resolveUserVisibleSuiteId } from './librarySuiteGate';
+import { isLabBlossomLibraryEnabled, LAB_BLOSSOM_GATE_CHANGED_EVENT } from '../../shinoinject/lab/labBlossomGate';
+import { useShinoLabStore } from '../../shinoinject/lab/useShinoLabStore';
 
 // src/library/app/librarySuiteChoice.ts
 // 正式设置项（界面设置的「资料库界面」与命令面板的 picker）用的 suite 选择入口：从集合导航快照算出当前会话 key，
@@ -28,22 +31,26 @@ export const chooseLibrarySuite = (suiteId: LibrarySuiteId): void => {
 
 export type LibrarySuiteOption = { id: LibrarySuiteId; labelKey: string };
 
-// 可用的 suite 在构建时就定了，选项算一次，引用稳定。测试阶段的 suite（manifest 的 preview，例如垂直样式）留在
-// registry 里让 DEV 浮层与构建变量照常选得到，但不进这份列表：设置项与命令面板的 picker 只列已发布的。
-const SUITE_OPTIONS: readonly LibrarySuiteOption[] = Object.freeze(
+// 已发布的 suite 在构建时就定了；实验性绽放样式按实验室开关动态进出这份列表。
+// 测试阶段的 suite（manifest 的 preview）留在 registry 里让 DEV 浮层与构建变量照常选得到，但不进列表。
+const PUBLISHED_SUITE_OPTIONS: readonly LibrarySuiteOption[] = Object.freeze(
     listLibrarySuites()
         .filter(suite => suite.preview !== true)
         .map(suite => ({ id: suite.id, labelKey: suite.labelKey })),
 );
 
 /** 设置项与命令面板列出的选项：已发布的 suite（默认 suite 在最前）。 */
-export const listLibrarySuiteOptions = (): readonly LibrarySuiteOption[] => SUITE_OPTIONS;
+export const listLibrarySuiteOptions = (): readonly LibrarySuiteOption[] => (
+    isLabBlossomLibraryEnabled()
+        ? PUBLISHED_SUITE_OPTIONS
+        : PUBLISHED_SUITE_OPTIONS.filter(option => !isSuiteGatedOff(option.id))
+);
 
 /**
  * 设置项与命令面板有没有得选：看列出来的选项，不看 registry 的可用套数——只剩 grid 与一套测试中的 suite 时
  * 用户没得选，设置节不该出现。
  */
-export const hasSelectableLibrarySuite = (): boolean => SUITE_OPTIONS.length > 1;
+export const hasSelectableLibrarySuite = (): boolean => listLibrarySuiteOptions().length > 1;
 
 /**
  * 首启引导第一页只问这两套：网格（经典）与 bravais（无限），顺序固定。TUI 这类开发用 suite 即使在这个构建里
@@ -56,7 +63,7 @@ export const pickOnboardingLibrarySuiteIds = (available: readonly LibrarySuiteId
     ONBOARDING_LIBRARY_SUITE_IDS.filter(id => available.includes(id))
 );
 
-const ONBOARDING_SUITE_IDS = Object.freeze(pickOnboardingLibrarySuiteIds(SUITE_OPTIONS.map(option => option.id)));
+const ONBOARDING_SUITE_IDS = Object.freeze(pickOnboardingLibrarySuiteIds(PUBLISHED_SUITE_OPTIONS.map(option => option.id)));
 
 /** 首启引导第一页的选项。 */
 export const listOnboardingLibrarySuiteIds = (): readonly LibrarySuiteId[] => ONBOARDING_SUITE_IDS;
@@ -70,7 +77,7 @@ export const hasOnboardingLibrarySuiteChoice = (): boolean => ONBOARDING_SUITE_I
  */
 export const confirmOnboardingLibrarySuite = (): void => {
     const store = useLibrarySuiteStore.getState();
-    store.setSuite(resolveActiveLibrarySuiteId(store.suite));
+    store.setSuite(resolveUserVisibleSuiteId(store.suite));
 };
 
 /**
@@ -81,10 +88,21 @@ export const isWallLibrarySuite = (suiteId: LibrarySuiteId): boolean => suiteId 
 
 /** 此刻实际生效的 suite（非响应式，命令面板用）。 */
 export const getActiveLibrarySuiteId = (): LibrarySuiteId => (
-    resolveActiveLibrarySuiteId(useLibrarySuiteStore.getState().suite)
+    resolveUserVisibleSuiteId(useLibrarySuiteStore.getState().suite)
 );
 
 /** 实际生效的 suite（响应式，设置项与 DEV 浮层用）。 */
-export const useActiveLibrarySuiteId = (): LibrarySuiteId => (
-    useLibrarySuiteStore(state => resolveActiveLibrarySuiteId(state.suite))
-);
+export const useActiveLibrarySuiteId = (): LibrarySuiteId => {
+    const suite = useLibrarySuiteStore(state => state.suite);
+    useShinoLabStore(state => state.blossomLibraryEnabled);
+    return resolveUserVisibleSuiteId(suite);
+};
+
+// 关掉绽放样式实验时，如果正停在 Blossom 上，立刻回退到网格。
+if (typeof window !== 'undefined') {
+    window.addEventListener(LAB_BLOSSOM_GATE_CHANGED_EVENT, () => {
+        if (!isLabBlossomLibraryEnabled() && useLibrarySuiteStore.getState().suite === 'blossom') {
+            switchLibrarySuite(resolveCurrentLibrarySessionKey(), 'grid');
+        }
+    });
+}

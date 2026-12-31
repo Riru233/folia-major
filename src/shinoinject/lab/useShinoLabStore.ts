@@ -5,6 +5,7 @@ import { getStoredBoolean, setStoredBoolean } from '../../stores/storagePrimitiv
 import { setStatusMessage } from '../../stores/useStatusMessageStore';
 import { useVisualizerSettingsStore } from '../../stores/useVisualizerSettingsStore';
 import { isLabOnlineVideoEnabled, isLabVideoPlaybackEnabled, LAB_ONLINE_VIDEO_KEY, LAB_VIDEO_PLAYBACK_KEY, notifyLabVideoGateChanged, SHINO_LAB_ONLINE_VIDEO_HIDDEN } from './labVideoGate';
+import { isLabBlossomLibraryEnabled, LAB_BLOSSOM_LIBRARY_KEY, notifyLabBlossomGateChanged } from './labBlossomGate';
 
 // src/shinoinject/lab/useShinoLabStore.ts
 // 「Shino 实验室」的两个实验：视频播放（曲目自带的画面、设置里那条视频层），以及把 bilibili 上
@@ -39,12 +40,15 @@ export type ShinoLabState = {
     /** 换歌时自动按歌名歌手去 bilibili 找 MV；关掉后只用手写的 BV。 */
     bilibiliAutoMatch: boolean;
     bilibiliMvQuality: BilibiliMvQuality;
+    /** 资料库页面绽放样式：打开后可在资料库界面里切换到 Blossom，关闭时回退网格。 */
+    blossomLibraryEnabled: boolean;
     handleToggleVideoPlayback: (enabled: boolean) => void;
     handleToggleOnlineVideo: (enabled: boolean) => void;
     handleToggleHideLyricStyleDuringVideo: (enabled: boolean) => void;
     handleToggleBilibiliMv: (enabled: boolean) => void;
     handleToggleBilibiliAutoMatch: (enabled: boolean) => void;
     handleSetBilibiliMvQuality: (quality: BilibiliMvQuality) => void;
+    handleToggleBlossomLibrary: (enabled: boolean) => void;
 };
 
 export const useShinoLabStore = create<ShinoLabState>((set, get) => ({
@@ -56,6 +60,7 @@ export const useShinoLabStore = create<ShinoLabState>((set, get) => ({
     // 实验内部的子选项也默认关：实验室里没有「一打开就顺带生效」的东西。
     bilibiliAutoMatch: getStoredBoolean(LAB_BILIBILI_AUTO_MATCH_KEY, false),
     bilibiliMvQuality: readStoredQuality(),
+    blossomLibraryEnabled: isLabBlossomLibraryEnabled(),
     handleToggleOnlineVideo: (enabled) => {
         // 在线视频隐藏期开关打不开（页面也进不去），状态和 labVideoGate 的读取保持一致。
         if (enabled && SHINO_LAB_ONLINE_VIDEO_HIDDEN) return;
@@ -111,6 +116,15 @@ export const useShinoLabStore = create<ShinoLabState>((set, get) => ({
     handleSetBilibiliMvQuality: (quality) => {
         if (typeof window !== 'undefined') localStorage.setItem('shino_lab_bilibili_quality', String(quality));
         set({ bilibiliMvQuality: quality });
+    },
+    handleToggleBlossomLibrary: (enabled) => {
+        setStoredBoolean(LAB_BLOSSOM_LIBRARY_KEY, enabled);
+        set({ blossomLibraryEnabled: enabled });
+        notifyLabBlossomGateChanged();
+        setStatusMessage({
+            type: 'info',
+            text: i18n.t(enabled ? 'notifications.shinoLabBlossomOn' : 'notifications.shinoLabBlossomOff'),
+        });
     },
 }));
 

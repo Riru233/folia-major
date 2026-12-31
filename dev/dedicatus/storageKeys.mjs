@@ -302,6 +302,7 @@ export const STORAGE_KEYS = [
     'web:scratchpad_handle_style',
     'web:scratchpad_show_handle',
     'web:shino_lab_bilibili_auto_match',
+    'web:shino_lab_blossom_library',
     'web:shino_lab_bilibili_bv_overrides',
     'web:shino_lab_bilibili_mv',
     'web:shino_lab_bilibili_mv_tuning',
