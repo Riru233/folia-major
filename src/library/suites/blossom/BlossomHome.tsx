@@ -63,12 +63,14 @@ import BlossomHeader from './BlossomHeader';
 import BlossomShelf, { type BlossomCategoryTile } from './BlossomShelf';
 import BlossomDetailView, { type BlossomDetailAction, type BlossomDetailWallState } from './BlossomDetailView';
 import {
-    consumeBlossomInitialBoot,
-    consumeBlossomReturnedFromPlayer,
+    clearBlossomLeftHome,
     forgetBlossomWallMemory,
     getBlossomDetailOpen,
-    markBlossomLeftForPlayer,
+    hasBlossomBooted,
+    markBlossomBooted,
+    markBlossomLeftHome,
     setBlossomDetailOpen,
+    wasBlossomLeftHome,
 } from './blossomSessionMemory';
 import './blossom.css';
 
@@ -276,8 +278,9 @@ const BlossomNavidromeStrip: React.FC<{
     onOpenDetail: () => void;
     stepRef: React.RefObject<((delta: 1 | -1) => void) | null>;
     branchDirection: 1 | -1;
-    introPlateDelay?: number;
-}> = ({ homeResources, directoryKey, isDaylight, onOpenSettings, onOpenDetail, stepRef, branchDirection, introPlateDelay }) => {
+    plateHidden?: boolean;
+    plateRevealDelay?: number;
+}> = ({ homeResources, directoryKey, isDaylight, onOpenSettings, onOpenDetail, stepRef, branchDirection, plateHidden, plateRevealDelay }) => {
     const { t } = useTranslation();
     const navidrome = useLibraryHomeNavidrome(homeResources.navidromeOverview);
     const { config, setSection, isLoading } = navidrome;
@@ -362,7 +365,8 @@ const BlossomNavidromeStrip: React.FC<{
             ariaLabel={t('navidrome.title')}
             branchKey="navidrome"
             branchDirection={branchDirection}
-            introPlateDelay={introPlateDelay}
+            plateHidden={plateHidden}
+            plateRevealDelay={plateRevealDelay}
         />
     );
 };
@@ -449,14 +453,18 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     } = props;
     const { t, i18n } = useTranslation();
     const appView = useAppViewStore(state => state.view);
-    const [isInitialBoot] = useState(() => consumeBlossomInitialBoot());
-    const [returnedFromPlayer] = useState(() => consumeBlossomReturnedFromPlayer());
+    const [isInitialBoot] = useState(() => !hasBlossomBooted());
+    const [returnedFromOtherView] = useState(() => wasBlossomLeftHome());
     const isDaylight = useThemeSettingsStore(useShallow(state => state.isDaylight));
 
-    useEffect(() => () => {
-        if (useAppViewStore.getState().view === 'player') {
-            markBlossomLeftForPlayer();
-        }
+    useEffect(() => {
+        markBlossomBooted();
+        clearBlossomLeftHome();
+        return () => {
+            if (useAppViewStore.getState().view !== 'home') {
+                markBlossomLeftHome();
+            }
+        };
     }, []);
     const isCompact = useIsBottomLayoutCompact();
     const calm = useReducedMotionFor('uiMicroMotion');
@@ -1189,11 +1197,11 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
 
     const mainBg = isDaylight ? 'bg-white/40' : 'bg-black/20';
     const bottomPadding = currentTrack ? (isCompact ? 'pb-28' : 'pb-32') : '';
-    const hideHomeLayer = detailOpen || hasOpenCollection || appView === 'player';
-    const animateInitialBoot = !calm && isInitialBoot && !returnedFromPlayer && !hideHomeLayer;
-    const animateHomeEnter = animateInitialBoot || (!calm && returnedFromPlayer && !hideHomeLayer);
+    const hideHomeLayer = detailOpen || hasOpenCollection || appView !== 'home';
+    const animateInitialBoot = !calm && isInitialBoot && !returnedFromOtherView && !hideHomeLayer;
+    const animateHomeEnter = animateInitialBoot || (!calm && returnedFromOtherView && !hideHomeLayer);
     const homeEnterEase = animateInitialBoot ? [0.16, 1, 0.3, 1] as const : [0.22, 1, 0.36, 1] as const;
-    const introPlateDelay = animateInitialBoot ? 0.43 : undefined;
+    const plateRevealDelay = !calm ? 0.43 : undefined;
     const searchPlaceholder = activeBranchKey === 'local'
         ? t('home.searchLocal')
         : activeBranchKey === 'navidrome'
@@ -1313,7 +1321,8 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                                 onOpenDetail={openDetail}
                                 stepRef={navidromeStepRef}
                                 branchDirection={branchDirection}
-                                introPlateDelay={introPlateDelay}
+                                plateHidden={hideHomeLayer}
+                                plateRevealDelay={plateRevealDelay}
                             />
                         ) : (
                             <BlossomShelf
@@ -1322,7 +1331,8 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                                 ariaLabel={activeBranch?.label}
                                 branchKey={activeBranchKey}
                                 branchDirection={branchDirection}
-                                introPlateDelay={introPlateDelay}
+                                plateHidden={hideHomeLayer}
+                                plateRevealDelay={plateRevealDelay}
                             />
                         )}
                     </motion.div>

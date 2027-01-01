@@ -10,14 +10,14 @@ export type BlossomWallMemory = {
 };
 
 let detailOpenMemory = false;
-let leftHomeForPlayer = false;
+let leftHomeForOtherView = false;
 let hasEnteredHomeOnce = false;
 const wallMemories = new Map<string, BlossomWallMemory>();
 
-export const consumeBlossomInitialBoot = (): boolean => {
-    if (hasEnteredHomeOnce) return false;
+export const hasBlossomBooted = (): boolean => hasEnteredHomeOnce;
+
+export const markBlossomBooted = (): void => {
     hasEnteredHomeOnce = true;
-    return true;
 };
 
 export const getBlossomDetailOpen = (): boolean => detailOpenMemory;
@@ -26,14 +26,14 @@ export const setBlossomDetailOpen = (open: boolean): void => {
     detailOpenMemory = open;
 };
 
-export const markBlossomLeftForPlayer = (): void => {
-    leftHomeForPlayer = true;
+export const markBlossomLeftHome = (): void => {
+    leftHomeForOtherView = true;
 };
 
-export const consumeBlossomReturnedFromPlayer = (): boolean => {
-    const value = leftHomeForPlayer;
-    leftHomeForPlayer = false;
-    return value;
+export const wasBlossomLeftHome = (): boolean => leftHomeForOtherView;
+
+export const clearBlossomLeftHome = (): void => {
+    leftHomeForOtherView = false;
 };
 
 export const getBlossomWallMemory = (sessionKey: string): BlossomWallMemory | undefined => (

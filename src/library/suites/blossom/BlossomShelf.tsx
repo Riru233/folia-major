@@ -38,8 +38,10 @@ type BlossomShelfProps = {
     branchKey?: string;
     /** 一级分类切换方向：1 为向下切入（旧栏上移淡出、新栏自下而上进入），-1 为向上切入。 */
     branchDirection?: 1 | -1;
-    /** 首次启动/刷新入场时，高亮液态玻璃框延迟至横向导航结束后再通过 width/height 放大。 */
-    introPlateDelay?: number;
+    /** 首页隐藏时立刻收起高亮液态玻璃框，以便返回首页时重新触发宽高放大动画。 */
+    plateHidden?: boolean;
+    /** 首页可见时延迟至横向导航结束后再通过 width/height 放大高亮液态玻璃框。 */
+    plateRevealDelay?: number;
 };
 
 const BRANCH_SLIDE_PX = 44;
@@ -210,7 +212,8 @@ const BlossomShelf: React.FC<BlossomShelfProps> = ({
     ariaLabel,
     branchKey = 'default',
     branchDirection = 1,
-    introPlateDelay,
+    plateHidden = false,
+    plateRevealDelay,
 }) => {
     const calm = useReducedMotionFor('uiMicroMotion');
     const stripRef = useRef<HTMLDivElement>(null);
@@ -219,6 +222,7 @@ const BlossomShelf: React.FC<BlossomShelfProps> = ({
     const [stripWidthVersion, setStripWidthVersion] = useState(0);
 
     const hasActive = tiles.some(tile => tile.active);
+    const shouldAnimatePlate = !calm && plateRevealDelay !== undefined;
 
     useGlass();
 
@@ -247,22 +251,24 @@ const BlossomShelf: React.FC<BlossomShelfProps> = ({
             {/* 固定水平锚点探针：CSS 变量 --blossom-anchor-x 决定位置，JS 只读 offsetLeft。 */}
             <span ref={anchorRef} className="blossom-strip-anchor" aria-hidden="true" />
 
-            {/* 常驻单块液态玻璃底板：外层槽位钉死位置，内层在首屏入场时通过 width/height 居中放大并全程保留液态玻璃滤镜。 */}
+            {/* 常驻单块液态玻璃底板：外层槽位钉死位置，内层在进入/返回首页时通过 width/height 居中放大并全程保留液态玻璃滤镜。 */}
             <div className="blossom-tile-glass-plate-slot" aria-hidden="true">
                 <motion.div
                     data-glass
                     data-glass-bg-global="false"
                     data-glass-light
                     className="blossom-tile-glass-plate"
-                    initial={!calm && introPlateDelay !== undefined ? { width: '42%', height: '42%', opacity: 0 } : false}
-                    animate={{ width: '100%', height: '100%', opacity: 1 }}
-                    transition={!calm && introPlateDelay !== undefined
-                        ? {
-                            width: { duration: 0.42, delay: introPlateDelay, ease: [0.16, 1, 0.3, 1] },
-                            height: { duration: 0.42, delay: introPlateDelay, ease: [0.16, 1, 0.3, 1] },
-                            opacity: { duration: 0.24, delay: introPlateDelay, ease: [0.16, 1, 0.3, 1] },
-                        }
-                        : { duration: 0 }}
+                    initial={shouldAnimatePlate ? { width: '42%', height: '42%', opacity: 0 } : false}
+                    animate={plateHidden ? { width: '42%', height: '42%', opacity: 0 } : { width: '100%', height: '100%', opacity: 1 }}
+                    transition={plateHidden
+                        ? { duration: 0 }
+                        : shouldAnimatePlate
+                            ? {
+                                width: { duration: 0.42, delay: plateRevealDelay, ease: [0.16, 1, 0.3, 1] },
+                                height: { duration: 0.42, delay: plateRevealDelay, ease: [0.16, 1, 0.3, 1] },
+                                opacity: { duration: 0.24, delay: plateRevealDelay, ease: [0.16, 1, 0.3, 1] },
+                            }
+                            : { duration: 0 }}
                     style={{
                         visibility: hasActive ? 'visible' : 'hidden',
                         color: 'var(--text-primary)',
