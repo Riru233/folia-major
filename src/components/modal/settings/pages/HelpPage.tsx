@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { ChevronRight, CircleHelp, ExternalLink, Lightbulb, MessageCircle, Sparkles, Users, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { openPonderNavigation } from '../../../../services/ponder/pagePonderTarget';
@@ -223,7 +224,9 @@ const HelpPage: React.FC<HelpPageProps> = ({ onOpenReleaseNotes, onOpenAiHelp, o
                 )}
             </Group>
 
-            {showContributors && <ContributorsWindow onClose={() => setShowContributors(false)} />}
+            <AnimatePresence>
+                {showContributors && <ContributorsWindow onClose={() => setShowContributors(false)} />}
+            </AnimatePresence>
         </>
     );
 };
