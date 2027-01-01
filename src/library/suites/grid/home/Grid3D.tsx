@@ -45,7 +45,7 @@ import { useIsBottomLayoutCompact } from '../../../../stores/useBottomDockStore'
 import { cycleIndex, homeGroupOfTab, isOnlineHomeTab, isVideoHomeTab } from '../../../core/home/homeSources';
 import { LOCAL_HOME_SECTIONS, localHomeSectionOfRow } from '../../../core/home/localHomeModel';
 import { FOLIA_HOME_SECTIONS, useFoliaHomeSectionStore } from '../../../core/home/foliaHomeSection';
-import HomeSearchHistory, { HomeSearchHistoryPopover } from './HomeSearchHistory';
+import HomeSearchHistory, { HomeSearchHistoryPopover } from '../../../app/HomeSearchHistory';
 import { useUpdateIndicator } from '../../../../hooks/useUpdateIndicator';
 import { useReducedMotionFor } from '../../../../hooks/useReducedMotionFor';
 import { useMediaQuery } from '../../../../hooks/useMediaQuery';

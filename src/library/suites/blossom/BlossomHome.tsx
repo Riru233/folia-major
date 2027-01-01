@@ -1029,9 +1029,9 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         runAction: () => false,
     });
 
-    const handleSearch = async (event?: React.SyntheticEvent) => {
+    const handleSearch = async (event?: React.SyntheticEvent, pickedQuery?: string) => {
         event?.preventDefault();
-        const query = searchQuery.trim();
+        const query = (pickedQuery ?? searchQuery).trim();
         if (!query) return;
         const source = isOnlineHomeTab(tab) ? activeProviderId : resolveSearchSource(tab);
         const didSearch = await submitSearch({
@@ -1246,6 +1246,10 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     isSearching={isSearching}
                     onSubmitSearch={event => {
                         void handleSearch(event);
+                    }}
+                    onPickSearchHistory={query => {
+                        setSearchQuery(query);
+                        void handleSearch(undefined, query);
                     }}
                 />
             </motion.div>
