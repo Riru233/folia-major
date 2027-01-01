@@ -1249,7 +1249,7 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     animate={hideHomeLayer ? { scale: 1.12, x: 48, y: -36, opacity: 0 } : { scale: 1, x: 0, y: 0, opacity: 1 }}
                     transition={calm ? { duration: 0 } : {
                         duration: 0.3,
-                        delay: hideHomeLayer ? 0.03 : 0.04,
+                        delay: hideHomeLayer ? 0.04 : 0,
                         ease: [0.22, 1, 0.36, 1],
                     }}
                 >
@@ -1290,7 +1290,7 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                         animate={hideHomeLayer ? { scale: 1.18, x: 56, y: 40, opacity: 0 } : { scale: 1, x: 0, y: 0, opacity: 1 }}
                         transition={calm ? { duration: 0 } : {
                             duration: 0.28,
-                            delay: hideHomeLayer ? 0 : 0.02,
+                            delay: hideHomeLayer ? 0 : 0.15,
                             ease: [0.22, 1, 0.36, 1],
                         }}
                     >
