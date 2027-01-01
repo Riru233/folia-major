@@ -1193,7 +1193,7 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     const animateInitialBoot = !calm && isInitialBoot && !returnedFromPlayer && !hideHomeLayer;
     const animateHomeEnter = animateInitialBoot || (!calm && returnedFromPlayer && !hideHomeLayer);
     const homeEnterEase = animateInitialBoot ? [0.16, 1, 0.3, 1] as const : [0.22, 1, 0.36, 1] as const;
-    const introPlateDelay = animateInitialBoot ? 0.97 : undefined;
+    const introPlateDelay = animateInitialBoot ? 0.43 : undefined;
     const searchPlaceholder = activeBranchKey === 'local'
         ? t('home.searchLocal')
         : activeBranchKey === 'navidrome'
@@ -1213,7 +1213,7 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                 initial={animateHomeEnter ? { scale: 1.05, opacity: 0 } : false}
                 animate={hideHomeLayer ? { scale: 1.05, opacity: 0 } : { scale: 1, opacity: 1 }}
                 transition={calm ? { duration: 0 } : {
-                    duration: !hideHomeLayer && animateInitialBoot ? 0.48 : 0.26,
+                    duration: 0.26,
                     ease: homeEnterEase,
                 }}
                 style={{
@@ -1258,7 +1258,7 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     initial={animateHomeEnter ? { scale: 1.12, x: 48, y: -36, opacity: 0, filter: 'blur(10px)' } : false}
                     animate={hideHomeLayer ? { scale: 1.12, x: 48, y: -36, opacity: 0, filter: 'blur(10px)' } : { scale: 1, x: 0, y: 0, opacity: 1, filter: 'blur(0px)' }}
                     transition={calm ? { duration: 0 } : {
-                        duration: !hideHomeLayer && animateInitialBoot ? 0.64 : 0.5,
+                        duration: 0.5,
                         delay: hideHomeLayer ? 0.04 : 0,
                         ease: homeEnterEase,
                     }}
@@ -1299,8 +1299,8 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                         initial={animateHomeEnter ? { scale: 1.18, x: 56, y: 40, opacity: 0 } : false}
                         animate={hideHomeLayer ? { scale: 1.18, x: 56, y: 40, opacity: 0 } : { scale: 1, x: 0, y: 0, opacity: 1 }}
                         transition={calm ? { duration: 0 } : {
-                            duration: !hideHomeLayer && animateInitialBoot ? 0.48 : 0.28,
-                            delay: hideHomeLayer ? 0 : (animateInitialBoot ? 0.49 : 0.15),
+                            duration: 0.28,
+                            delay: hideHomeLayer ? 0 : 0.15,
                             ease: homeEnterEase,
                         }}
                     >
