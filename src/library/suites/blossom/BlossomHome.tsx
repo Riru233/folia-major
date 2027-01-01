@@ -63,6 +63,7 @@ import BlossomHeader from './BlossomHeader';
 import BlossomShelf, { type BlossomCategoryTile } from './BlossomShelf';
 import BlossomDetailView, { type BlossomDetailAction, type BlossomDetailWallState } from './BlossomDetailView';
 import {
+    consumeBlossomInitialBoot,
     consumeBlossomReturnedFromPlayer,
     forgetBlossomWallMemory,
     getBlossomDetailOpen,
@@ -275,7 +276,8 @@ const BlossomNavidromeStrip: React.FC<{
     onOpenDetail: () => void;
     stepRef: React.RefObject<((delta: 1 | -1) => void) | null>;
     branchDirection: 1 | -1;
-}> = ({ homeResources, directoryKey, isDaylight, onOpenSettings, onOpenDetail, stepRef, branchDirection }) => {
+    introPlateDelay?: number;
+}> = ({ homeResources, directoryKey, isDaylight, onOpenSettings, onOpenDetail, stepRef, branchDirection, introPlateDelay }) => {
     const { t } = useTranslation();
     const navidrome = useLibraryHomeNavidrome(homeResources.navidromeOverview);
     const { config, setSection, isLoading } = navidrome;
@@ -360,6 +362,7 @@ const BlossomNavidromeStrip: React.FC<{
             ariaLabel={t('navidrome.title')}
             branchKey="navidrome"
             branchDirection={branchDirection}
+            introPlateDelay={introPlateDelay}
         />
     );
 };
@@ -446,6 +449,7 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     } = props;
     const { t, i18n } = useTranslation();
     const appView = useAppViewStore(state => state.view);
+    const [isInitialBoot] = useState(() => consumeBlossomInitialBoot());
     const [returnedFromPlayer] = useState(() => consumeBlossomReturnedFromPlayer());
     const isDaylight = useThemeSettingsStore(useShallow(state => state.isDaylight));
 
@@ -1186,7 +1190,10 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
     const mainBg = isDaylight ? 'bg-white/40' : 'bg-black/20';
     const bottomPadding = currentTrack ? (isCompact ? 'pb-28' : 'pb-32') : '';
     const hideHomeLayer = detailOpen || hasOpenCollection || appView === 'player';
-    const animateReturnFromPlayer = !calm && returnedFromPlayer && !hideHomeLayer;
+    const animateInitialBoot = !calm && isInitialBoot && !returnedFromPlayer && !hideHomeLayer;
+    const animateHomeEnter = animateInitialBoot || (!calm && returnedFromPlayer && !hideHomeLayer);
+    const homeEnterEase = animateInitialBoot ? [0.16, 1, 0.3, 1] as const : [0.22, 1, 0.36, 1] as const;
+    const introPlateDelay = animateInitialBoot ? 0.97 : undefined;
     const searchPlaceholder = activeBranchKey === 'local'
         ? t('home.searchLocal')
         : activeBranchKey === 'navidrome'
@@ -1203,9 +1210,12 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         >
             <motion.div
                 className="relative"
-                initial={animateReturnFromPlayer ? { scale: 1.05, opacity: 0 } : false}
+                initial={animateHomeEnter ? { scale: 1.05, opacity: 0 } : false}
                 animate={hideHomeLayer ? { scale: 1.05, opacity: 0 } : { scale: 1, opacity: 1 }}
-                transition={calm ? { duration: 0 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+                transition={calm ? { duration: 0 } : {
+                    duration: !hideHomeLayer && animateInitialBoot ? 0.48 : 0.26,
+                    ease: homeEnterEase,
+                }}
                 style={{
                     zIndex: hideHomeLayer ? 10 : 40,
                     transformOrigin: '50% 50vh',
@@ -1245,12 +1255,12 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                 <motion.div
                     className="blossom-tree-mask"
                     style={{ transformOrigin: 'center center' }}
-                    initial={animateReturnFromPlayer ? { scale: 1.12, x: 48, y: -36, opacity: 0 } : false}
-                    animate={hideHomeLayer ? { scale: 1.12, x: 48, y: -36, opacity: 0 } : { scale: 1, x: 0, y: 0, opacity: 1 }}
+                    initial={animateHomeEnter ? { scale: 1.12, x: 48, y: -36, opacity: 0, filter: 'blur(10px)' } : false}
+                    animate={hideHomeLayer ? { scale: 1.12, x: 48, y: -36, opacity: 0, filter: 'blur(10px)' } : { scale: 1, x: 0, y: 0, opacity: 1, filter: 'blur(0px)' }}
                     transition={calm ? { duration: 0 } : {
-                        duration: 0.3,
+                        duration: !hideHomeLayer && animateInitialBoot ? 0.64 : 0.5,
                         delay: hideHomeLayer ? 0.04 : 0,
-                        ease: [0.22, 1, 0.36, 1],
+                        ease: homeEnterEase,
                     }}
                 >
                     <AnimatePresence initial={false} custom={wrapMotion}>
@@ -1262,7 +1272,7 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                             variants={BRANCH_WRAP_VARIANTS}
                             initial={calm ? false : 'enter'}
                             animate="center"
-                            exit={calm ? { opacity: 0 } : 'exit'}
+                            exit={calm ? { opacity: 0, filter: 'blur(0px)' } : 'exit'}
                             transition={calm ? { duration: 0 } : BRANCH_WRAP_TRANSITION}
                             style={{ visibility: layoutReady ? 'visible' : 'hidden' }}
                         >
@@ -1286,12 +1296,12 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     <motion.div
                         className="blossom-panel-body"
                         style={{ transformOrigin: 'center center' }}
-                        initial={animateReturnFromPlayer ? { scale: 1.18, x: 56, y: 40, opacity: 0 } : false}
+                        initial={animateHomeEnter ? { scale: 1.18, x: 56, y: 40, opacity: 0 } : false}
                         animate={hideHomeLayer ? { scale: 1.18, x: 56, y: 40, opacity: 0 } : { scale: 1, x: 0, y: 0, opacity: 1 }}
                         transition={calm ? { duration: 0 } : {
-                            duration: 0.28,
-                            delay: hideHomeLayer ? 0 : 0.15,
-                            ease: [0.22, 1, 0.36, 1],
+                            duration: !hideHomeLayer && animateInitialBoot ? 0.48 : 0.28,
+                            delay: hideHomeLayer ? 0 : (animateInitialBoot ? 0.49 : 0.15),
+                            ease: homeEnterEase,
                         }}
                     >
                         {activeBranchKey === 'navidrome' ? (
@@ -1303,6 +1313,7 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                                 onOpenDetail={openDetail}
                                 stepRef={navidromeStepRef}
                                 branchDirection={branchDirection}
+                                introPlateDelay={introPlateDelay}
                             />
                         ) : (
                             <BlossomShelf
@@ -1311,6 +1322,7 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                                 ariaLabel={activeBranch?.label}
                                 branchKey={activeBranchKey}
                                 branchDirection={branchDirection}
+                                introPlateDelay={introPlateDelay}
                             />
                         )}
                     </motion.div>

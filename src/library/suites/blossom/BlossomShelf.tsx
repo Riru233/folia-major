@@ -38,6 +38,8 @@ type BlossomShelfProps = {
     branchKey?: string;
     /** 一级分类切换方向：1 为向下切入（旧栏上移淡出、新栏自下而上进入），-1 为向上切入。 */
     branchDirection?: 1 | -1;
+    /** 首次启动/刷新入场时，高亮液态玻璃框延迟至横向导航结束后再通过 width/height 放大。 */
+    introPlateDelay?: number;
 };
 
 const BRANCH_SLIDE_PX = 44;
@@ -208,6 +210,7 @@ const BlossomShelf: React.FC<BlossomShelfProps> = ({
     ariaLabel,
     branchKey = 'default',
     branchDirection = 1,
+    introPlateDelay,
 }) => {
     const calm = useReducedMotionFor('uiMicroMotion');
     const stripRef = useRef<HTMLDivElement>(null);
@@ -244,21 +247,31 @@ const BlossomShelf: React.FC<BlossomShelfProps> = ({
             {/* 固定水平锚点探针：CSS 变量 --blossom-anchor-x 决定位置，JS 只读 offsetLeft。 */}
             <span ref={anchorRef} className="blossom-strip-anchor" aria-hidden="true" />
 
-            {/* 常驻单块液态玻璃底板：纯 CSS 定位与尺寸，绝不因切换层或动画偏移。 */}
-            <div
-                aria-hidden="true"
-                data-glass
-                data-glass-bg-global="false"
-                data-glass-light
-                className="blossom-tile-glass-plate"
-                style={{
-                    visibility: hasActive ? 'visible' : 'hidden',
-                    color: 'var(--text-primary)',
-                    boxShadow: isDaylight
-                        ? '0 14px 32px rgba(40, 40, 40, 0.14)'
-                        : '0 16px 36px rgba(0, 0, 0, 0.32)',
-                }}
-            />
+            {/* 常驻单块液态玻璃底板：外层槽位钉死位置，内层在首屏入场时通过 width/height 居中放大并全程保留液态玻璃滤镜。 */}
+            <div className="blossom-tile-glass-plate-slot" aria-hidden="true">
+                <motion.div
+                    data-glass
+                    data-glass-bg-global="false"
+                    data-glass-light
+                    className="blossom-tile-glass-plate"
+                    initial={!calm && introPlateDelay !== undefined ? { width: '42%', height: '42%', opacity: 0 } : false}
+                    animate={{ width: '100%', height: '100%', opacity: 1 }}
+                    transition={!calm && introPlateDelay !== undefined
+                        ? {
+                            width: { duration: 0.42, delay: introPlateDelay, ease: [0.16, 1, 0.3, 1] },
+                            height: { duration: 0.42, delay: introPlateDelay, ease: [0.16, 1, 0.3, 1] },
+                            opacity: { duration: 0.24, delay: introPlateDelay, ease: [0.16, 1, 0.3, 1] },
+                        }
+                        : { duration: 0 }}
+                    style={{
+                        visibility: hasActive ? 'visible' : 'hidden',
+                        color: 'var(--text-primary)',
+                        boxShadow: isDaylight
+                            ? '0 14px 32px rgba(40, 40, 40, 0.14)'
+                            : '0 16px 36px rgba(0, 0, 0, 0.32)',
+                    }}
+                />
+            </div>
 
             <AnimatePresence initial={false} custom={branchDirection}>
                 <BlossomStripLayer

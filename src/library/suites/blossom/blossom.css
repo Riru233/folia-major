@@ -235,13 +235,22 @@
     will-change: transform;
 }
 
-[data-blossom-home] .blossom-tile-glass-plate {
+[data-blossom-home] .blossom-tile-glass-plate-slot {
     position: absolute;
     top: var(--blossom-strip-pad-top);
     left: var(--blossom-anchor-x);
     width: var(--blossom-card-w);
     aspect-ratio: 16 / 10;
     z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+[data-blossom-home] .blossom-tile-glass-plate {
+    width: 100%;
+    height: 100%;
     border-radius: 22px;
     border: 1px solid rgb(255 255 255 / 22%);
     pointer-events: none;
