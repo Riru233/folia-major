@@ -10,12 +10,23 @@ export type BlossomWallMemory = {
 };
 
 let detailOpenMemory = false;
+let leftHomeForPlayer = false;
 const wallMemories = new Map<string, BlossomWallMemory>();
 
 export const getBlossomDetailOpen = (): boolean => detailOpenMemory;
 
 export const setBlossomDetailOpen = (open: boolean): void => {
     detailOpenMemory = open;
+};
+
+export const markBlossomLeftForPlayer = (): void => {
+    leftHomeForPlayer = true;
+};
+
+export const consumeBlossomReturnedFromPlayer = (): boolean => {
+    const value = leftHomeForPlayer;
+    leftHomeForPlayer = false;
+    return value;
 };
 
 export const getBlossomWallMemory = (sessionKey: string): BlossomWallMemory | undefined => (

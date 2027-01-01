@@ -51,6 +51,7 @@ import { hasExploreWallEntries } from '../../../components/app/lattice/exploreWa
 import { openSongNoteTag } from '../../../components/song-notes/songNoteNavigation';
 import { songNoteTagOfCard, useSongNoteTagCards } from '../../../components/song-notes/useSongNoteTagCards';
 import { useExploreFeedStore } from '../../../stores/useExploreFeedStore';
+import { useAppViewStore } from '../../../stores/useAppViewStore';
 import { useThemeSettingsStore } from '../../../stores/useThemeSettingsStore';
 import { getActiveGridViewCollection, useCollectionNavigationStore } from '../../../stores/useCollectionNavigationStore';
 import { resolveSearchSource, useSearchNavigationStore } from '../../../stores/useSearchNavigationStore';
@@ -61,7 +62,13 @@ import { useGlass } from '@/shinoinject/useGlass';
 import BlossomHeader from './BlossomHeader';
 import BlossomShelf, { type BlossomCategoryTile } from './BlossomShelf';
 import BlossomDetailView, { type BlossomDetailAction, type BlossomDetailWallState } from './BlossomDetailView';
-import { forgetBlossomWallMemory, getBlossomDetailOpen, setBlossomDetailOpen } from './blossomSessionMemory';
+import {
+    consumeBlossomReturnedFromPlayer,
+    forgetBlossomWallMemory,
+    getBlossomDetailOpen,
+    markBlossomLeftForPlayer,
+    setBlossomDetailOpen,
+} from './blossomSessionMemory';
 import './blossom.css';
 
 // src/library/suites/blossom/BlossomHome.tsx
@@ -438,7 +445,15 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         cloudPlaylist = null,
     } = props;
     const { t, i18n } = useTranslation();
+    const appView = useAppViewStore(state => state.view);
+    const [returnedFromPlayer] = useState(() => consumeBlossomReturnedFromPlayer());
     const isDaylight = useThemeSettingsStore(useShallow(state => state.isDaylight));
+
+    useEffect(() => () => {
+        if (useAppViewStore.getState().view === 'player') {
+            markBlossomLeftForPlayer();
+        }
+    }, []);
     const isCompact = useIsBottomLayoutCompact();
     const calm = useReducedMotionFor('uiMicroMotion');
     const {
@@ -1170,7 +1185,8 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
 
     const mainBg = isDaylight ? 'bg-white/40' : 'bg-black/20';
     const bottomPadding = currentTrack ? (isCompact ? 'pb-28' : 'pb-32') : '';
-    const hideHomeLayer = detailOpen || hasOpenCollection;
+    const hideHomeLayer = detailOpen || hasOpenCollection || appView === 'player';
+    const animateReturnFromPlayer = !calm && returnedFromPlayer && !hideHomeLayer;
     const searchPlaceholder = activeBranchKey === 'local'
         ? t('home.searchLocal')
         : activeBranchKey === 'navidrome'
@@ -1187,7 +1203,7 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
         >
             <motion.div
                 className="relative"
-                initial={false}
+                initial={animateReturnFromPlayer ? { scale: 1.05, opacity: 0 } : false}
                 animate={hideHomeLayer ? { scale: 1.05, opacity: 0 } : { scale: 1, opacity: 1 }}
                 transition={calm ? { duration: 0 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
                 style={{
@@ -1229,8 +1245,8 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                 <motion.div
                     className="blossom-tree-mask"
                     style={{ transformOrigin: 'center center' }}
-                    initial={false}
-                    animate={hideHomeLayer ? { scale: 1.12, y: -12, opacity: 0 } : { scale: 1, y: 0, opacity: 1 }}
+                    initial={animateReturnFromPlayer ? { scale: 1.12, x: 48, y: -36, opacity: 0 } : false}
+                    animate={hideHomeLayer ? { scale: 1.12, x: 48, y: -36, opacity: 0 } : { scale: 1, x: 0, y: 0, opacity: 1 }}
                     transition={calm ? { duration: 0 } : {
                         duration: 0.3,
                         delay: hideHomeLayer ? 0.03 : 0.04,
@@ -1270,8 +1286,8 @@ const BlossomHome: React.FC<LibraryHomeSurfaceProps> = (props) => {
                     <motion.div
                         className="blossom-panel-body"
                         style={{ transformOrigin: 'center center' }}
-                        initial={false}
-                        animate={hideHomeLayer ? { scale: 1.18, opacity: 0 } : { scale: 1, opacity: 1 }}
+                        initial={animateReturnFromPlayer ? { scale: 1.18, x: 56, y: 40, opacity: 0 } : false}
+                        animate={hideHomeLayer ? { scale: 1.18, x: 56, y: 40, opacity: 0 } : { scale: 1, x: 0, y: 0, opacity: 1 }}
                         transition={calm ? { duration: 0 } : {
                             duration: 0.28,
                             delay: hideHomeLayer ? 0 : 0.02,
